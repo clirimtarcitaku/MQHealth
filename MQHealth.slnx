@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="mqhealth.client/mqhealth.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="MQHealth.Server/MQHealth.Server.csproj" />
+</Solution>
