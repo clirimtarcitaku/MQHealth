@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MQHealth.Server.Domain.Entities;
+using MQHealth.Server.Features.Auth.Commands.User.Register;
+using MQHealth.Server.Infrastructure.Authentication;
+using MQHealth.Server.Infrastructure.Authentication.Implementation;
 using MQHealth.Server.Infrastructure.Persistance;
 using System.Text;
 
@@ -16,7 +19,7 @@ builder.Services.AddSwaggerGen();
 // database
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("QilaHealth")));
+        builder.Configuration.GetConnectionString("MQHealth")));
 
 //identity
 builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
@@ -32,9 +35,7 @@ builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
 
 //jwt
 var jwtSettings = builder.Configuration.GetSection("Jwt");
-
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
-
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme =
@@ -59,6 +60,14 @@ builder.Services.AddAuthentication(options =>
             IssuerSigningKey =
                 new SymmetricSecurityKey(key)
         };
+});
+builder.Services.AddScoped<IJwtService, JwtService>();
+
+//mediatr
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(
+        typeof(RegisterCommand).Assembly);
 });
 
 var app = builder.Build();
