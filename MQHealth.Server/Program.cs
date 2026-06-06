@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MQHealth.Server.Domain.Entities;
-using MQHealth.Server.Features.Auth.Commands.User.Register;
+using MQHealth.Server.Features.Auth.Commands;
 using MQHealth.Server.Infrastructure.Authentication;
 using MQHealth.Server.Infrastructure.Authentication.Implementation;
 using MQHealth.Server.Infrastructure.Persistance;
@@ -18,10 +18,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy(ReactCorsPolicy, policy =>
     {
         policy
-            .WithOrigins(
-                "https://localhost:62744/",
-                "http://localhost:62744/"
-            )
+            .WithOrigins("https://localhost:62744")
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -82,7 +79,7 @@ builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(
-        typeof(RegisterCommand).Assembly);
+        typeof(Register).Assembly);
 });
 
 var app = builder.Build();

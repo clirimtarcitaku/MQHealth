@@ -1,7 +1,6 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using MQHealth.Server.Features.Auth.Commands.User.Login;
-using MQHealth.Server.Features.Auth.Commands.User.Register;
+using MQHealth.Server.Features.Auth.Commands;
 
 namespace MQHealth.Server.Api.Controllers;
 
@@ -14,7 +13,7 @@ public class AuthController(IMediator mediator)
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(
-        RegisterCommand command)
+        Register.Command command)
     {
         var result = await _mediator.Send(command);
 
@@ -28,7 +27,7 @@ public class AuthController(IMediator mediator)
 
     [HttpPost("login")]
     public async Task<IActionResult> Login(
-        LoginCommand command)
+        Login.Command command)
     {
         var result = await _mediator.Send(command);
 

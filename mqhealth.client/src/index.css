@@ -6,12 +6,21 @@ body {
     margin: 0;
     font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
     background: #f4f9fb;
+    color: #0f172a;
 }
 
 button,
 input,
 select {
     font-family: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
 }
 
 #root {

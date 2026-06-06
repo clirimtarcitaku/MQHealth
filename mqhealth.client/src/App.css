@@ -102,13 +102,14 @@ select {
     }
 
 .primary-button,
-.secondary-button {
+.secondary-button,
+.danger-button,
+.pagination-button {
     border: none;
     border-radius: 12px;
     padding: 13px 16px;
     font-size: 15px;
     font-weight: 700;
-    cursor: pointer;
 }
 
 .primary-button {
@@ -124,6 +125,24 @@ select {
     background: #e0f2fe;
     color: #075985;
 }
+
+.danger-button {
+    background: #dc2626;
+    color: white;
+    padding: 9px 12px;
+    font-size: 13px;
+}
+
+    .danger-button:hover {
+        background: #b91c1c;
+    }
+
+    .danger-button:disabled,
+    .primary-button:disabled,
+    .secondary-button:disabled,
+    .pagination-button:disabled {
+        opacity: 0.6;
+    }
 
 .auth-footer {
     margin-top: 20px;
@@ -156,6 +175,248 @@ select {
         color: #991b1b;
     }
 
+/* Admin layout */
+
+.admin-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    background: #f4f9fb;
+}
+
+.admin-sidebar {
+    background: linear-gradient(180deg, #0f766e, #075985);
+    color: white;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.admin-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.18);
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.admin-sidebar h1 {
+    margin: 0;
+    font-size: 26px;
+}
+
+.admin-sidebar p {
+    margin: 6px 0 0;
+    color: #dbeafe;
+}
+
+.admin-logout-button {
+    margin-top: auto;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.16);
+    color: white;
+    font-weight: 700;
+}
+
+    .admin-logout-button:hover {
+        background: rgba(255, 255, 255, 0.24);
+    }
+
+.admin-main {
+    padding: 40px;
+}
+
+.admin-header {
+    margin-bottom: 24px;
+}
+
+    .admin-header h2 {
+        margin: 0;
+        font-size: 32px;
+        color: #0f172a;
+    }
+
+    .admin-header p {
+        margin: 8px 0 0;
+        color: #64748b;
+    }
+
+.admin-card {
+    background: white;
+    border: 1px solid #e5eef2;
+    border-radius: 24px;
+    padding: 28px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.06);
+}
+
+.admin-content {
+    margin-top: 24px;
+}
+
+.tabs,
+.subtabs {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid #e5eef2;
+}
+
+.tab-button,
+.subtab-button {
+    border: none;
+    background: transparent;
+    padding: 0 0 14px;
+    color: #64748b;
+    font-size: 15px;
+    font-weight: 700;
+    border-bottom: 3px solid transparent;
+}
+
+    .tab-button.active,
+    .subtab-button.active {
+        color: #0f766e;
+        border-bottom-color: #0f766e;
+    }
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 22px;
+}
+
+    .section-header h3 {
+        margin: 0;
+        font-size: 22px;
+        color: #0f172a;
+    }
+
+    .section-header p {
+        margin: 6px 0 0;
+        color: #64748b;
+    }
+
+.subtabs {
+    margin-bottom: 24px;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e5eef2;
+    border-radius: 16px;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    min-width: 900px;
+}
+
+    .data-table thead {
+        background: #f8fafc;
+    }
+
+    .data-table th {
+        text-align: left;
+        padding: 14px 16px;
+        font-size: 13px;
+        color: #475569;
+        font-weight: 800;
+        border-bottom: 1px solid #e5eef2;
+    }
+
+    .data-table td {
+        padding: 14px 16px;
+        font-size: 14px;
+        color: #334155;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    .data-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+.text-right {
+    text-align: right !important;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+    .badge.success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .badge.warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .badge.danger {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+.empty-state {
+    border: 1px dashed #cbd5e1;
+    border-radius: 18px;
+    padding: 32px;
+    text-align: center;
+    color: #64748b;
+    background: #f8fafc;
+}
+
+    .empty-state h3 {
+        margin: 0 0 8px;
+        color: #0f172a;
+    }
+
+    .empty-state p {
+        margin: 0;
+    }
+
+.loading-text {
+    color: #64748b;
+}
+
+.pagination {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+    .pagination span {
+        color: #64748b;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+.pagination-button {
+    background: white;
+    color: #334155;
+    border: 1px solid #dbe5ea;
+    padding: 9px 14px;
+    font-size: 14px;
+}
+
+    .pagination-button:hover {
+        background: #f8fafc;
+    }
+
 @media (max-width: 900px) {
     .app-shell {
         grid-template-columns: 1fr;
@@ -168,4 +429,16 @@ select {
         .brand-panel h1 {
             font-size: 36px;
         }
+
+    .admin-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-sidebar {
+        border-radius: 0;
+    }
+
+    .admin-main {
+        padding: 24px;
+    }
 }

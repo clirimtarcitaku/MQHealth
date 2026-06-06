@@ -3,22 +3,18 @@
     <StartupCommand>npm run dev</StartupCommand>
     <JavaScriptTestRoot>src\</JavaScriptTestRoot>
     <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
-    <!-- Allows the build (or compile) script located on package.json to run on Build -->
+    <ShouldRunNpmInstall>false</ShouldRunNpmInstall>
     <ShouldRunBuildScript>false</ShouldRunBuildScript>
-    <!-- Folder where production build objects will be placed -->
     <BuildOutputFolder>$(MSBuildProjectDirectory)\dist</BuildOutputFolder>
   </PropertyGroup>
   <ItemGroup>
-    <Folder Include="src\app\layouts\" />
-    <Folder Include="src\app\providers\" />
-    <Folder Include="src\app\routers\" />
+    <None Remove="src\app\**" />
+    <TypeScriptConfiguration Remove="src\app\**" />
+  </ItemGroup>
+  <ItemGroup>
     <Folder Include="src\features\auth\components\" />
-    <Folder Include="src\features\users\types\" />
-    <Folder Include="src\features\users\services\" />
-    <Folder Include="src\features\users\pages\" />
     <Folder Include="src\shared\components\" />
     <Folder Include="src\shared\hooks\" />
-    <Folder Include="src\shared\constants\" />
     <Folder Include="src\shared\utils\" />
   </ItemGroup>
 </Project>

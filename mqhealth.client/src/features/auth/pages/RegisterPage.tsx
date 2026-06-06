@@ -19,19 +19,55 @@ export default function RegisterPage({
 
     const [message, setMessage] = useState("");
     const [success, setSuccess] = useState<boolean | null>(null);
+    const [loading, setLoading] = useState(false);
+
+    const updateField = (
+        field: "firstName" | "lastName" | "email" | "password",
+        value: string
+    ) => {
+        setForm((currentForm) => ({
+            ...currentForm,
+            [field]: value,
+        }));
+    };
+
+    const updateRole = (value: string) => {
+        setForm((currentForm) => ({
+            ...currentForm,
+            role: Number(value) as UserRole,
+        }));
+    };
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        const result = await register(form);
+        try {
+            setLoading(true);
+            setMessage("");
+            setSuccess(null);
 
-        setMessage(result.message);
-        setSuccess(result.success);
+            const result = await register({
+                firstName: form.firstName.trim(),
+                lastName: form.lastName.trim(),
+                email: form.email.trim(),
+                password: form.password,
+                role: form.role,
+            });
+
+            setMessage(result.message);
+            setSuccess(result.success);
+        } catch {
+            setMessage("Something went wrong while registering.");
+            setSuccess(false);
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
         <div className="card">
             <h2>Create account</h2>
+
             <p className="muted">
                 Submit your registration request for admin approval.
             </p>
@@ -39,77 +75,73 @@ export default function RegisterPage({
             <form className="form" onSubmit={submit}>
                 <div className="form-group">
                     <label>First name</label>
+
                     <input
                         value={form.firstName}
                         onChange={(e) =>
-                            setForm({
-                                ...form,
-                                firstName: e.target.value,
-                            })
+                            updateField("firstName", e.target.value)
                         }
+                        required
                     />
                 </div>
 
                 <div className="form-group">
                     <label>Last name</label>
+
                     <input
                         value={form.lastName}
                         onChange={(e) =>
-                            setForm({
-                                ...form,
-                                lastName: e.target.value,
-                            })
+                            updateField("lastName", e.target.value)
                         }
+                        required
                     />
                 </div>
 
                 <div className="form-group">
                     <label>Email</label>
+
                     <input
                         type="email"
                         value={form.email}
                         onChange={(e) =>
-                            setForm({
-                                ...form,
-                                email: e.target.value,
-                            })
+                            updateField("email", e.target.value)
                         }
+                        required
                     />
                 </div>
 
                 <div className="form-group">
                     <label>Password</label>
+
                     <input
                         type="password"
                         value={form.password}
                         onChange={(e) =>
-                            setForm({
-                                ...form,
-                                password: e.target.value,
-                            })
+                            updateField("password", e.target.value)
                         }
+                        required
                     />
                 </div>
 
                 <div className="form-group">
                     <label>Role</label>
+
                     <select
                         value={form.role}
-                        onChange={(e) =>
-                            setForm({
-                                ...form,
-                                role: Number(e.target.value) as UserRole,
-                            })
-                        }
+                        onChange={(e) => updateRole(e.target.value)}
+                        required
                     >
-                        <option value={UserRole.Admin}>Admin</option>
                         <option value={UserRole.Doctor}>Doctor</option>
                         <option value={UserRole.Patient}>Patient</option>
                     </select>
                 </div>
 
-                <button className="primary-button" type="submit">
-                    Register
+                <button
+                    className="primary-button"
+                    type="submit"
+                    disabled={loading}
+                >
+                    {loading ? "Registering..." : "Register"}
                 </button>
             </form>
 
@@ -121,7 +153,12 @@ export default function RegisterPage({
 
             <div className="auth-footer">
                 Already have an account?{" "}
-                <button className="link-button" onClick={onLoginClick}>
+
+                <button
+                    type="button"
+                    className="link-button"
+                    onClick={onLoginClick}
+                >
                     Login
                 </button>
             </div>
