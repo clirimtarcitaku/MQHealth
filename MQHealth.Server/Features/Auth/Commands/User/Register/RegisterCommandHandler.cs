@@ -44,7 +44,7 @@ public class RegisterCommandHandler(
             {
                 Success = false,
                 Message = string.Join(
-                    ", ",
+                    "; ",
                     result.Errors.Select(x => x.Description))
             };
         }

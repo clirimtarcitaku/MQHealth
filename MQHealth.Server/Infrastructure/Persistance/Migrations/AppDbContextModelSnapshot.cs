@@ -84,6 +84,9 @@ namespace MQHealth.Server.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("Rejected")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Role")
                         .HasColumnType("integer");
 
@@ -92,6 +95,9 @@ namespace MQHealth.Server.Migrations
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
@@ -112,6 +118,8 @@ namespace MQHealth.Server.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.HasIndex("PasswordHash");
+
+                    b.HasIndex("Rejected");
 
                     b.ToTable("Users", (string)null);
                 });

@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Identity;
 using MQHealth.Server.Application.Responses;
+using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Authentication;
 
 namespace MQHealth.Server.Features.Auth.Commands.User.Login;
@@ -79,7 +80,7 @@ public class LoginCommandHandler(
             Success = true,
             Message = "Login successful",
             Token = token,
-            Role = roles.FirstOrDefault()
+            Role = roles?.FirstOrDefault()?.ToString()
         };
     }
 }

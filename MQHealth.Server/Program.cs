@@ -11,15 +11,30 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+//react-cors-policy
+const string ReactCorsPolicy = "ReactCorsPolicy";
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(ReactCorsPolicy, policy =>
+    {
+        policy
+            .WithOrigins(
+                "https://localhost:62744/",
+                "http://localhost:62744/"
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // database
+var connectionString = builder.Configuration.GetConnectionString("MQHealth");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("MQHealth")));
+    options.UseNpgsql(connectionString));
 
 //identity
 builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
@@ -77,11 +92,13 @@ app.UseStaticFiles();
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    //    app.UseSwagger();
+    //    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors(ReactCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();
