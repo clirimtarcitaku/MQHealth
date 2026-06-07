@@ -85,6 +85,7 @@ public class Register
                 LastName = request.LastName,
                 Email = request.Email,
                 UserName = request.Email,
+                Role = request.Role,
                 IsApproved = false,
                 Rejected = false
             };

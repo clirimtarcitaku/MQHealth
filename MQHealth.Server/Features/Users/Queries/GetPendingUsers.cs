@@ -73,7 +73,7 @@ public class GetPendingUsers
                     LastName = x.LastName,
                     Email = x.Email!,
                     HomeAddress = x.HomeAddress,
-                    Role = x.Role,
+                    Role = x.Role.ToString(),
                     IsApproved = x.IsApproved,
                     Rejected = x.Rejected,
                     CreatedAt = x.CreatedAt,

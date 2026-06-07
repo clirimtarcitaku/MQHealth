@@ -9,7 +9,7 @@ public class UserDto
     public required string LastName { get; set; }
     public required string Email { get; set; }
     public string? HomeAddress { get; set; }
-    public UserRole Role { get; set; }
+    public required string Role { get; set; }
     public bool IsApproved { get; set; }
     public bool Rejected { get; set; }
     public DateTime CreatedAt { get; set; }
