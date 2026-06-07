@@ -13,7 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="src\features\auth\components\" />
-    <Folder Include="src\shared\components\" />
     <Folder Include="src\shared\hooks\" />
     <Folder Include="src\shared\utils\" />
   </ItemGroup>

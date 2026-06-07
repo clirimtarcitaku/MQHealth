@@ -10,6 +10,8 @@ public class User : IdentityUser<Guid>
     public string? HomeAddress { get; set; }
     public UserRole Role { get; set; }
     public UserStatus Status { get; set; } = UserStatus.Pending;
+    public string? ProfilePictureUrl { get; set; }
+    public string? ProfilePictureFileName { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

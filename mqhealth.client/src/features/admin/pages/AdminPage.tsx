@@ -1,6 +1,12 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useState } from "react";
 import AdminTabs from "../components/AdminTabs";
 import UserControlTab from "../components/UserControlTab";
+import ProfileModal from "../../profile/components/ProfileModal";
+import {
+    getMyProfile,
+    getProfilePictureSrc,
+} from "../../profile/services/profileService";
+import type { Profile } from "../../profile/types/profile.types";
 
 import "../styles/admin.css";
 
@@ -13,6 +19,27 @@ interface AdminPageProps {
 export default function AdminPage({ onLogout }: AdminPageProps) {
     const [activeTab, setActiveTab] = useState<AdminMainTab>("users");
     const [profileOpen, setProfileOpen] = useState(false);
+    const [profileModalOpen, setProfileModalOpen] = useState(false);
+    const [profile, setProfile] = useState<Profile | null>(null);
+
+    const profilePictureSrc = getProfilePictureSrc(profile);
+
+    function openProfile() {
+        setProfileOpen(false);
+        setProfileModalOpen(true);
+    }
+
+    async function loadHeaderProfile() {
+        const result = await getMyProfile();
+
+        if (result.success && result.profile) {
+            setProfile(result.profile);
+        }
+    }
+
+    useEffect(() => {
+        loadHeaderProfile();
+    }, []);
 
     return (
         <div className="admin-shell">
@@ -32,11 +59,26 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                         className="profile-button"
                         onClick={() => setProfileOpen((current) => !current)}
                     >
-                        <div className="profile-avatar">A</div>
+                        <div className="profile-avatar">
+                            {profilePictureSrc ? (
+                                <img
+                                    src={profilePictureSrc}
+                                    alt="Profile"
+                                />
+                            ) : (
+                                <span>
+                                    {profile?.firstName?.[0] ?? "A"}
+                                </span>
+                            )}
+                        </div>
 
                         <div className="profile-text">
-                            <span>Admin</span>
-                            <small>Account</small>
+                            <span>
+                                {profile
+                                    ? `${profile.firstName} ${profile.lastName}`
+                                    : "Admin"}
+                            </span>
+                            <small>{profile?.role ?? "Account"}</small>
                         </div>
 
                         <span className="profile-arrow">
@@ -49,7 +91,7 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                             <button
                                 type="button"
                                 className="profile-dropdown-item"
-                                onClick={() => setProfileOpen(false)}
+                                onClick={openProfile}
                             >
                                 Profile
                             </button>
@@ -108,6 +150,14 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                     </div>
                 </section>
             </main>
+
+            <ProfileModal
+                open={profileModalOpen}
+                onClose={() => setProfileModalOpen(false)}
+                onProfileUpdated={(updatedProfile) =>
+                    setProfile(updatedProfile)
+                }
+            />
         </div>
     );
 }

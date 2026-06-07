@@ -1,0 +1,213 @@
+.profile-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 24px;
+}
+
+.profile-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 48px);
+    background: white;
+    border-radius: 24px;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+    border: 1px solid #e5eef2;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.profile-modal-header {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 28px 28px 18px;
+    border-bottom: 1px solid #eef2f7;
+}
+
+    .profile-modal-header h2 {
+        margin: 0;
+        color: #0f172a;
+        font-size: 26px;
+    }
+
+    .profile-modal-header p {
+        margin: 6px 0 0;
+        color: #64748b;
+    }
+
+.profile-modal-close-button {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 12px;
+    background: #f1f5f9;
+    color: #334155;
+    display: grid;
+    place-items: center;
+    position: relative;
+}
+
+    .profile-modal-close-button:hover {
+        background: #e2e8f0;
+    }
+
+    .profile-modal-close-button span,
+    .profile-modal-close-button span::before,
+    .profile-modal-close-button span::after {
+        display: block;
+        position: absolute;
+    }
+
+    .profile-modal-close-button span {
+        width: 18px;
+        height: 18px;
+    }
+
+        .profile-modal-close-button span::before,
+        .profile-modal-close-button span::after {
+            content: "";
+            width: 18px;
+            height: 2px;
+            background: #334155;
+            border-radius: 999px;
+            top: 8px;
+            left: 0;
+        }
+
+        .profile-modal-close-button span::before {
+            transform: rotate(45deg);
+        }
+
+        .profile-modal-close-button span::after {
+            transform: rotate(-45deg);
+        }
+
+.profile-modal-body {
+    overflow-y: auto;
+    padding: 22px 28px 28px;
+}
+
+.profile-picture-section {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px;
+    border: 1px solid #e5eef2;
+    border-radius: 18px;
+    background: #f8fafc;
+    margin-bottom: 20px;
+}
+
+.profile-picture-preview {
+    width: 84px;
+    min-width: 84px;
+    height: 84px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0f766e, #2563eb);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 30px;
+    font-weight: 800;
+}
+
+    .profile-picture-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.profile-picture-section h3 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 16px;
+}
+
+.profile-picture-section p {
+    margin: 4px 0 12px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.hidden-file-input {
+    display: none;
+}
+
+.profile-summary {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #e5eef2;
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+    .profile-summary div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .profile-summary span {
+        color: #64748b;
+        font-size: 14px;
+    }
+
+    .profile-summary strong {
+        color: #0f172a;
+        font-size: 14px;
+        text-align: right;
+        word-break: break-word;
+    }
+
+.profile-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+    .profile-modal-backdrop {
+        align-items: flex-start;
+        padding: 16px;
+    }
+
+    .profile-modal {
+        max-height: calc(100vh - 32px);
+        border-radius: 20px;
+    }
+
+    .profile-modal-header {
+        padding: 22px 22px 16px;
+    }
+
+    .profile-modal-body {
+        padding: 20px 22px 22px;
+    }
+
+    .profile-picture-section {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .profile-modal-actions {
+        flex-direction: column-reverse;
+    }
+
+        .profile-modal-actions button {
+            width: 100%;
+        }
+}

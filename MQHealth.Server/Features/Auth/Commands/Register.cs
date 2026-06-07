@@ -65,14 +65,17 @@ public class Register
         UserManager<Domain.Entities.User> userManager)
         : IRequestHandler<Command, AuthResponse>
     {
-        private readonly UserManager<Domain.Entities.User> _userManager = userManager;
+        private readonly UserManager<Domain.Entities.User> _userManager =
+            userManager;
 
         public async Task<AuthResponse> Handle(
             Command request,
             CancellationToken cancellationToken)
         {
+            var email = request.Email.Trim();
+
             var existingUser =
-                await _userManager.FindByEmailAsync(request.Email);
+                await _userManager.FindByEmailAsync(email);
 
             if (existingUser != null)
             {
@@ -87,13 +90,15 @@ public class Register
             {
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
-                Email = request.Email.Trim(),
-                UserName = request.Email.Trim(),
+                Email = email,
+                UserName = email,
                 HomeAddress = string.IsNullOrWhiteSpace(request.HomeAddress)
                     ? null
                     : request.HomeAddress.Trim(),
                 Role = request.Role,
-                Status = UserStatus.Pending
+                Status = UserStatus.Pending,
+                ProfilePictureUrl = null,
+                ProfilePictureFileName = null
             };
 
             var result =

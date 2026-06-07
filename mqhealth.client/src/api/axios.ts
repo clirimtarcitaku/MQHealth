@@ -1,11 +1,13 @@
 import axios from "axios";
 
+export const API_ORIGIN = "https://localhost:7195";
+
 export const publicApi = axios.create({
-    baseURL: "https://localhost:7195/api",
+    baseURL: `${API_ORIGIN}/api`,
 });
 
 const api = axios.create({
-    baseURL: "https://localhost:7195/api",
+    baseURL: `${API_ORIGIN}/api`,
 });
 
 api.interceptors.request.use((config) => {

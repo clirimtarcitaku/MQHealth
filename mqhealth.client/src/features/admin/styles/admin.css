@@ -228,3 +228,20 @@
         font-size: 28px;
     }
 }
+
+.profile-avatar {
+    overflow: hidden;
+}
+
+    .profile-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .profile-avatar span {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+    }

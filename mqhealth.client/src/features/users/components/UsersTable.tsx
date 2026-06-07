@@ -5,6 +5,7 @@ import {
     updateUserApproval,
 } from "../services/usersService";
 import type { User } from "../types/user.types";
+import Toast from "../../../shared/components/Toast";
 
 import "../styles/users.css";
 
@@ -47,13 +48,22 @@ export default function UsersTable() {
     const [loading, setLoading] = useState(true);
     const [actionLoadingUserId, setActionLoadingUserId] =
         useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const [message, setMessage] = useState<string | null>(null);
 
-    const loadUsers = useCallback(async () => {
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
+    const [toastType, setToastType] =
+        useState<"success" | "error">("success");
+
+    const showToast = (
+        message: string,
+        type: "success" | "error"
+    ) => {
+        setToastMessage(message);
+        setToastType(type);
+    };
+
+    const loadUsers = useCallback(async (showRefreshToast = false) => {
         try {
             setLoading(true);
-            setError(null);
 
             const data = await getAllUsers({
                 search: appliedFilters.search,
@@ -68,13 +78,17 @@ export default function UsersTable() {
             });
 
             setUsers(data);
+
+            if (showRefreshToast) {
+                showToast("Users refreshed successfully.", "success");
+            }
         } catch (error) {
             const errorMessage =
                 error instanceof Error
                     ? error.message
                     : "Could not load users.";
 
-            setError(errorMessage);
+            showToast(errorMessage, "error");
         } finally {
             setLoading(false);
         }
@@ -96,6 +110,10 @@ export default function UsersTable() {
     function applyFilters() {
         setPageIndex(0);
         setAppliedFilters(filters);
+    }
+
+    function refreshUsers() {
+        loadUsers(true);
     }
 
     function resetFilters() {
@@ -170,13 +188,11 @@ export default function UsersTable() {
     async function handleApproval(user: User, accepted: boolean) {
         try {
             setActionLoadingUserId(user.id);
-            setError(null);
-            setMessage(null);
 
             const result =
                 await updateUserApproval(user.id, accepted);
 
-            setMessage(result.message);
+            showToast(result.message, result.success ? "success" : "error");
 
             await loadUsers();
         } catch (error) {
@@ -185,7 +201,7 @@ export default function UsersTable() {
                     ? error.message
                     : "Could not update user approval.";
 
-            setError(errorMessage);
+            showToast(errorMessage, "error");
         } finally {
             setActionLoadingUserId(null);
         }
@@ -202,12 +218,10 @@ export default function UsersTable() {
 
         try {
             setActionLoadingUserId(userId);
-            setError(null);
-            setMessage(null);
 
             await deleteUser(userId);
 
-            setMessage("User deleted successfully.");
+            showToast("User deleted successfully.", "success");
 
             await loadUsers();
         } catch (error) {
@@ -216,7 +230,7 @@ export default function UsersTable() {
                     ? error.message
                     : "Could not delete user.";
 
-            setError(errorMessage);
+            showToast(errorMessage, "error");
         } finally {
             setActionLoadingUserId(null);
         }
@@ -234,6 +248,12 @@ export default function UsersTable() {
 
     return (
         <div>
+            <Toast
+                message={toastMessage}
+                type={toastType}
+                onClose={() => setToastMessage(null)}
+            />
+
             <div className="filters-panel">
                 <div className="filter-group filter-search">
                     <label>Search</label>
@@ -308,6 +328,7 @@ export default function UsersTable() {
                         type="button"
                         className="primary-button small-button"
                         onClick={applyFilters}
+                        disabled={loading}
                     >
                         Apply
                     </button>
@@ -316,23 +337,23 @@ export default function UsersTable() {
                         type="button"
                         className="secondary-button small-button"
                         onClick={resetFilters}
+                        disabled={loading}
                     >
                         Reset
                     </button>
+
+                    <button
+                        type="button"
+                        className="refresh-icon-button"
+                        onClick={refreshUsers}
+                        disabled={loading}
+                        title="Refresh users"
+                        aria-label="Refresh users"
+                    >
+                        ↻
+                    </button>
                 </div>
             </div>
-
-            {error && (
-                <div className="alert error">
-                    {error}
-                </div>
-            )}
-
-            {message && (
-                <div className="alert success">
-                    {message}
-                </div>
-            )}
 
             {loading ? (
                 <p className="loading-text">Loading users...</p>
