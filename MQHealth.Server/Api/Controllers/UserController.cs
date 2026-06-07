@@ -17,6 +17,11 @@ public class UserController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> GetAllUsers(
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,
+        [FromQuery] string? search,
+        [FromQuery] string? role,
+        [FromQuery] string? status,
+        [FromQuery] string? sortBy = "createdAt",
+        [FromQuery] string? sortDirection = "desc",
         [FromQuery] int pageIndex = 0,
         [FromQuery] int pageSize = 10)
     {
@@ -25,6 +30,11 @@ public class UserController(IMediator mediator) : ControllerBase
             {
                 From = from,
                 To = to,
+                Search = search,
+                Role = role,
+                Status = status,
+                SortBy = sortBy,
+                SortDirection = sortDirection,
                 PageIndex = pageIndex,
                 PageSize = pageSize
             });
@@ -32,21 +42,20 @@ public class UserController(IMediator mediator) : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("pending")]
-    public async Task<IActionResult> GetPendingUsers(
-        [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to,
-        [FromQuery] int pageIndex = 0,
-        [FromQuery] int pageSize = 10)
+    [HttpPost("{id:guid}/approval")]
+    public async Task<IActionResult> ApproveOrRejectUser(
+        [FromRoute] Guid id,
+        [FromBody] UserApproval.Command command)
     {
+        command.UserId = id;
+
         var result =
-            await _mediator.Send(new GetPendingUsers.Query
-            {
-                From = from,
-                To = to,
-                PageIndex = pageIndex,
-                PageSize = pageSize
-            });
+            await _mediator.Send(command);
+
+        if (!result.Success)
+        {
+            return BadRequest(result);
+        }
 
         return Ok(result);
     }

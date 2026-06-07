@@ -2,6 +2,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Features.Users.Queries;
@@ -12,6 +13,14 @@ public class GetAllUsers
     {
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }
+
+        public string? Search { get; set; }
+        public string? Role { get; set; }
+        public string? Status { get; set; }
+
+        public string? SortBy { get; set; } = "createdAt";
+        public string? SortDirection { get; set; } = "desc";
+
         public int PageIndex { get; set; } = 0;
         public int PageSize { get; set; } = 10;
     }
@@ -62,8 +71,74 @@ public class GetAllUsers
                     query.Where(x => x.CreatedAt <= request.To.Value);
             }
 
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var search = request.Search.Trim().ToLower();
+
+                query =
+                    query.Where(x =>
+                        x.FirstName.ToLower().Contains(search) ||
+                        x.LastName.ToLower().Contains(search) ||
+                        (x.FirstName + " " + x.LastName).ToLower().Contains(search) ||
+                        x.Email!.ToLower().Contains(search));
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Role) &&
+                Enum.TryParse<UserRole>(request.Role, true, out var parsedRole))
+            {
+                query =
+                    query.Where(x => x.Role == parsedRole);
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Status) &&
+                Enum.TryParse<UserStatus>(request.Status, true, out var parsedStatus))
+            {
+                query =
+                    query.Where(x => x.Status == parsedStatus);
+            }
+
+            var sortBy =
+                request.SortBy?.Trim().ToLower() ?? "createdat";
+
+            var sortDirection =
+                request.SortDirection?.Trim().ToLower() ?? "desc";
+
+            var descending =
+                sortDirection == "desc";
+
+            query =
+                sortBy switch
+                {
+                    "firstname" => descending
+                        ? query.OrderByDescending(x => x.FirstName)
+                        : query.OrderBy(x => x.FirstName),
+
+                    "lastname" => descending
+                        ? query.OrderByDescending(x => x.LastName)
+                        : query.OrderBy(x => x.LastName),
+
+                    "email" => descending
+                        ? query.OrderByDescending(x => x.Email)
+                        : query.OrderBy(x => x.Email),
+
+                    "role" => descending
+                        ? query.OrderByDescending(x => x.Role)
+                        : query.OrderBy(x => x.Role),
+
+                    "status" => descending
+                        ? query.OrderByDescending(x => x.Status)
+                        : query.OrderBy(x => x.Status),
+
+                    "updatedat" => descending
+                        ? query.OrderByDescending(x => x.UpdatedAt)
+                        : query.OrderBy(x => x.UpdatedAt),
+
+                    _ => descending
+                        ? query.OrderByDescending(x => x.CreatedAt)
+                        : query.OrderBy(x => x.CreatedAt),
+                };
+
             return await query
-                .OrderByDescending(x => x.CreatedAt)
                 .Skip(request.PageIndex * request.PageSize)
                 .Take(request.PageSize)
                 .Select(x => new UserDto
@@ -74,8 +149,7 @@ public class GetAllUsers
                     Email = x.Email!,
                     HomeAddress = x.HomeAddress,
                     Role = x.Role.ToString(),
-                    IsApproved = x.IsApproved,
-                    Rejected = x.Rejected,
+                    Status = x.Status.ToString(),
                     CreatedAt = x.CreatedAt,
                     UpdatedAt = x.UpdatedAt
                 })

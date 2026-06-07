@@ -53,9 +53,6 @@ namespace MQHealth.Server.Migrations
                     b.Property<string>("HomeAddress")
                         .HasColumnType("text");
 
-                    b.Property<bool>("IsApproved")
-                        .HasColumnType("boolean");
-
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -84,14 +81,14 @@ namespace MQHealth.Server.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
-                    b.Property<bool>("Rejected")
-                        .HasColumnType("boolean");
-
                     b.Property<int>("Role")
                         .HasColumnType("integer");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
@@ -108,8 +105,6 @@ namespace MQHealth.Server.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.HasIndex("IsApproved");
-
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
 
@@ -119,7 +114,7 @@ namespace MQHealth.Server.Migrations
 
                     b.HasIndex("PasswordHash");
 
-                    b.HasIndex("Rejected");
+                    b.HasIndex("Status");
 
                     b.ToTable("Users", (string)null);
                 });

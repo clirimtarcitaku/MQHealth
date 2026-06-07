@@ -2,6 +2,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using MQHealth.Server.Application.Responses;
+using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Authentication;
 
 namespace MQHealth.Server.Features.Auth.Commands;
@@ -59,7 +60,7 @@ public class Login
                 };
             }
 
-            if (user.Rejected)
+            if (user.Status == UserStatus.Rejected)
             {
                 return new AuthResponse
                 {
@@ -68,7 +69,7 @@ public class Login
                 };
             }
 
-            if (!user.IsApproved)
+            if (user.Status == UserStatus.Pending)
             {
                 return new AuthResponse
                 {

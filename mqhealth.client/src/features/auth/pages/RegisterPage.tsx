@@ -1,19 +1,30 @@
 import { useState } from "react";
 import { register } from "../services/authService";
 import { UserRole } from "../../../types/UserRole";
+import type { RegisterRequest } from "../types/RegisterRequest";
 
 interface RegisterPageProps {
     onLoginClick: () => void;
 }
 
+type RegisterForm = {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    homeAddress: string;
+    role: RegisterRequest["role"];
+};
+
 export default function RegisterPage({
     onLoginClick,
 }: RegisterPageProps) {
-    const [form, setForm] = useState({
+    const [form, setForm] = useState<RegisterForm>({
         firstName: "",
         lastName: "",
         email: "",
         password: "",
+        homeAddress: "",
         role: UserRole.Patient,
     });
 
@@ -22,7 +33,12 @@ export default function RegisterPage({
     const [loading, setLoading] = useState(false);
 
     const updateField = (
-        field: "firstName" | "lastName" | "email" | "password",
+        field:
+            | "firstName"
+            | "lastName"
+            | "email"
+            | "password"
+            | "homeAddress",
         value: string
     ) => {
         setForm((currentForm) => ({
@@ -34,7 +50,7 @@ export default function RegisterPage({
     const updateRole = (value: string) => {
         setForm((currentForm) => ({
             ...currentForm,
-            role: Number(value) as UserRole,
+            role: Number(value) as RegisterRequest["role"],
         }));
     };
 
@@ -46,13 +62,16 @@ export default function RegisterPage({
             setMessage("");
             setSuccess(null);
 
-            const result = await register({
+            const request: RegisterRequest = {
                 firstName: form.firstName.trim(),
                 lastName: form.lastName.trim(),
                 email: form.email.trim(),
                 password: form.password,
+                homeAddress: form.homeAddress.trim() || undefined,
                 role: form.role,
-            });
+            };
+
+            const result = await register(request);
 
             setMessage(result.message);
             setSuccess(result.success);
@@ -120,6 +139,18 @@ export default function RegisterPage({
                             updateField("password", e.target.value)
                         }
                         required
+                    />
+                </div>
+
+                <div className="form-group">
+                    <label>Address</label>
+
+                    <input
+                        value={form.homeAddress}
+                        onChange={(e) =>
+                            updateField("homeAddress", e.target.value)
+                        }
+                        placeholder="Enter your address"
                     />
                 </div>
 

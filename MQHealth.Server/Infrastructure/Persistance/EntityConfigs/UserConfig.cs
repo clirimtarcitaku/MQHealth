@@ -15,7 +15,6 @@ public class UserConfig : IEntityTypeConfiguration<User>
 
         builder.HasIndex(x => x.Email).IsUnique();
         builder.HasIndex(x => x.PasswordHash);
-        builder.HasIndex(x => x.IsApproved);
-        builder.HasIndex(x => x.Rejected);
+        builder.HasIndex(x => x.Status);
     }
 }

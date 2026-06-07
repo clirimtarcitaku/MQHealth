@@ -1,0 +1,244 @@
+.filters-panel {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.7fr) repeat(4, minmax(140px, 1fr)) auto;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 20px;
+    padding: 18px;
+    border: 1px solid #e5eef2;
+    border-radius: 18px;
+    background: #f8fafc;
+    overflow-x: auto;
+}
+
+.filter-group label {
+    display: block;
+    font-size: 13px;
+    color: #475569;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.small-button {
+    padding: 10px 13px;
+    font-size: 13px;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e5eef2;
+    border-radius: 16px;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    min-width: 900px;
+}
+
+    .data-table thead {
+        background: #f8fafc;
+    }
+
+    .data-table th {
+        text-align: left;
+        padding: 14px 16px;
+        font-size: 13px;
+        color: #475569;
+        font-weight: 800;
+        border-bottom: 1px solid #e5eef2;
+        user-select: none;
+    }
+
+        .data-table th:not(.text-right) {
+            cursor: pointer;
+        }
+
+    .data-table td {
+        padding: 14px 16px;
+        font-size: 14px;
+        color: #334155;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    .data-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+.text-right {
+    text-align: right !important;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+    .badge.success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .badge.warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .badge.danger {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+.table-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.success-button {
+    border: none;
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #16a34a;
+    color: white;
+}
+
+    .success-button:hover {
+        background: #15803d;
+    }
+
+    .success-button:disabled {
+        opacity: 0.6;
+    }
+
+.danger-button {
+    border: none;
+    border-radius: 12px;
+    background: #dc2626;
+    color: white;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.danger-button:hover {
+    background: #b91c1c;
+}
+
+.danger-button:disabled {
+    opacity: 0.6;
+}
+
+.empty-state {
+    border: 1px dashed #cbd5e1;
+    border-radius: 18px;
+    padding: 32px;
+    text-align: center;
+    color: #64748b;
+    background: #f8fafc;
+}
+
+    .empty-state h3 {
+        margin: 0 0 8px;
+        color: #0f172a;
+    }
+
+    .empty-state p {
+        margin: 0;
+    }
+
+.loading-text {
+    color: #64748b;
+}
+
+.pagination {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+    .pagination span {
+        color: #64748b;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+.pagination-button {
+    border-radius: 12px;
+    background: white;
+    color: #334155;
+    border: 1px solid #dbe5ea;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+    .pagination-button:hover {
+        background: #f8fafc;
+    }
+
+    .pagination-button:disabled {
+        opacity: 0.6;
+    }
+
+@media (max-width: 1200px) {
+    .filters-panel {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .filter-actions {
+        grid-column: span 2;
+    }
+}
+
+.sort-button {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: #475569;
+    font: inherit;
+    font-weight: 800;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.sort-button:hover {
+    color: #0f766e;
+}
+
+.sort-button.active {
+    color: #0f766e;
+}
+
+.sort-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    display: inline-grid;
+    place-items: center;
+    font-size: 12px;
+    color: #94a3b8;
+    background: #eef6f7;
+}
+
+.sort-button.active .sort-icon {
+    color: white;
+    background: #0f766e;
+}

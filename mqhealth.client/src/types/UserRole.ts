@@ -1,7 +1,7 @@
 export const UserRole = {
     Admin: 0,
     Doctor: 1,
-    Patient: 2
+    Patient: 2,
 } as const;
 
 export type UserRole =

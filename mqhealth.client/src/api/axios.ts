@@ -1,5 +1,9 @@
 import axios from "axios";
 
+export const publicApi = axios.create({
+    baseURL: "https://localhost:7195/api",
+});
+
 const api = axios.create({
     baseURL: "https://localhost:7195/api",
 });

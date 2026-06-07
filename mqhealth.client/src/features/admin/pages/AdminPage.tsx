@@ -1,6 +1,8 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import AdminTabs from "../components/AdminTabs";
 import UserControlTab from "../components/UserControlTab";
+
+import "../styles/admin.css";
 
 type AdminMainTab = "users" | "dashboard" | "settings";
 
@@ -10,30 +12,65 @@ interface AdminPageProps {
 
 export default function AdminPage({ onLogout }: AdminPageProps) {
     const [activeTab, setActiveTab] = useState<AdminMainTab>("users");
+    const [profileOpen, setProfileOpen] = useState(false);
 
     return (
         <div className="admin-shell">
-            <aside className="admin-sidebar">
-                <div className="admin-logo">MQ</div>
+            <header className="admin-topbar">
+                <div className="admin-brand">
+                    <div className="admin-logo">MQ</div>
 
-                <div>
-                    <h1>MQ Health</h1>
-                    <p>Admin Panel</p>
+                    <div>
+                        <h1>MQ Health</h1>
+                        <p>Admin Panel</p>
+                    </div>
                 </div>
 
-                <button
-                    type="button"
-                    className="admin-logout-button"
-                    onClick={onLogout}
-                >
-                    Logout
-                </button>
-            </aside>
+                <div className="profile-menu-wrapper">
+                    <button
+                        type="button"
+                        className="profile-button"
+                        onClick={() => setProfileOpen((current) => !current)}
+                    >
+                        <div className="profile-avatar">A</div>
+
+                        <div className="profile-text">
+                            <span>Admin</span>
+                            <small>Account</small>
+                        </div>
+
+                        <span className="profile-arrow">
+                            {profileOpen ? "▲" : "▼"}
+                        </span>
+                    </button>
+
+                    {profileOpen && (
+                        <div className="profile-dropdown">
+                            <button
+                                type="button"
+                                className="profile-dropdown-item"
+                                onClick={() => setProfileOpen(false)}
+                            >
+                                Profile
+                            </button>
+
+                            <button
+                                type="button"
+                                className="profile-dropdown-item danger"
+                                onClick={onLogout}
+                            >
+                                Logout
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </header>
 
             <main className="admin-main">
                 <div className="admin-header">
                     <div>
                         <h2>Admin Dashboard</h2>
+
                         <p>
                             Manage users, approvals, and system settings.
                         </p>
@@ -52,6 +89,7 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                         {activeTab === "dashboard" && (
                             <div className="empty-state">
                                 <h3>Dashboard</h3>
+
                                 <p>
                                     Dashboard statistics will be added here later.
                                 </p>
@@ -61,6 +99,7 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                         {activeTab === "settings" && (
                             <div className="empty-state">
                                 <h3>Settings</h3>
+
                                 <p>
                                     Admin settings will be added here later.
                                 </p>

@@ -14,6 +14,7 @@ public class Register
         public required string LastName { get; set; }
         public required string Email { get; set; }
         public required string Password { get; set; }
+        public string? HomeAddress { get; set; }
         public required UserRole Role { get; set; }
     }
 
@@ -45,9 +46,12 @@ public class Register
                 .MinimumLength(8)
                     .WithMessage("Password must be at least 8 characters long.");
 
+            RuleFor(x => x.HomeAddress)
+                .MaximumLength(250)
+                    .WithMessage("Address cannot exceed 250 characters.")
+                .When(x => !string.IsNullOrWhiteSpace(x.HomeAddress));
+
             RuleFor(x => x.Role)
-                .NotEmpty()
-                    .WithMessage("Role is required.")
                 .IsInEnum()
                     .WithMessage("Invalid user role.");
 
@@ -81,13 +85,15 @@ public class Register
 
             var user = new Domain.Entities.User
             {
-                FirstName = request.FirstName,
-                LastName = request.LastName,
-                Email = request.Email,
-                UserName = request.Email,
+                FirstName = request.FirstName.Trim(),
+                LastName = request.LastName.Trim(),
+                Email = request.Email.Trim(),
+                UserName = request.Email.Trim(),
+                HomeAddress = string.IsNullOrWhiteSpace(request.HomeAddress)
+                    ? null
+                    : request.HomeAddress.Trim(),
                 Role = request.Role,
-                IsApproved = false,
-                Rejected = false
+                Status = UserStatus.Pending
             };
 
             var result =

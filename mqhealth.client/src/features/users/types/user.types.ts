@@ -1,4 +1,5 @@
-export type UserRole = "Admin" | "Doctor" | "Patient" | string;
+export type UserRole = "Admin" | "Doctor" | "Patient";
+export type UserStatus = "Pending" | "Approved" | "Rejected";
 
 export interface User {
     id: string;
@@ -7,8 +8,7 @@ export interface User {
     email: string;
     homeAddress?: string | null;
     role: UserRole;
-    isApproved: boolean;
-    rejected: boolean;
+    status: UserStatus;
     createdAt: string;
     updatedAt: string;
 }
@@ -16,6 +16,16 @@ export interface User {
 export interface GetUsersParams {
     from?: string;
     to?: string;
+    search?: string;
+    role?: string;
+    status?: string;
+    sortBy?: string;
+    sortDirection?: "asc" | "desc";
     pageIndex?: number;
     pageSize?: number;
+}
+
+export interface UserApprovalResponse {
+    success: boolean;
+    message: string;
 }
