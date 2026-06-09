@@ -1,14 +1,15 @@
 ﻿using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-using MQHealth.Server.Application.Responses;
+using MQHealth.Server.Application.Common;
+using MQHealth.Server.Application.DTOs;
 using MQHealth.Server.Domain.Enums;
 
 namespace MQHealth.Server.Features.Auth.Commands;
 
 public class Register
 {
-    public class Command : IRequest<AuthResponse>
+    public class Command : IRequest<Result<MessageDto>>
     {
         public required string FirstName { get; set; }
         public required string LastName { get; set; }
@@ -27,34 +28,28 @@ public class Register
                     .WithMessage("First name is required.")
                 .MaximumLength(50)
                     .WithMessage("First name cannot exceed 50 characters.");
-
             RuleFor(x => x.LastName)
                 .NotEmpty()
                     .WithMessage("Last name is required.")
                 .MaximumLength(50)
                     .WithMessage("Last name cannot exceed 50 characters.");
-
             RuleFor(x => x.Email)
                 .NotEmpty()
                     .WithMessage("Email is required.")
                 .EmailAddress()
                     .WithMessage("Invalid email format.");
-
             RuleFor(x => x.Password)
                 .NotEmpty()
                     .WithMessage("Password is required.")
                 .MinimumLength(8)
                     .WithMessage("Password must be at least 8 characters long.");
-
             RuleFor(x => x.HomeAddress)
                 .MaximumLength(250)
                     .WithMessage("Address cannot exceed 250 characters.")
                 .When(x => !string.IsNullOrWhiteSpace(x.HomeAddress));
-
             RuleFor(x => x.Role)
                 .IsInEnum()
                     .WithMessage("Invalid user role.");
-
             RuleFor(x => x.Role)
                 .NotEqual(UserRole.Admin)
                     .WithMessage("Admin registration is not allowed.");
@@ -63,12 +58,12 @@ public class Register
 
     public class CommandHandler(
         UserManager<Domain.Entities.User> userManager)
-        : IRequestHandler<Command, AuthResponse>
+        : IRequestHandler<Command, Result<MessageDto>>
     {
         private readonly UserManager<Domain.Entities.User> _userManager =
             userManager;
 
-        public async Task<AuthResponse> Handle(
+        public async Task<Result<MessageDto>> Handle(
             Command request,
             CancellationToken cancellationToken)
         {
@@ -79,11 +74,9 @@ public class Register
 
             if (existingUser != null)
             {
-                return new AuthResponse
-                {
-                    Success = false,
-                    Message = "Email already exists"
-                };
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.Conflict,
+                    "Email already exists.");
             }
 
             var user = new Domain.Entities.User
@@ -106,24 +99,22 @@ public class Register
 
             if (!result.Succeeded)
             {
-                return new AuthResponse
-                {
-                    Success = false,
-                    Message = string.Join(
-                        "; ",
-                        result.Errors.Select(x => x.Description))
-                };
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Could not create user.",
+                    result.Errors
+                        .Select(x => x.Description)
+                        .ToList());
             }
 
             await _userManager.AddToRoleAsync(
                 user,
                 request.Role.ToString());
 
-            return new AuthResponse
+            return Result<MessageDto>.Success(new MessageDto
             {
-                Success = true,
                 Message = "Registration request submitted successfully. Await admin approval."
-            };
+            });
         }
     }
 }

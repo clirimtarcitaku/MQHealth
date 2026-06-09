@@ -139,6 +139,12 @@
     font-size: 13px;
 }
 
+.picture-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 .hidden-file-input {
     display: none;
 }
@@ -176,8 +182,78 @@
     display: flex;
     justify-content: flex-end;
     gap: 12px;
-    margin-top: 10px;
+    margin-top: 22px;
 }
+
+.change-password-panel {
+    margin-top: 24px;
+    border-top: 1px solid #e5eef2;
+    padding-top: 18px;
+}
+
+.change-password-toggle {
+    width: 100%;
+    border: 1px solid #dbe5ea;
+    border-radius: 16px;
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+    .change-password-toggle:hover {
+        background: #f1f5f9;
+    }
+
+.change-password-form {
+    margin-top: 16px;
+    border: 1px solid #e5eef2;
+    border-radius: 18px;
+    padding: 16px;
+    background: #fbfdff;
+}
+
+.change-password-help {
+    margin: 0 0 14px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.password-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+    .password-input-wrapper input {
+        width: 100%;
+        padding-right: 52px;
+    }
+
+.password-toggle-button {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #64748b;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    line-height: 1;
+}
+
+    .password-toggle-button:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
 
 @media (max-width: 600px) {
     .profile-modal-backdrop {
@@ -208,6 +284,15 @@
     }
 
         .profile-modal-actions button {
+            width: 100%;
+        }
+
+    .picture-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+        .picture-actions button {
             width: 100%;
         }
 }

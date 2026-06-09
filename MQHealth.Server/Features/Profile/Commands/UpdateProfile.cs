@@ -1,14 +1,14 @@
 ﻿using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
+using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
-using MQHealth.Server.Application.Responses;
 
 namespace MQHealth.Server.Features.Profile.Commands;
 
 public class UpdateProfile
 {
-    public class Command : IRequest<ProfileResponse>
+    public class Command : IRequest<Result<ProfileDto>>
     {
         public Guid RequestedUserId { get; set; }
         public Guid CurrentUserId { get; set; }
@@ -24,23 +24,19 @@ public class UpdateProfile
             RuleFor(x => x.RequestedUserId)
                 .NotEmpty()
                 .WithMessage("Requested user id is required.");
-
             RuleFor(x => x.CurrentUserId)
                 .NotEmpty()
                 .WithMessage("Current user id is required.");
-
             RuleFor(x => x.FirstName)
                 .NotEmpty()
                     .WithMessage("First name is required.")
                 .MaximumLength(50)
                     .WithMessage("First name cannot exceed 50 characters.");
-
             RuleFor(x => x.LastName)
                 .NotEmpty()
                     .WithMessage("Last name is required.")
                 .MaximumLength(50)
                     .WithMessage("Last name cannot exceed 50 characters.");
-
             RuleFor(x => x.HomeAddress)
                 .MaximumLength(250)
                     .WithMessage("Address cannot exceed 250 characters.")
@@ -50,22 +46,20 @@ public class UpdateProfile
 
     public class CommandHandler(
         UserManager<Domain.Entities.User> userManager)
-        : IRequestHandler<Command, ProfileResponse>
+        : IRequestHandler<Command, Result<ProfileDto>>
     {
         private readonly UserManager<Domain.Entities.User> _userManager =
             userManager;
 
-        public async Task<ProfileResponse> Handle(
+        public async Task<Result<ProfileDto>> Handle(
             Command request,
             CancellationToken cancellationToken)
         {
             if (request.RequestedUserId != request.CurrentUserId)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "You are not allowed to update this profile."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.Forbidden,
+                    "You are not allowed to update this profile.");
             }
 
             var user =
@@ -74,11 +68,9 @@ public class UpdateProfile
 
             if (user == null)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "Profile not found."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Profile not found.");
             }
 
             user.FirstName = request.FirstName.Trim();
@@ -93,36 +85,30 @@ public class UpdateProfile
 
             if (!result.Succeeded)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = string.Join(
-                        "; ",
-                        result.Errors.Select(x => x.Description))
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Could not update profile.",
+                    result.Errors
+                        .Select(x => x.Description)
+                        .ToList());
             }
 
             var roles =
                 await _userManager.GetRolesAsync(user);
 
-            return new ProfileResponse
+            return Result<ProfileDto>.Success(new ProfileDto
             {
-                Success = true,
-                Message = "Profile updated successfully.",
-                Profile = new ProfileDto
-                {
-                    Id = user.Id,
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    Email = user.Email!,
-                    HomeAddress = user.HomeAddress,
-                    ProfilePictureUrl = user.ProfilePictureUrl,
-                    Role = roles.FirstOrDefault() ?? user.Role.ToString(),
-                    Status = user.Status.ToString(),
-                    CreatedAt = user.CreatedAt,
-                    UpdatedAt = user.UpdatedAt
-                }
-            };
+                Id = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email!,
+                HomeAddress = user.HomeAddress,
+                ProfilePictureUrl = user.ProfilePictureUrl,
+                Role = roles.FirstOrDefault() ?? user.Role.ToString(),
+                Status = user.Status.ToString(),
+                CreatedAt = user.CreatedAt,
+                UpdatedAt = user.UpdatedAt
+            });
         }
     }
 }

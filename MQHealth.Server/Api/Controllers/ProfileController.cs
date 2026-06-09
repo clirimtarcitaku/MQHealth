@@ -2,6 +2,9 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MQHealth.Server.Application.Common;
+using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Application.Extensions;
 using MQHealth.Server.Features.Profile.Commands;
 using MQHealth.Server.Features.Profile.Queries;
 
@@ -26,7 +29,10 @@ public class ProfileController(
 
         if (currentUserId == null)
         {
-            return Unauthorized();
+            return this.ToActionResult(
+                Result<MessageDto>.Failure(
+                    ApiErrorCode.Unauthorized,
+                    "Unauthorized."));
         }
 
         var result =
@@ -36,7 +42,7 @@ public class ProfileController(
                 CurrentUserId = currentUserId.Value
             });
 
-        return ToActionResult(result);
+        return this.ToActionResult(result);
     }
 
     [HttpPut("{userId:guid}")]
@@ -48,7 +54,10 @@ public class ProfileController(
 
         if (currentUserId == null)
         {
-            return Unauthorized();
+            return this.ToActionResult(
+                Result<MessageDto>.Failure(
+                    ApiErrorCode.Unauthorized,
+                    "Unauthorized."));
         }
 
         command.RequestedUserId = userId;
@@ -57,7 +66,37 @@ public class ProfileController(
         var result =
             await _mediator.Send(command);
 
-        return ToActionResult(result);
+        return this.ToActionResult(result);
+    }
+
+    [HttpPut("{userId:guid}/settings")]
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    public async Task<IActionResult> UpdateProfileSettings(
+        [FromRoute] Guid userId,
+        [FromForm] UpdateProfileSettings.Command command)
+    {
+        var currentUserId = GetCurrentUserId();
+
+        if (currentUserId == null)
+        {
+            return this.ToActionResult(
+                Result<MessageDto>.Failure(
+                    ApiErrorCode.Unauthorized,
+                    "Unauthorized."));
+        }
+
+        command.RequestedUserId = userId;
+        command.CurrentUserId = currentUserId.Value;
+        command.WebRootPath =
+            _environment.WebRootPath ??
+            Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "wwwroot");
+
+        var result =
+            await _mediator.Send(command);
+
+        return this.ToActionResult(result);
     }
 
     [HttpPost("{userId:guid}/profile-picture")]
@@ -70,16 +109,18 @@ public class ProfileController(
 
         if (currentUserId == null)
         {
-            return Unauthorized();
+            return this.ToActionResult(
+                Result<MessageDto>.Failure(
+                    ApiErrorCode.Unauthorized,
+                    "Unauthorized."));
         }
 
         if (file == null)
         {
-            return BadRequest(new
-            {
-                success = false,
-                message = "No file uploaded."
-            });
+            return this.ToActionResult(
+                Result<MessageDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "No file uploaded."));
         }
 
         var webRootPath =
@@ -97,32 +138,7 @@ public class ProfileController(
                 WebRootPath = webRootPath
             });
 
-        return ToActionResult(result);
-    }
-
-    private IActionResult ToActionResult(
-        MQHealth.Server.Application.Responses.ProfileResponse result)
-    {
-        if (result.Success)
-        {
-            return Ok(result);
-        }
-
-        if (result.Message.Contains(
-                "not allowed",
-                StringComparison.OrdinalIgnoreCase))
-        {
-            return Forbid();
-        }
-
-        if (result.Message.Contains(
-                "not found",
-                StringComparison.OrdinalIgnoreCase))
-        {
-            return NotFound(result);
-        }
-
-        return BadRequest(result);
+        return this.ToActionResult(result);
     }
 
     private Guid? GetCurrentUserId()

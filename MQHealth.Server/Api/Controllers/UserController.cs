@@ -1,6 +1,8 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MQHealth.Server.Application.Extensions;
+using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Features.Users.Commands;
 using MQHealth.Server.Features.Users.Queries;
 
@@ -18,8 +20,8 @@ public class UserController(IMediator mediator) : ControllerBase
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,
         [FromQuery] string? search,
-        [FromQuery] string? role,
-        [FromQuery] string? status,
+        [FromQuery] UserRole[]? roles,
+        [FromQuery] UserStatus[]? statuses,
         [FromQuery] string? sortBy = "createdAt",
         [FromQuery] string? sortDirection = "desc",
         [FromQuery] int pageIndex = 0,
@@ -31,33 +33,28 @@ public class UserController(IMediator mediator) : ControllerBase
                 From = from,
                 To = to,
                 Search = search,
-                Role = role,
-                Status = status,
+                Roles = roles ?? [],
+                Statuses = statuses ?? [],
                 SortBy = sortBy,
                 SortDirection = sortDirection,
                 PageIndex = pageIndex,
                 PageSize = pageSize
             });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
-    [HttpPost("{id:guid}/approval")]
-    public async Task<IActionResult> ApproveOrRejectUser(
+    [HttpPatch("{id:guid}/status")]
+    public async Task<IActionResult> UpdateUserStatus(
         [FromRoute] Guid id,
-        [FromBody] UserApproval.Command command)
+        [FromBody] UpdateUserStatus.Command command)
     {
         command.UserId = id;
 
         var result =
             await _mediator.Send(command);
 
-        if (!result.Success)
-        {
-            return BadRequest(result);
-        }
-
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpDelete("{id:guid}")]
@@ -69,11 +66,6 @@ public class UserController(IMediator mediator) : ControllerBase
                 Id = id
             });
 
-        if (!result.Success)
-        {
-            return BadRequest(result);
-        }
-
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 }

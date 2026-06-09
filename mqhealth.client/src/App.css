@@ -54,11 +54,11 @@
     border: 1px solid #e5eef2;
 }
 
-    .card h2 {
-        margin: 0 0 8px;
-        color: #0f172a;
-        font-size: 28px;
-    }
+.card h2 {
+    margin: 0 0 8px;
+    color: #0f172a;
+    font-size: 28px;
+}
 
 .muted {
     color: #64748b;
@@ -75,13 +75,13 @@
     text-align: left;
 }
 
-    .form-group label {
-        display: block;
-        font-size: 14px;
-        color: #334155;
-        margin-bottom: 6px;
-        font-weight: 600;
-    }
+.form-group label {
+    display: block;
+    font-size: 14px;
+    color: #334155;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
 
 input,
 select {
@@ -95,11 +95,11 @@ select {
     color: #0f172a;
 }
 
-    input:focus,
-    select:focus {
-        border-color: #0f766e;
-        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-    }
+input:focus,
+select:focus {
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
 
 .primary-button,
 .secondary-button {
@@ -116,24 +116,24 @@ select {
     color: white;
 }
 
-    .primary-button:hover {
-        background: #115e59;
-    }
+.primary-button:hover {
+    background: #115e59;
+}
 
 .secondary-button {
     background: #e0f2fe;
     color: #075985;
 }
 
-    .secondary-button:hover {
-        background: #bae6fd;
-    }
+.secondary-button:hover {
+    background: #bae6fd;
+}
 
-    .primary-button:disabled,
-    .secondary-button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-    }
+.primary-button:disabled,
+.secondary-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
 .auth-footer {
     margin-top: 20px;
@@ -156,15 +156,15 @@ select {
     font-size: 14px;
 }
 
-    .alert.success {
-        background: #dcfce7;
-        color: #166534;
-    }
+.alert.success {
+    background: #dcfce7;
+    color: #166534;
+}
 
-    .alert.error {
-        background: #fee2e2;
-        color: #991b1b;
-    }
+.alert.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
 
 @media (max-width: 900px) {
     .app-shell {
@@ -175,7 +175,39 @@ select {
         padding: 40px 28px;
     }
 
-        .brand-panel h1 {
-            font-size: 36px;
-        }
+    .brand-panel h1 {
+        font-size: 36px;
+    }
+}
+
+.password-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-input-wrapper input {
+    width: 100%;
+    padding-right: 52px;
+}
+
+.password-toggle-button {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #64748b;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.password-toggle-button:hover {
+    background: #f1f5f9;
+    color: #0f172a;
 }

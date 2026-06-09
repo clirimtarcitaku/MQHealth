@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
@@ -9,19 +10,16 @@ namespace MQHealth.Server.Features.Users.Queries;
 
 public class GetAllUsers
 {
-    public class Query : IRequest<List<UserDto>>
+    public class Query : IRequest<Result<List<UserDto>>>
     {
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }
-
         public string? Search { get; set; }
-        public string? Role { get; set; }
-        public string? Status { get; set; }
-
+        public UserRole[] Roles { get; set; } = Array.Empty<UserRole>();
+        public UserStatus[] Statuses { get; set; } = Array.Empty<UserStatus>();
         public string? SortBy { get; set; } = "createdAt";
         public string? SortDirection { get; set; } = "desc";
-
-        public int PageIndex { get; set; } = 0;
+        public int PageIndex { get; set; }
         public int PageSize { get; set; } = 10;
     }
 
@@ -32,43 +30,64 @@ public class GetAllUsers
             RuleFor(x => x.From)
                 .LessThanOrEqualTo(x => x.To)
                 .When(x => x.From.HasValue && x.To.HasValue)
-                .WithMessage("From must be less than or equal to To.");
-
+                .WithMessage("From date cannot be after To date.");
+            RuleForEach(x => x.Roles)
+                .IsInEnum()
+                .WithMessage("Invalid role selected.");
+            RuleForEach(x => x.Statuses)
+                .IsInEnum()
+                .WithMessage("Invalid status selected.");
+            RuleFor(x => x.SortDirection)
+                .Must(x =>
+                    string.IsNullOrWhiteSpace(x) ||
+                    x.Equals("asc", StringComparison.OrdinalIgnoreCase) ||
+                    x.Equals("desc", StringComparison.OrdinalIgnoreCase))
+                .WithMessage("Sort direction must be asc or desc.");
             RuleFor(x => x.PageIndex)
                 .GreaterThanOrEqualTo(0)
-                .WithMessage("PageIndex must be greater than or equal to 0.");
-
+                .WithMessage("Page index cannot be negative.");
             RuleFor(x => x.PageSize)
-                .GreaterThan(0)
-                .LessThanOrEqualTo(100)
-                .WithMessage("PageSize must be between 1 and 100.");
+                .InclusiveBetween(1, 100)
+                .WithMessage("Page size must be between 1 and 100.");
         }
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, List<UserDto>>
+        : IRequestHandler<Query, Result<List<UserDto>>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<List<UserDto>> Handle(
+        public async Task<Result<List<UserDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
+            if (request.From.HasValue &&
+                request.To.HasValue &&
+                request.From.Value > request.To.Value)
+            {
+                return Result<List<UserDto>>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "From date cannot be after To date.");
+            }
+
             var query =
                 _context.Users
                     .AsNoTracking()
                     .AsQueryable();
 
-            if (request.From.HasValue)
+            var fromUtc = NormalizeToUtc(request.From);
+            var toUtc = NormalizeToUtc(request.To);
+
+            if (fromUtc.HasValue)
             {
                 query =
-                    query.Where(x => x.CreatedAt >= request.From.Value);
+                    query.Where(x => x.CreatedAt >= fromUtc.Value);
             }
 
-            if (request.To.HasValue)
+            if (toUtc.HasValue)
             {
                 query =
-                    query.Where(x => x.CreatedAt <= request.To.Value);
+                    query.Where(x => x.CreatedAt <= toUtc.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(request.Search))
@@ -83,18 +102,16 @@ public class GetAllUsers
                         x.Email!.ToLower().Contains(search));
             }
 
-            if (!string.IsNullOrWhiteSpace(request.Role) &&
-                Enum.TryParse<UserRole>(request.Role, true, out var parsedRole))
+            if (request.Roles.Length > 0)
             {
                 query =
-                    query.Where(x => x.Role == parsedRole);
+                    query.Where(x => request.Roles.Contains(x.Role));
             }
 
-            if (!string.IsNullOrWhiteSpace(request.Status) &&
-                Enum.TryParse<UserStatus>(request.Status, true, out var parsedStatus))
+            if (request.Statuses.Length > 0)
             {
                 query =
-                    query.Where(x => x.Status == parsedStatus);
+                    query.Where(x => request.Statuses.Contains(x.Status));
             }
 
             var sortBy =
@@ -138,22 +155,41 @@ public class GetAllUsers
                         : query.OrderBy(x => x.CreatedAt),
                 };
 
-            return await query
-                .Skip(request.PageIndex * request.PageSize)
-                .Take(request.PageSize)
-                .Select(x => new UserDto
-                {
-                    Id = x.Id,
-                    FirstName = x.FirstName,
-                    LastName = x.LastName,
-                    Email = x.Email!,
-                    HomeAddress = x.HomeAddress,
-                    Role = x.Role.ToString(),
-                    Status = x.Status.ToString(),
-                    CreatedAt = x.CreatedAt,
-                    UpdatedAt = x.UpdatedAt
-                })
-                .ToListAsync(cancellationToken);
+            var users =
+                await query
+                    .Skip(request.PageIndex * request.PageSize)
+                    .Take(request.PageSize)
+                    .Select(x => new UserDto
+                    {
+                        Id = x.Id,
+                        FirstName = x.FirstName,
+                        LastName = x.LastName,
+                        Email = x.Email!,
+                        HomeAddress = x.HomeAddress,
+                        ProfilePictureUrl = x.ProfilePictureUrl,
+                        Role = x.Role.ToString(),
+                        Status = x.Status.ToString(),
+                        CreatedAt = x.CreatedAt,
+                        UpdatedAt = x.UpdatedAt
+                    })
+                    .ToListAsync(cancellationToken);
+
+            return Result<List<UserDto>>.Success(users);
+        }
+
+        private static DateTime? NormalizeToUtc(DateTime? dateTime)
+        {
+            if (!dateTime.HasValue)
+            {
+                return null;
+            }
+
+            return dateTime.Value.Kind switch
+            {
+                DateTimeKind.Utc => dateTime.Value,
+                DateTimeKind.Local => dateTime.Value.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(dateTime.Value, DateTimeKind.Utc)
+            };
         }
     }
 }

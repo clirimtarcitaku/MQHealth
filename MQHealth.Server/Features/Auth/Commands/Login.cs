@@ -1,7 +1,8 @@
 ﻿using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-using MQHealth.Server.Application.Responses;
+using MQHealth.Server.Application.Common;
+using MQHealth.Server.Application.DTOs;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Authentication;
 
@@ -9,7 +10,7 @@ namespace MQHealth.Server.Features.Auth.Commands;
 
 public class Login
 {
-    public class Command : IRequest<AuthResponse>
+    public class Command : IRequest<Result<AuthDto>>
     {
         public required string Email { get; set; }
         public required string Password { get; set; }
@@ -24,7 +25,6 @@ public class Login
                     .WithMessage("Email is required.")
                 .EmailAddress()
                     .WithMessage("Invalid email format.");
-
             RuleFor(x => x.Password)
                 .NotEmpty()
                     .WithMessage("Password is required.");
@@ -35,47 +35,44 @@ public class Login
         UserManager<Domain.Entities.User> userManager,
         SignInManager<Domain.Entities.User> signInManager,
         IJwtService jwtService)
-        : IRequestHandler<Command, AuthResponse>
+        : IRequestHandler<Command, Result<AuthDto>>
     {
-        private readonly UserManager<Domain.Entities.User> _userManager = userManager;
+        private readonly UserManager<Domain.Entities.User> _userManager =
+            userManager;
 
         private readonly SignInManager<Domain.Entities.User> _signInManager =
             signInManager;
 
         private readonly IJwtService _jwtService = jwtService;
 
-        public async Task<AuthResponse> Handle(
+        public async Task<Result<AuthDto>> Handle(
             Command request,
             CancellationToken cancellationToken)
         {
+            var email = request.Email.Trim();
+
             var user =
-                await _userManager.FindByEmailAsync(request.Email);
+                await _userManager.FindByEmailAsync(email);
 
             if (user == null)
             {
-                return new AuthResponse
-                {
-                    Success = false,
-                    Message = "Invalid credentials"
-                };
+                return Result<AuthDto>.Failure(
+                    ApiErrorCode.Unauthorized,
+                    "Invalid credentials.");
             }
 
             if (user.Status == UserStatus.Rejected)
             {
-                return new AuthResponse
-                {
-                    Success = false,
-                    Message = "You are not allowed to access the system"
-                };
+                return Result<AuthDto>.Failure(
+                    ApiErrorCode.Forbidden,
+                    "You are not allowed to access the system.");
             }
 
             if (user.Status == UserStatus.Pending)
             {
-                return new AuthResponse
-                {
-                    Success = false,
-                    Message = "Your account is pending admin approval"
-                };
+                return Result<AuthDto>.Failure(
+                    ApiErrorCode.Forbidden,
+                    "Your account is pending admin approval.");
             }
 
             var passwordValid =
@@ -86,11 +83,9 @@ public class Login
 
             if (!passwordValid.Succeeded)
             {
-                return new AuthResponse
-                {
-                    Success = false,
-                    Message = "Invalid credentials"
-                };
+                return Result<AuthDto>.Failure(
+                    ApiErrorCode.Unauthorized,
+                    "Invalid credentials.");
             }
 
             var roles =
@@ -99,13 +94,11 @@ public class Login
             var token =
                 _jwtService.GenerateTokenAsync(user, roles);
 
-            return new AuthResponse
+            return Result<AuthDto>.Success(new AuthDto
             {
-                Success = true,
-                Message = "Login successful",
                 Token = token,
                 Role = roles.FirstOrDefault()
-            };
+            });
         }
     }
 }

@@ -1,13 +1,14 @@
 ﻿using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-using MQHealth.Server.Application.Responses;
+using MQHealth.Server.Application.Common;
+using MQHealth.Server.Application.DTOs;
 
 namespace MQHealth.Server.Features.Users.Commands;
 
 public class DeleteUser
 {
-    public class Command : IRequest<AuthResponse>
+    public class Command : IRequest<Result<MessageDto>>
     {
         public Guid Id { get; set; }
     }
@@ -24,12 +25,12 @@ public class DeleteUser
 
     public class CommandHandler(
         UserManager<Domain.Entities.User> userManager)
-        : IRequestHandler<Command, AuthResponse>
+        : IRequestHandler<Command, Result<MessageDto>>
     {
         private readonly UserManager<Domain.Entities.User> _userManager =
             userManager;
 
-        public async Task<AuthResponse> Handle(
+        public async Task<Result<MessageDto>> Handle(
             Command request,
             CancellationToken cancellationToken)
         {
@@ -38,11 +39,9 @@ public class DeleteUser
 
             if (user == null)
             {
-                return new AuthResponse
-                {
-                    Success = false,
-                    Message = "User not found."
-                };
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "User not found.");
             }
 
             var result =
@@ -50,20 +49,18 @@ public class DeleteUser
 
             if (!result.Succeeded)
             {
-                return new AuthResponse
-                {
-                    Success = false,
-                    Message = string.Join(
-                        "; ",
-                        result.Errors.Select(x => x.Description))
-                };
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Could not delete user.",
+                    result.Errors
+                        .Select(x => x.Description)
+                        .ToList());
             }
 
-            return new AuthResponse
+            return Result<MessageDto>.Success(new MessageDto
             {
-                Success = true,
                 Message = "User deleted successfully."
-            };
+            });
         }
     }
 }

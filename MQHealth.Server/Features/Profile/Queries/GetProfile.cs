@@ -1,15 +1,15 @@
 ﻿using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
-using MQHealth.Server.Application.Responses;
 using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Features.Profile.Queries;
 
 public class GetProfile
 {
-    public class Query : IRequest<ProfileResponse>
+    public class Query : IRequest<Result<ProfileDto>>
     {
         public Guid RequestedUserId { get; set; }
         public Guid CurrentUserId { get; set; }
@@ -22,7 +22,6 @@ public class GetProfile
             RuleFor(x => x.RequestedUserId)
                 .NotEmpty()
                 .WithMessage("Requested user id is required.");
-
             RuleFor(x => x.CurrentUserId)
                 .NotEmpty()
                 .WithMessage("Current user id is required.");
@@ -30,21 +29,19 @@ public class GetProfile
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, ProfileResponse>
+        : IRequestHandler<Query, Result<ProfileDto>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<ProfileResponse> Handle(
+        public async Task<Result<ProfileDto>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
             if (request.RequestedUserId != request.CurrentUserId)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "You are not allowed to access this profile."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.Forbidden,
+                    "You are not allowed to access this profile.");
             }
 
             var profile =
@@ -68,19 +65,12 @@ public class GetProfile
 
             if (profile == null)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "Profile not found."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Profile not found.");
             }
 
-            return new ProfileResponse
-            {
-                Success = true,
-                Message = "Profile loaded successfully.",
-                Profile = profile
-            };
+            return Result<ProfileDto>.Success(profile);
         }
     }
 }

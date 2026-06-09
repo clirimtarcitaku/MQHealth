@@ -1,27 +1,24 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
-using MQHealth.Server.Application.Responses;
 
 namespace MQHealth.Server.Features.Profile.Commands;
 
 public class UploadProfilePicture
 {
-    public class Command : IRequest<ProfileResponse>
+    public class Command : IRequest<Result<ProfileDto>>
     {
         public Guid RequestedUserId { get; set; }
-
         public Guid CurrentUserId { get; set; }
-
         public required IFormFile File { get; set; }
-
         public required string WebRootPath { get; set; }
     }
 
     public class CommandHandler(
         UserManager<Domain.Entities.User> userManager)
-        : IRequestHandler<Command, ProfileResponse>
+        : IRequestHandler<Command, Result<ProfileDto>>
     {
         private readonly UserManager<Domain.Entities.User> _userManager =
             userManager;
@@ -43,35 +40,29 @@ public class UploadProfilePicture
 
         private const long MaxFileSize = 2 * 1024 * 1024;
 
-        public async Task<ProfileResponse> Handle(
+        public async Task<Result<ProfileDto>> Handle(
             Command request,
             CancellationToken cancellationToken)
         {
             if (request.RequestedUserId != request.CurrentUserId)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "You are not allowed to update this profile."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.Forbidden,
+                    "You are not allowed to update this profile.");
             }
 
             if (request.File.Length == 0)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "No file uploaded."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "No file uploaded.");
             }
 
             if (request.File.Length > MaxFileSize)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "Profile picture cannot exceed 2 MB."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Profile picture cannot exceed 2 MB.");
             }
 
             var extension =
@@ -80,29 +71,23 @@ public class UploadProfilePicture
 
             if (!AllowedExtensions.Contains(extension))
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "Only JPG, PNG, and WEBP images are allowed."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Only JPG, PNG, and WEBP images are allowed.");
             }
 
             if (!AllowedContentTypes.Contains(request.File.ContentType))
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "Invalid image content type."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Invalid image content type.");
             }
 
             if (!await HasValidImageSignature(request.File, extension))
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "Invalid image file."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Invalid image file.");
             }
 
             var user =
@@ -111,11 +96,9 @@ public class UploadProfilePicture
 
             if (user == null)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = "Profile not found."
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Profile not found.");
             }
 
             var uploadFolder =
@@ -159,36 +142,30 @@ public class UploadProfilePicture
 
             if (!result.Succeeded)
             {
-                return new ProfileResponse
-                {
-                    Success = false,
-                    Message = string.Join(
-                        "; ",
-                        result.Errors.Select(x => x.Description))
-                };
+                return Result<ProfileDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Could not update profile picture.",
+                    result.Errors
+                        .Select(x => x.Description)
+                        .ToList());
             }
 
             var roles =
                 await _userManager.GetRolesAsync(user);
 
-            return new ProfileResponse
+            return Result<ProfileDto>.Success(new ProfileDto
             {
-                Success = true,
-                Message = "Profile picture updated successfully.",
-                Profile = new ProfileDto
-                {
-                    Id = user.Id,
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    Email = user.Email!,
-                    HomeAddress = user.HomeAddress,
-                    ProfilePictureUrl = user.ProfilePictureUrl,
-                    Role = roles.FirstOrDefault() ?? user.Role.ToString(),
-                    Status = user.Status.ToString(),
-                    CreatedAt = user.CreatedAt,
-                    UpdatedAt = user.UpdatedAt
-                }
-            };
+                Id = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email!,
+                HomeAddress = user.HomeAddress,
+                ProfilePictureUrl = user.ProfilePictureUrl,
+                Role = roles.FirstOrDefault() ?? user.Role.ToString(),
+                Status = user.Status.ToString(),
+                CreatedAt = user.CreatedAt,
+                UpdatedAt = user.UpdatedAt
+            });
         }
 
         private static async Task<bool> HasValidImageSignature(

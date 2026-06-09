@@ -1,10 +1,23 @@
-﻿import { useCallback, useEffect, useState } from "react";
+﻿import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from "react";
 import {
     deleteUser,
     getAllUsers,
-    updateUserApproval,
+    updateUserStatus,
 } from "../services/usersService";
-import type { User } from "../types/user.types";
+import type {
+    User,
+    UserRoleFilterValue,
+    UserStatusFilterValue,
+} from "../types/user.types";
+import {
+    UserRoleFilterValue as RoleValue,
+    UserStatusFilterValue as StatusValue,
+} from "../types/user.types";
 import Toast from "../../../shared/components/Toast";
 
 import "../styles/users.css";
@@ -13,10 +26,135 @@ type SortDirection = "asc" | "desc";
 
 interface UserFilters {
     search: string;
-    role: string;
-    status: string;
+    roles: UserRoleFilterValue[];
+    statuses: UserStatusFilterValue[];
     from: string;
     to: string;
+}
+
+interface MultiSelectOption<TValue extends number> {
+    label: string;
+    value: TValue;
+}
+
+interface MultiSelectDropdownProps<TValue extends number> {
+    label: string;
+    placeholder: string;
+    options: MultiSelectOption<TValue>[];
+    selectedValues: TValue[];
+    onChange: (values: TValue[]) => void;
+}
+
+function MultiSelectDropdown<TValue extends number>({
+    label,
+    placeholder,
+    options,
+    selectedValues,
+    onChange,
+}: MultiSelectDropdownProps<TValue>) {
+    const wrapperRef = useRef<HTMLDivElement | null>(null);
+    const [open, setOpen] = useState(false);
+
+    const selectedLabels =
+        options
+            .filter((option) => selectedValues.includes(option.value))
+            .map((option) => option.label);
+
+    function toggleValue(value: TValue) {
+        if (selectedValues.includes(value)) {
+            onChange(
+                selectedValues.filter(
+                    (selectedValue) => selectedValue !== value
+                )
+            );
+            return;
+        }
+
+        onChange([...selectedValues, value]);
+    }
+
+    function clearValues() {
+        onChange([]);
+    }
+
+    useEffect(() => {
+        function handleClickOutside(e: MouseEvent) {
+            if (
+                wrapperRef.current &&
+                !wrapperRef.current.contains(e.target as Node)
+            ) {
+                setOpen(false);
+            }
+        }
+
+        if (open) {
+            document.addEventListener("mousedown", handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [open]);
+
+    return (
+        <div
+            ref={wrapperRef}
+            className="filter-group multi-select-wrapper"
+        >
+            <label>{label}</label>
+
+            <button
+                type="button"
+                className="multi-select-button"
+                onClick={() => setOpen((current) => !current)}
+            >
+                <span>
+                    {selectedLabels.length > 0
+                        ? selectedLabels.join(", ")
+                        : placeholder}
+                </span>
+
+                <span className="multi-select-arrow">
+                    {open ? "▲" : "▼"}
+                </span>
+            </button>
+
+            {open && (
+                <div className="multi-select-dropdown">
+                    {options.map((option) => {
+                        const checked =
+                            selectedValues.includes(option.value);
+
+                        return (
+                            <label
+                                key={option.value}
+                                className="multi-select-option"
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() =>
+                                        toggleValue(option.value)
+                                    }
+                                />
+
+                                <span>{option.label}</span>
+                            </label>
+                        );
+                    })}
+
+                    <button
+                        type="button"
+                        className="multi-select-clear"
+                        onClick={clearValues}
+                        disabled={selectedValues.length === 0}
+                    >
+                        Clear
+                    </button>
+                </div>
+            )}
+        </div>
+    );
 }
 
 export default function UsersTable() {
@@ -24,16 +162,16 @@ export default function UsersTable() {
 
     const [filters, setFilters] = useState<UserFilters>({
         search: "",
-        role: "",
-        status: "",
+        roles: [],
+        statuses: [],
         from: "",
         to: "",
     });
 
     const [appliedFilters, setAppliedFilters] = useState<UserFilters>({
         search: "",
-        role: "",
-        status: "",
+        roles: [],
+        statuses: [],
         from: "",
         to: "",
     });
@@ -53,6 +191,18 @@ export default function UsersTable() {
     const [toastType, setToastType] =
         useState<"success" | "error">("success");
 
+    const roleOptions: MultiSelectOption<UserRoleFilterValue>[] = [
+        { label: "Admin", value: RoleValue.Admin },
+        { label: "Doctor", value: RoleValue.Doctor },
+        { label: "Patient", value: RoleValue.Patient },
+    ];
+
+    const statusOptions: MultiSelectOption<UserStatusFilterValue>[] = [
+        { label: "Pending", value: StatusValue.Pending },
+        { label: "Approved", value: StatusValue.Approved },
+        { label: "Rejected", value: StatusValue.Rejected },
+    ];
+
     const showToast = (
         message: string,
         type: "success" | "error"
@@ -67,8 +217,8 @@ export default function UsersTable() {
 
             const data = await getAllUsers({
                 search: appliedFilters.search,
-                role: appliedFilters.role,
-                status: appliedFilters.status,
+                roles: appliedFilters.roles,
+                statuses: appliedFilters.statuses,
                 from: appliedFilters.from,
                 to: appliedFilters.to,
                 sortBy,
@@ -100,7 +250,10 @@ export default function UsersTable() {
         pageSize,
     ]);
 
-    function updateFilter(field: keyof UserFilters, value: string) {
+    function updateFilter<TKey extends keyof UserFilters>(
+        field: TKey,
+        value: UserFilters[TKey]
+    ) {
         setFilters((current) => ({
             ...current,
             [field]: value,
@@ -119,8 +272,8 @@ export default function UsersTable() {
     function resetFilters() {
         const emptyFilters: UserFilters = {
             search: "",
-            role: "",
-            status: "",
+            roles: [],
+            statuses: [],
             from: "",
             to: "",
         };
@@ -185,12 +338,41 @@ export default function UsersTable() {
         return "warning";
     }
 
-    async function handleApproval(user: User, accepted: boolean) {
+    function getStatusValue(status: User["status"]): UserStatusFilterValue {
+        if (status === "Approved") {
+            return StatusValue.Approved;
+        }
+
+        if (status === "Rejected") {
+            return StatusValue.Rejected;
+        }
+
+        return StatusValue.Pending;
+    }
+
+    function formatDateTime(value: string) {
+        return new Intl.DateTimeFormat(undefined, {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+        }).format(new Date(value));
+    }
+
+    async function handleStatusChange(
+        user: User,
+        status: UserStatusFilterValue
+    ) {
+        if (getStatusValue(user.status) === status) {
+            return;
+        }
+
         try {
             setActionLoadingUserId(user.id);
 
             const result =
-                await updateUserApproval(user.id, accepted);
+                await updateUserStatus(user.id, status);
 
             showToast(result.message, result.success ? "success" : "error");
 
@@ -199,7 +381,7 @@ export default function UsersTable() {
             const errorMessage =
                 error instanceof Error
                     ? error.message
-                    : "Could not update user approval.";
+                    : "Could not update user status.";
 
             showToast(errorMessage, "error");
         } finally {
@@ -267,43 +449,31 @@ export default function UsersTable() {
                     />
                 </div>
 
-                <div className="filter-group">
-                    <label>Role</label>
+                <MultiSelectDropdown
+                    label="Roles"
+                    placeholder="All roles"
+                    options={roleOptions}
+                    selectedValues={filters.roles}
+                    onChange={(values) =>
+                        updateFilter("roles", values)
+                    }
+                />
 
-                    <select
-                        value={filters.role}
-                        onChange={(e) =>
-                            updateFilter("role", e.target.value)
-                        }
-                    >
-                        <option value="">All roles</option>
-                        <option value="Admin">Admin</option>
-                        <option value="Doctor">Doctor</option>
-                        <option value="Patient">Patient</option>
-                    </select>
-                </div>
-
-                <div className="filter-group">
-                    <label>Status</label>
-
-                    <select
-                        value={filters.status}
-                        onChange={(e) =>
-                            updateFilter("status", e.target.value)
-                        }
-                    >
-                        <option value="">All statuses</option>
-                        <option value="Pending">Pending</option>
-                        <option value="Approved">Approved</option>
-                        <option value="Rejected">Rejected</option>
-                    </select>
-                </div>
+                <MultiSelectDropdown
+                    label="Statuses"
+                    placeholder="All statuses"
+                    options={statusOptions}
+                    selectedValues={filters.statuses}
+                    onChange={(values) =>
+                        updateFilter("statuses", values)
+                    }
+                />
 
                 <div className="filter-group">
-                    <label>From</label>
+                    <label>From date/time</label>
 
                     <input
-                        type="date"
+                        type="datetime-local"
                         value={filters.from}
                         onChange={(e) =>
                             updateFilter("from", e.target.value)
@@ -312,10 +482,10 @@ export default function UsersTable() {
                 </div>
 
                 <div className="filter-group">
-                    <label>To</label>
+                    <label>To date/time</label>
 
                     <input
-                        type="date"
+                        type="datetime-local"
                         value={filters.to}
                         onChange={(e) =>
                             updateFilter("to", e.target.value)
@@ -374,7 +544,7 @@ export default function UsersTable() {
                                 <th>Address</th>
                                 <th>{renderSortableHeader("Status", "status")}</th>
                                 <th>{renderSortableHeader("Created", "createdAt")}</th>
-                                <th className="text-right">Approval</th>
+                                <th className="text-right">Change Status</th>
                                 <th className="text-right">Delete</th>
                             </tr>
                         </thead>
@@ -403,64 +573,33 @@ export default function UsersTable() {
                                         </td>
 
                                         <td>
-                                            {new Date(user.createdAt)
-                                                .toLocaleDateString()}
+                                            {formatDateTime(user.createdAt)}
                                         </td>
 
                                         <td className="text-right">
-                                            <div className="table-actions">
-                                                {user.status === "Pending" && (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            disabled={isActionLoading}
-                                                            className="success-button"
-                                                            onClick={() =>
-                                                                handleApproval(user, true)
-                                                            }
-                                                        >
-                                                            Accept
-                                                        </button>
+                                            <select
+                                                className="status-select"
+                                                value={getStatusValue(user.status)}
+                                                disabled={isActionLoading}
+                                                onChange={(e) =>
+                                                    handleStatusChange(
+                                                        user,
+                                                        Number(e.target.value) as UserStatusFilterValue
+                                                    )
+                                                }
+                                            >
+                                                <option value={StatusValue.Pending}>
+                                                    Pending
+                                                </option>
 
-                                                        <button
-                                                            type="button"
-                                                            disabled={isActionLoading}
-                                                            className="danger-button"
-                                                            onClick={() =>
-                                                                handleApproval(user, false)
-                                                            }
-                                                        >
-                                                            Reject
-                                                        </button>
-                                                    </>
-                                                )}
+                                                <option value={StatusValue.Approved}>
+                                                    Approved
+                                                </option>
 
-                                                {user.status === "Approved" && (
-                                                    <button
-                                                        type="button"
-                                                        disabled={isActionLoading}
-                                                        className="danger-button"
-                                                        onClick={() =>
-                                                            handleApproval(user, false)
-                                                        }
-                                                    >
-                                                        Reject
-                                                    </button>
-                                                )}
-
-                                                {user.status === "Rejected" && (
-                                                    <button
-                                                        type="button"
-                                                        disabled={isActionLoading}
-                                                        className="success-button"
-                                                        onClick={() =>
-                                                            handleApproval(user, true)
-                                                        }
-                                                    >
-                                                        Accept
-                                                    </button>
-                                                )}
-                                            </div>
+                                                <option value={StatusValue.Rejected}>
+                                                    Rejected
+                                                </option>
+                                            </select>
                                         </td>
 
                                         <td className="text-right">
