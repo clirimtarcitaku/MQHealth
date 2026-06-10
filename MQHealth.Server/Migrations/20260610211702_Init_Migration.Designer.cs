@@ -7,12 +7,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
+#nullable disable
 
 namespace MQHealth.Server.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260607154012_Add_User_Status_And_Index_In_Users_Table")]
-    partial class Add_User_Status_And_Index_In_Users_Table
+    [Migration("20260610211702_Init_Migration")]
+    partial class Init_Migration
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
@@ -81,6 +82,12 @@ namespace MQHealth.Server.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("ProfilePictureFileName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProfilePictureUrl")
+                        .HasColumnType("text");
 
                     b.Property<int>("Role")
                         .HasColumnType("integer");

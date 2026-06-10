@@ -2,10 +2,11 @@
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
+#nullable disable
 
 namespace MQHealth.Server.Migrations
 {
-    public partial class InitMigration_Users_Table : Migration
+    public partial class Init_Migration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -32,8 +33,11 @@ namespace MQHealth.Server.Migrations
                     LastName = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
                     HomeAddress = table.Column<string>(type: "text", nullable: true),
                     Role = table.Column<int>(type: "integer", nullable: false),
-                    IsApproved = table.Column<bool>(type: "boolean", nullable: false),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    ProfilePictureUrl = table.Column<string>(type: "text", nullable: true),
+                    ProfilePictureFileName = table.Column<string>(type: "text", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
                     NormalizedUserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
                     Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
@@ -198,14 +202,14 @@ namespace MQHealth.Server.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Users_IsApproved",
-                table: "Users",
-                column: "IsApproved");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Users_PasswordHash",
                 table: "Users",
                 column: "PasswordHash");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Users_Status",
+                table: "Users",
+                column: "Status");
 
             migrationBuilder.CreateIndex(
                 name: "UserNameIndex",
