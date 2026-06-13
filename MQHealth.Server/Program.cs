@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MQHealth.Server.Domain.Entities;
-using MQHealth.Server.Features.Auth.Commands.User.Register;
+using MQHealth.Server.Features.Auth.Commands;
 using MQHealth.Server.Infrastructure.Authentication;
 using MQHealth.Server.Infrastructure.Authentication.Implementation;
 using MQHealth.Server.Infrastructure.Persistance;
@@ -11,15 +11,27 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+//react-cors-policy
+const string ReactCorsPolicy = "ReactCorsPolicy";
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(ReactCorsPolicy, policy =>
+    {
+        policy
+            .WithOrigins("https://localhost:62744")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // database
+var connectionString = builder.Configuration.GetConnectionString("MQHealth");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("MQHealth")));
+    options.UseNpgsql(connectionString));
 
 //identity
 builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
@@ -67,7 +79,7 @@ builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(
-        typeof(RegisterCommand).Assembly);
+        typeof(Register).Assembly);
 });
 
 var app = builder.Build();
@@ -77,16 +89,20 @@ app.UseStaticFiles();
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    //    app.UseSwagger();
+    //    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors(ReactCorsPolicy);
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.UseStaticFiles();
 
 app.MapFallbackToFile("/index.html");
 

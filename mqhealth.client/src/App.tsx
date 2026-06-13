@@ -1,58 +1,63 @@
-import { useEffect, useState } from 'react';
-import './App.css';
+import { useState } from "react";
+import LoginPage from "./features/auth/pages/LoginPage";
+import RegisterPage from "./features/auth/pages/RegisterPage";
+import AdminPage from "./features/admin/pages/AdminPage";
 
-interface Forecast {
-    date: string;
-    temperatureC: number;
-    temperatureF: number;
-    summary: string;
-}
+import "./App.css";
 
 function App() {
-    const [forecasts, setForecasts] = useState<Forecast[]>();
+    const storedRole = localStorage.getItem("role");
 
-    useEffect(() => {
-        populateWeatherData();
-    }, []);
-
-    const contents = forecasts === undefined
-        ? <p><em>Loading... Please refresh once the ASP.NET backend has started. See <a href="https://aka.ms/jspsintegrationreact">https://aka.ms/jspsintegrationreact</a> for more details.</em></p>
-        : <table className="table table-striped" aria-labelledby="tableLabel">
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Temp. (C)</th>
-                    <th>Temp. (F)</th>
-                    <th>Summary</th>
-                </tr>
-            </thead>
-            <tbody>
-                {forecasts.map(forecast =>
-                    <tr key={forecast.date}>
-                        <td>{forecast.date}</td>
-                        <td>{forecast.temperatureC}</td>
-                        <td>{forecast.temperatureF}</td>
-                        <td>{forecast.summary}</td>
-                    </tr>
-                )}
-            </tbody>
-        </table>;
-
-    return (
-        <div>
-            <h1 id="tableLabel">Weather forecast</h1>
-            <p>This component demonstrates fetching data from the server.</p>
-            {contents}
-        </div>
+    const [page, setPage] = useState<"login" | "register" | "admin">(
+        storedRole?.toLowerCase() === "admin" ? "admin" : "login"
     );
 
-    async function populateWeatherData() {
-        const response = await fetch('weatherforecast');
-        if (response.ok) {
-            const data = await response.json();
-            setForecasts(data);
+    const handleLoginSuccess = (role?: string) => {
+        if (role?.toLowerCase() === "admin") {
+            setPage("admin");
+            return;
         }
+
+        setPage("login");
+    };
+
+    const handleLogout = () => {
+        localStorage.clear();
+        setPage("login");
+    };
+
+    if (page === "admin") {
+        return <AdminPage onLogout={handleLogout} />;
     }
+
+    return (
+        <div className="app-shell">
+            <div className="brand-panel">
+                <div className="brand-logo">MQ</div>
+
+                <h1>MQ Health</h1>
+
+                <p>
+                    Secure healthcare access for doctors, patients, and administrators.
+                </p>
+            </div>
+
+            <div className="content-panel">
+                {page === "login" && (
+                    <LoginPage
+                        onRegisterClick={() => setPage("register")}
+                        onLoginSuccess={handleLoginSuccess}
+                    />
+                )}
+
+                {page === "register" && (
+                    <RegisterPage
+                        onLoginClick={() => setPage("login")}
+                    />
+                )}
+            </div>
+        </div>
+    );
 }
 
 export default App;
