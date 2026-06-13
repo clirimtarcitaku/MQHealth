@@ -28,28 +28,34 @@ public class Register
                     .WithMessage("First name is required.")
                 .MaximumLength(50)
                     .WithMessage("First name cannot exceed 50 characters.");
+
             RuleFor(x => x.LastName)
                 .NotEmpty()
                     .WithMessage("Last name is required.")
                 .MaximumLength(50)
                     .WithMessage("Last name cannot exceed 50 characters.");
+
             RuleFor(x => x.Email)
                 .NotEmpty()
                     .WithMessage("Email is required.")
                 .EmailAddress()
                     .WithMessage("Invalid email format.");
+
             RuleFor(x => x.Password)
                 .NotEmpty()
                     .WithMessage("Password is required.")
                 .MinimumLength(8)
                     .WithMessage("Password must be at least 8 characters long.");
+
             RuleFor(x => x.HomeAddress)
                 .MaximumLength(250)
                     .WithMessage("Address cannot exceed 250 characters.")
                 .When(x => !string.IsNullOrWhiteSpace(x.HomeAddress));
+
             RuleFor(x => x.Role)
                 .IsInEnum()
                     .WithMessage("Invalid user role.");
+
             RuleFor(x => x.Role)
                 .NotEqual(UserRole.Admin)
                     .WithMessage("Admin registration is not allowed.");
@@ -106,10 +112,6 @@ public class Register
                         .Select(x => x.Description)
                         .ToList());
             }
-
-            await _userManager.AddToRoleAsync(
-                user,
-                request.Role.ToString());
 
             return Result<MessageDto>.Success(new MessageDto
             {

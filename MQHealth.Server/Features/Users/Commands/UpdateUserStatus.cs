@@ -22,6 +22,7 @@ public class UpdateUserStatus
             RuleFor(x => x.UserId)
                 .NotEmpty()
                 .WithMessage("User id is required.");
+
             RuleFor(x => x.Status)
                 .IsInEnum()
                 .WithMessage("Invalid user status.");
@@ -59,17 +60,65 @@ public class UpdateUserStatus
             user.Status = command.Status;
             user.UpdatedAt = DateTime.UtcNow;
 
-            var result =
+            var updateResult =
                 await _userManager.UpdateAsync(user);
 
-            if (!result.Succeeded)
+            if (!updateResult.Succeeded)
             {
                 return Result<MessageDto>.Failure(
                     ApiErrorCode.BadRequest,
                     "Could not update user status.",
-                    result.Errors
+                    updateResult.Errors
                         .Select(x => x.Description)
                         .ToList());
+            }
+
+            if (command.Status == UserStatus.Approved)
+            {
+                var roleName = user.Role.ToString();
+
+                var currentRoles =
+                    await _userManager.GetRolesAsync(user);
+
+                if (!currentRoles.Contains(roleName))
+                {
+                    var addRoleResult =
+                        await _userManager.AddToRoleAsync(user, roleName);
+
+                    if (!addRoleResult.Succeeded)
+                    {
+                        return Result<MessageDto>.Failure(
+                            ApiErrorCode.BadRequest,
+                            "User was approved, but role could not be assigned.",
+                            addRoleResult.Errors
+                                .Select(x => x.Description)
+                                .ToList());
+                    }
+                }
+            }
+
+            if (command.Status is UserStatus.Pending or UserStatus.Rejected)
+            {
+                var currentRoles =
+                    await _userManager.GetRolesAsync(user);
+
+                if (currentRoles.Any())
+                {
+                    var removeRolesResult =
+                        await _userManager.RemoveFromRolesAsync(
+                            user,
+                            currentRoles);
+
+                    if (!removeRolesResult.Succeeded)
+                    {
+                        return Result<MessageDto>.Failure(
+                            ApiErrorCode.BadRequest,
+                            "User status was updated, but roles could not be removed.",
+                            removeRolesResult.Errors
+                                .Select(x => x.Description)
+                                .ToList());
+                    }
+                }
             }
 
             return Result<MessageDto>.Success(new MessageDto
