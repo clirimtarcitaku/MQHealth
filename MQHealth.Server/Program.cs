@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using MQHealth.Server.Application.Mapping;
 using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Features.Auth.Commands;
 using MQHealth.Server.Infrastructure.Authentication;
@@ -80,6 +82,12 @@ builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(
         typeof(Register).Assembly);
+});
+
+//mapper
+builder.Services.AddAutoMapper(cfg =>
+{
+    cfg.AddProfile<HospitalMappingProfile>();
 });
 
 var app = builder.Build();

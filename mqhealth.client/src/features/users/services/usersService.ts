@@ -1,14 +1,30 @@
 import api from "../../../api/axios";
-import type {
-    GetUsersParams,
-    User,
-    UserApprovalResponse,
-    UserStatusFilterValue,
-} from "../types/user.types";
+import type { User } from "../types/user.types";
 
 interface ApiError {
     code: number;
     message: string;
+    errors?: string[];
+}
+
+interface BackendResult<T> {
+    isSuccess: boolean;
+    value?: T | null;
+    error?: ApiError | null;
+    statusCode: number;
+}
+
+interface UsersQueryParams {
+    from?: string;
+    to?: string;
+    pageIndex?: number;
+    pageSize?: number;
+}
+
+interface MessageResponse {
+    success: boolean;
+    message: string;
+    code?: number;
     errors?: string[];
 }
 
@@ -49,80 +65,87 @@ function getApiError(error: unknown): ApiError {
     };
 }
 
-function dateTimeLocalToUtc(value?: string): string | undefined {
-    if (!value) {
-        return undefined;
+function buildQuery(params?: UsersQueryParams) {
+    const query = new URLSearchParams();
+
+    if (params?.from) {
+        query.append("from", params.from);
     }
 
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return undefined;
+    if (params?.to) {
+        query.append("to", params.to);
     }
 
-    return date.toISOString();
+    if (params?.pageIndex !== undefined) {
+        query.append("pageIndex", params.pageIndex.toString());
+    }
+
+    if (params?.pageSize !== undefined) {
+        query.append("pageSize", params.pageSize.toString());
+    }
+
+    const queryString = query.toString();
+
+    return queryString ? `?${queryString}` : "";
 }
 
-function buildParams(params?: GetUsersParams): URLSearchParams {
-    const searchParams = new URLSearchParams();
-
-    const from = dateTimeLocalToUtc(params?.from);
-    const to = dateTimeLocalToUtc(params?.to);
-
-    if (from) {
-        searchParams.append("from", from);
-    }
-
-    if (to) {
-        searchParams.append("to", to);
-    }
-
-    if (params?.search) {
-        searchParams.append("search", params.search);
-    }
-
-    params?.roles?.forEach((role) => {
-        searchParams.append("roles", role.toString());
-    });
-
-    params?.statuses?.forEach((status) => {
-        searchParams.append("statuses", status.toString());
-    });
-
-    searchParams.append("sortBy", params?.sortBy || "createdAt");
-    searchParams.append("sortDirection", params?.sortDirection || "desc");
-    searchParams.append("pageIndex", String(params?.pageIndex ?? 0));
-    searchParams.append("pageSize", String(params?.pageSize ?? 10));
-
-    return searchParams;
-}
-
-export async function getAllUsers(
-    params?: GetUsersParams
+export async function getUsers(
+    params?: UsersQueryParams
 ): Promise<User[]> {
-    const response = await api.get<User[]>("/user", {
-        params: buildParams(params),
-    });
+    const response =
+        await api.get<BackendResult<User[]>>(
+            `/user${buildQuery(params)}`
+        );
 
-    return response.data;
+    const result = response.data;
+
+    if (!result.isSuccess || !Array.isArray(result.value)) {
+        return [];
+    }
+
+    return result.value;
 }
 
-export async function updateUserStatus(
-    userId: string,
-    status: UserStatusFilterValue
-): Promise<UserApprovalResponse> {
+export async function getPendingUsers(): Promise<User[]> {
+    const response =
+        await api.get<BackendResult<User[]>>(
+            "/user/pending"
+        );
+
+    const result = response.data;
+
+    if (!result.isSuccess || !Array.isArray(result.value)) {
+        return [];
+    }
+
+    return result.value;
+}
+
+export async function approveUser(
+    userId: string
+): Promise<MessageResponse> {
     try {
         const response =
-            await api.patch<{ message: string }>(
-                `/user/${userId}/status`,
-                {
-                    status,
-                }
+            await api.put<BackendResult<{ message: string }>>(
+                `/user/${userId}/approve`
             );
+
+        const result = response.data;
+
+        if (!result.isSuccess || !result.value) {
+            return {
+                success: false,
+                message:
+                    result.error?.message ||
+                    "Failed to approve user.",
+                code: result.error?.code || result.statusCode,
+                errors: result.error?.errors ?? [],
+            };
+        }
 
         return {
             success: true,
-            message: response.data.message,
+            message: result.value.message,
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -130,10 +153,84 @@ export async function updateUserStatus(
         return {
             success: false,
             message: apiError.message,
+            code: apiError.code,
+            errors: apiError.errors,
         };
     }
 }
 
-export async function deleteUser(userId: string): Promise<void> {
-    await api.delete(`/user/${userId}`);
+export async function rejectUser(
+    userId: string
+): Promise<MessageResponse> {
+    try {
+        const response =
+            await api.put<BackendResult<{ message: string }>>(
+                `/user/${userId}/reject`
+            );
+
+        const result = response.data;
+
+        if (!result.isSuccess || !result.value) {
+            return {
+                success: false,
+                message:
+                    result.error?.message ||
+                    "Failed to reject user.",
+                code: result.error?.code || result.statusCode,
+                errors: result.error?.errors ?? [],
+            };
+        }
+
+        return {
+            success: true,
+            message: result.value.message,
+        };
+    } catch (error) {
+        const apiError = getApiError(error);
+
+        return {
+            success: false,
+            message: apiError.message,
+            code: apiError.code,
+            errors: apiError.errors,
+        };
+    }
+}
+
+export async function deleteUser(
+    userId: string
+): Promise<MessageResponse> {
+    try {
+        const response =
+            await api.delete<BackendResult<{ message: string }>>(
+                `/user/${userId}`
+            );
+
+        const result = response.data;
+
+        if (!result.isSuccess || !result.value) {
+            return {
+                success: false,
+                message:
+                    result.error?.message ||
+                    "Failed to delete user.",
+                code: result.error?.code || result.statusCode,
+                errors: result.error?.errors ?? [],
+            };
+        }
+
+        return {
+            success: true,
+            message: result.value.message,
+        };
+    } catch (error) {
+        const apiError = getApiError(error);
+
+        return {
+            success: false,
+            message: apiError.message,
+            code: apiError.code,
+            errors: apiError.errors,
+        };
+    }
 }

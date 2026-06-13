@@ -1,0 +1,269 @@
+.entity-toolbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+    .entity-toolbar h3 {
+        margin: 0;
+        font-size: 22px;
+        color: #0f172a;
+    }
+
+    .entity-toolbar p {
+        margin: 6px 0 0;
+        color: #64748b;
+    }
+
+.hospital-filters-panel {
+    grid-template-columns: minmax(220px, 1.4fr) minmax(150px, 1fr) minmax(150px, 1fr) minmax(140px, 0.8fr) minmax(220px, auto);
+}
+
+    .hospital-filters-panel.compact {
+        grid-template-columns: minmax(200px, 1.4fr) minmax(150px, 1fr) minmax(130px, 0.8fr) minmax(130px, 0.8fr) minmax(220px, auto);
+    }
+
+.selected-row {
+    background: #ecfeff !important;
+}
+
+.table-action-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+    .table-action-group.right {
+        justify-content: flex-end;
+    }
+
+.table-action-button {
+    height: 38px;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    white-space: nowrap;
+}
+
+.nested-table-panel {
+    margin-top: 28px;
+    padding: 22px;
+    border: 1px solid #e5eef2;
+    border-radius: 22px;
+    background: #fbfdff;
+}
+
+.nested-table-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+    .nested-table-header h3 {
+        margin: 0;
+        font-size: 20px;
+        color: #0f172a;
+    }
+
+    .nested-table-header p {
+        margin: 6px 0 0;
+        color: #64748b;
+    }
+
+.entity-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.entity-modal {
+    width: 100%;
+    max-width: 620px;
+    max-height: calc(100vh - 48px);
+    background: white;
+    border: 1px solid #e5eef2;
+    border-radius: 24px;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+    .entity-modal.wide {
+        max-width: 920px;
+    }
+
+.entity-modal-header {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 26px 28px 18px;
+    border-bottom: 1px solid #eef2f7;
+}
+
+    .entity-modal-header h2 {
+        margin: 0;
+        color: #0f172a;
+        font-size: 26px;
+    }
+
+    .entity-modal-header p {
+        margin: 6px 0 0;
+        color: #64748b;
+    }
+
+.modal-close-button {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 12px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 28px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+}
+
+    .modal-close-button:hover {
+        background: #e2e8f0;
+    }
+
+    .modal-close-button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+.entity-modal-body {
+    overflow-y: auto;
+    padding: 22px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+    .entity-modal-body label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 800;
+    }
+
+.form-grid {
+    display: grid;
+    gap: 14px;
+}
+
+    .form-grid.two-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .form-grid.three-columns {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+.checkbox-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 10px;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+    .checkbox-row input {
+        width: 16px;
+        height: 16px;
+        accent-color: #0f766e;
+    }
+
+.configuration-panel {
+    border: 1px solid #e5eef2;
+    border-radius: 18px;
+    background: #f8fafc;
+    padding: 16px;
+}
+
+.configuration-fields {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+textarea {
+    width: 100%;
+    min-height: 96px;
+    resize: vertical;
+    border: 1px solid #dbe5ea;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    outline: none;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: inherit;
+}
+
+    textarea:focus {
+        border-color: #0f766e;
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+.entity-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+@media (max-width: 1100px) {
+    .hospital-filters-panel,
+    .hospital-filters-panel.compact {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-actions {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 700px) {
+    .entity-toolbar,
+    .nested-table-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .hospital-filters-panel,
+    .hospital-filters-panel.compact,
+    .form-grid.two-columns,
+    .form-grid.three-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .entity-modal-backdrop {
+        padding: 12px;
+    }
+
+    .entity-modal-header,
+    .entity-modal-body {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+}

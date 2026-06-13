@@ -19,7 +19,7 @@ public class AuthController(IMediator mediator)
         var result =
             await _mediator.Send(command);
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     [HttpPost("login")]
@@ -29,6 +29,6 @@ public class AuthController(IMediator mediator)
         var result =
             await _mediator.Send(command);
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 }

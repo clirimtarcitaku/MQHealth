@@ -9,6 +9,22 @@ interface ApiError {
     errors?: string[];
 }
 
+interface BackendResult<T> {
+    isSuccess: boolean;
+    value?: T | null;
+    error?: ApiError | null;
+    statusCode: number;
+}
+
+interface AuthDto {
+    token: string;
+    role?: string | null;
+}
+
+interface MessageDto {
+    message: string;
+}
+
 function getApiError(error: unknown): ApiError {
     if (
         typeof error === "object" &&
@@ -46,20 +62,48 @@ function getApiError(error: unknown): ApiError {
     };
 }
 
+function mapBackendFailure<T>(
+    result: BackendResult<T>,
+    fallbackMessage: string
+): AuthResponse {
+    return {
+        success: false,
+        message:
+            result.error?.message ||
+            fallbackMessage,
+        code:
+            result.error?.code ||
+            result.statusCode ||
+            400,
+        errors:
+            result.error?.errors ?? [],
+    };
+}
+
 export async function login(
     request: LoginRequest
 ): Promise<AuthResponse> {
     try {
-        const response = await api.post<{
-            token: string;
-            role?: string;
-        }>("/auth/login", request);
+        const response =
+            await api.post<BackendResult<AuthDto>>(
+                "/auth/login",
+                request
+            );
+
+        const result = response.data;
+
+        if (!result.isSuccess || !result.value) {
+            return mapBackendFailure(
+                result,
+                "Login failed."
+            );
+        }
 
         return {
             success: true,
             message: "Login successful.",
-            token: response.data.token,
-            role: response.data.role,
+            token: result.value.token,
+            role: result.value.role ?? undefined,
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -77,13 +121,24 @@ export async function register(
     request: RegisterRequest
 ): Promise<AuthResponse> {
     try {
-        const response = await api.post<{
-            message: string;
-        }>("/auth/register", request);
+        const response =
+            await api.post<BackendResult<MessageDto>>(
+                "/auth/register",
+                request
+            );
+
+        const result = response.data;
+
+        if (!result.isSuccess || !result.value) {
+            return mapBackendFailure(
+                result,
+                "Registration failed."
+            );
+        }
 
         return {
             success: true,
-            message: response.data.message,
+            message: result.value.message,
         };
     } catch (error) {
         const apiError = getApiError(error);

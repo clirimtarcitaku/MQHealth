@@ -41,7 +41,7 @@ public class UserController(IMediator mediator) : ControllerBase
                 PageSize = pageSize
             });
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     [HttpPatch("{id:guid}/status")]
@@ -54,7 +54,7 @@ public class UserController(IMediator mediator) : ControllerBase
         var result =
             await _mediator.Send(command);
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     [HttpDelete("{id:guid}")]
@@ -66,6 +66,6 @@ public class UserController(IMediator mediator) : ControllerBase
                 Id = id
             });
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 }
