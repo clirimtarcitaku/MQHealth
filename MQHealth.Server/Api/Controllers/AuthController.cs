@@ -1,6 +1,5 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using MQHealth.Server.Application.Extensions;
 using MQHealth.Server.Features.Auth.Commands;
 
 namespace MQHealth.Server.Api.Controllers;

@@ -1,22 +1,74 @@
-import HospitalsTable from "../../hospitals/components/HospitalsTable";
+import {
+    useCallback,
+    useState,
+} from "react";
+import Toast from "../../../shared/components/Toast";
+import HospitalDetailsPanel from "./HospitalDetailsPanel";
+import HospitalsTable from "./HospitalsTable";
 
 import "../../users/styles/users.css";
-import "../../hospitals/styles/hospitals.css";
+import "../styles/hospitals.css";
 
 export default function HospitalControlTab() {
+    const [selectedHospitalId, setSelectedHospitalId] =
+        useState<string | null>(null);
+
+    const [toast, setToast] = useState<{
+        message: string | null;
+        type: "success" | "error";
+    }>({
+        message: null,
+        type: "success",
+    });
+
+    const showToast = useCallback((
+        message: string,
+        type: "success" | "error"
+    ) => {
+        setToast({
+            message,
+            type,
+        });
+    }, []);
+
     return (
         <div>
-            <div className="section-header">
-                <div>
-                    <h3>Hospital Control</h3>
+            <Toast
+                message={toast.message}
+                type={toast.type}
+                onClose={() =>
+                    setToast((current) => ({
+                        ...current,
+                        message: null,
+                    }))
+                }
+            />
 
-                    <p>
-                        Manage hospitals, hospital configuration, and rooms.
-                    </p>
-                </div>
-            </div>
+            {!selectedHospitalId ? (
+                <>
+                    <div className="section-header">
+                        <div>
+                            <h3>Hospital Control</h3>
 
-            <HospitalsTable />
+                            <p>
+                                Manage hospitals. Click a hospital to view
+                                configuration and rooms.
+                            </p>
+                        </div>
+                    </div>
+
+                    <HospitalsTable
+                        onHospitalSelected={setSelectedHospitalId}
+                        onToast={showToast}
+                    />
+                </>
+            ) : (
+                <HospitalDetailsPanel
+                    hospitalId={selectedHospitalId}
+                    onBack={() => setSelectedHospitalId(null)}
+                    onToast={showToast}
+                />
+            )}
         </div>
     );
 }

@@ -1,151 +1,105 @@
 import api from "../../../api/axios";
-import type { User } from "../types/user.types";
+import {
+    getApiError,
+    getMessageFromPayload,
+    isFailedApiResult,
+    unwrapApiList,
+    unwrapApiResponse,
+} from "../../../api/apiResponse";
+import type {
+    GetUsersParams,
+    User,
+    UserApprovalResponse,
+    UserStatusFilterValue,
+} from "../types/user.types";
 
-interface ApiError {
-    code: number;
-    message: string;
-    errors?: string[];
-}
-
-interface BackendResult<T> {
-    isSuccess: boolean;
-    value?: T | null;
-    error?: ApiError | null;
-    statusCode: number;
-}
-
-interface UsersQueryParams {
-    from?: string;
-    to?: string;
-    pageIndex?: number;
-    pageSize?: number;
-}
-
-interface MessageResponse {
-    success: boolean;
-    message: string;
-    code?: number;
-    errors?: string[];
-}
-
-function getApiError(error: unknown): ApiError {
-    if (
-        typeof error === "object" &&
-        error !== null &&
-        "response" in error
-    ) {
-        const axiosError = error as {
-            response?: {
-                status?: number;
-                data?: {
-                    code?: number;
-                    message?: string;
-                    errors?: string[];
-                    title?: string;
-                };
-            };
-        };
-
-        const data = axiosError.response?.data;
-
-        return {
-            code: data?.code ?? axiosError.response?.status ?? 400,
-            message:
-                data?.message ||
-                data?.title ||
-                "Request failed.",
-            errors: data?.errors ?? [],
-        };
+function dateTimeLocalToUtc(value?: string): string | undefined {
+    if (!value) {
+        return undefined;
     }
 
-    return {
-        code: 400,
-        message: "Request failed.",
-        errors: [],
-    };
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return undefined;
+    }
+
+    return date.toISOString();
 }
 
-function buildQuery(params?: UsersQueryParams) {
-    const query = new URLSearchParams();
+function buildParams(params?: GetUsersParams): URLSearchParams {
+    const searchParams = new URLSearchParams();
 
-    if (params?.from) {
-        query.append("from", params.from);
+    const from = dateTimeLocalToUtc(params?.from);
+    const to = dateTimeLocalToUtc(params?.to);
+
+    if (from) {
+        searchParams.append("from", from);
     }
 
-    if (params?.to) {
-        query.append("to", params.to);
+    if (to) {
+        searchParams.append("to", to);
     }
 
-    if (params?.pageIndex !== undefined) {
-        query.append("pageIndex", params.pageIndex.toString());
+    if (params?.search) {
+        searchParams.append("search", params.search);
     }
 
-    if (params?.pageSize !== undefined) {
-        query.append("pageSize", params.pageSize.toString());
-    }
+    params?.roles?.forEach((role) => {
+        searchParams.append("roles", role.toString());
+    });
 
-    const queryString = query.toString();
+    params?.statuses?.forEach((status) => {
+        searchParams.append("statuses", status.toString());
+    });
 
-    return queryString ? `?${queryString}` : "";
+    searchParams.append("sortBy", params?.sortBy || "createdAt");
+    searchParams.append("sortDirection", params?.sortDirection || "desc");
+    searchParams.append("pageIndex", String(params?.pageIndex ?? 0));
+    searchParams.append("pageSize", String(params?.pageSize ?? 10));
+
+    return searchParams;
 }
 
-export async function getUsers(
-    params?: UsersQueryParams
+export async function getAllUsers(
+    params?: GetUsersParams
 ): Promise<User[]> {
-    const response =
-        await api.get<BackendResult<User[]>>(
-            `/user${buildQuery(params)}`
+    const response = await api.get<unknown>("/user", {
+        params: buildParams(params),
+    });
+
+    return unwrapApiList<User>(response.data);
+}
+
+export async function updateUserStatus(
+    userId: string,
+    status: UserStatusFilterValue
+): Promise<UserApprovalResponse> {
+    try {
+        const response = await api.patch<unknown>(
+            `/user/${userId}/status`,
+            {
+                status,
+            }
         );
 
-    const result = response.data;
-
-    if (!result.isSuccess || !Array.isArray(result.value)) {
-        return [];
-    }
-
-    return result.value;
-}
-
-export async function getPendingUsers(): Promise<User[]> {
-    const response =
-        await api.get<BackendResult<User[]>>(
-            "/user/pending"
-        );
-
-    const result = response.data;
-
-    if (!result.isSuccess || !Array.isArray(result.value)) {
-        return [];
-    }
-
-    return result.value;
-}
-
-export async function approveUser(
-    userId: string
-): Promise<MessageResponse> {
-    try {
-        const response =
-            await api.put<BackendResult<{ message: string }>>(
-                `/user/${userId}/approve`
-            );
-
-        const result = response.data;
-
-        if (!result.isSuccess || !result.value) {
+        if (isFailedApiResult(response.data)) {
             return {
                 success: false,
-                message:
-                    result.error?.message ||
-                    "Failed to approve user.",
-                code: result.error?.code || result.statusCode,
-                errors: result.error?.errors ?? [],
+                message: getMessageFromPayload(
+                    response.data,
+                    "Failed to update user status."
+                ),
             };
         }
 
+        const result = unwrapApiResponse<{ message?: string }>(response.data);
+
         return {
             success: true,
-            message: result.value.message,
+            message:
+                result?.message ||
+                "User status updated successfully.",
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -153,84 +107,10 @@ export async function approveUser(
         return {
             success: false,
             message: apiError.message,
-            code: apiError.code,
-            errors: apiError.errors,
         };
     }
 }
 
-export async function rejectUser(
-    userId: string
-): Promise<MessageResponse> {
-    try {
-        const response =
-            await api.put<BackendResult<{ message: string }>>(
-                `/user/${userId}/reject`
-            );
-
-        const result = response.data;
-
-        if (!result.isSuccess || !result.value) {
-            return {
-                success: false,
-                message:
-                    result.error?.message ||
-                    "Failed to reject user.",
-                code: result.error?.code || result.statusCode,
-                errors: result.error?.errors ?? [],
-            };
-        }
-
-        return {
-            success: true,
-            message: result.value.message,
-        };
-    } catch (error) {
-        const apiError = getApiError(error);
-
-        return {
-            success: false,
-            message: apiError.message,
-            code: apiError.code,
-            errors: apiError.errors,
-        };
-    }
-}
-
-export async function deleteUser(
-    userId: string
-): Promise<MessageResponse> {
-    try {
-        const response =
-            await api.delete<BackendResult<{ message: string }>>(
-                `/user/${userId}`
-            );
-
-        const result = response.data;
-
-        if (!result.isSuccess || !result.value) {
-            return {
-                success: false,
-                message:
-                    result.error?.message ||
-                    "Failed to delete user.",
-                code: result.error?.code || result.statusCode,
-                errors: result.error?.errors ?? [],
-            };
-        }
-
-        return {
-            success: true,
-            message: result.value.message,
-        };
-    } catch (error) {
-        const apiError = getApiError(error);
-
-        return {
-            success: false,
-            message: apiError.message,
-            code: apiError.code,
-            errors: apiError.errors,
-        };
-    }
+export async function deleteUser(userId: string): Promise<void> {
+    await api.delete(`/user/${userId}`);
 }

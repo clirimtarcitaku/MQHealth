@@ -7,15 +7,15 @@ import {
     deleteRoom,
     getRoomById,
     getRooms,
-} from "../services/hospitalService";
+} from "../services/roomService";
 import type {
-    HospitalList,
     Room,
-} from "../types/hospital.types";
+    RoomOwner,
+} from "../types/room.types";
 import RoomFormModal from "./RoomFormModal";
 
 interface RoomsTableProps {
-    hospital: HospitalList;
+    hospital: RoomOwner;
     onToast: (message: string, type: "success" | "error") => void;
 }
 
@@ -119,6 +119,14 @@ export default function RoomsTable({
     }
 
     function openCreateModal() {
+        if (!hospital.isActive) {
+            onToast(
+                "Activate the hospital before adding rooms.",
+                "error"
+            );
+            return;
+        }
+
         setEditingRoom(null);
         setFormOpen(true);
     }
@@ -161,20 +169,32 @@ export default function RoomsTable({
     }
 
     return (
-        <div className="nested-table-panel">
+        <div className="rooms-section">
             <div className="nested-table-header">
                 <div>
-                    <h3>Rooms for {hospital.name}</h3>
+                    <h3>Rooms</h3>
 
                     <p>
-                        Manage room numbers, floors, departments, capacity, and status.
+                        Manage rooms for {hospital.name}.
                     </p>
+
+                    {!hospital.isActive && (
+                        <p className="configuration-warning">
+                            This hospital is inactive. You cannot add new rooms.
+                        </p>
+                    )}
                 </div>
 
                 <button
                     type="button"
                     className="primary-button"
                     onClick={openCreateModal}
+                    disabled={!hospital.isActive}
+                    title={
+                        hospital.isActive
+                            ? "Add room"
+                            : "Activate the hospital before adding rooms"
+                    }
                 >
                     + Add Room
                 </button>
@@ -367,18 +387,21 @@ export default function RoomsTable({
                 </table>
             </div>
 
-            <RoomFormModal
-                open={formOpen}
-                hospitalId={hospital.id}
-                room={editingRoom}
-                onClose={() => setFormOpen(false)}
-                onSaved={async (message) => {
-                    setFormOpen(false);
-                    onToast(message, "success");
-                    await loadRooms();
-                }}
-                onError={(message) => onToast(message, "error")}
-            />
+            {formOpen && (
+                <RoomFormModal
+                    key={editingRoom?.id ?? "create-room"}
+                    open={formOpen}
+                    hospitalId={hospital.id}
+                    room={editingRoom}
+                    onClose={() => setFormOpen(false)}
+                    onSaved={async (message) => {
+                        setFormOpen(false);
+                        onToast(message, "success");
+                        await loadRooms();
+                    }}
+                    onError={(message) => onToast(message, "error")}
+                />
+            )}
         </div>
     );
 }

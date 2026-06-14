@@ -4,6 +4,13 @@ export interface ApiError {
     errors?: string[];
 }
 
+export interface ApiResult<T> {
+    isSuccess: boolean;
+    value?: T | null;
+    error?: ApiError | null;
+    statusCode: number;
+}
+
 type AnyRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is AnyRecord {
@@ -34,19 +41,32 @@ export function getApiError(error: unknown): ApiError {
                     message?: string;
                     title?: string;
                     errors?: unknown;
+                    error?: {
+                        code?: number;
+                        message?: string;
+                        errors?: unknown;
+                    };
                 };
             };
         };
 
         const data = axiosError.response?.data;
+        const backendError = data?.error;
 
         return {
-            code: data?.code ?? axiosError.response?.status ?? 400,
+            code:
+                backendError?.code ??
+                data?.code ??
+                axiosError.response?.status ??
+                400,
             message:
+                backendError?.message ||
                 data?.message ||
                 data?.title ||
                 "Request failed.",
-            errors: normalizeErrors(data?.errors),
+            errors: normalizeErrors(
+                backendError?.errors ?? data?.errors
+            ),
         };
     }
 
@@ -59,12 +79,20 @@ export function getApiError(error: unknown): ApiError {
 
 export function unwrapApiResponse<T>(payload: unknown): T {
     if (isRecord(payload)) {
-        if (payload.data !== undefined) {
-            return payload.data as T;
+        if (
+            "isSuccess" in payload &&
+            payload.isSuccess === true &&
+            "value" in payload
+        ) {
+            return payload.value as T;
         }
 
         if (payload.value !== undefined) {
             return payload.value as T;
+        }
+
+        if (payload.data !== undefined) {
+            return payload.data as T;
         }
 
         if (payload.result !== undefined) {
@@ -89,10 +117,31 @@ export function unwrapApiList<T>(payload: unknown): T[] {
     return [];
 }
 
+export function isFailedApiResult(payload: unknown): payload is ApiResult<unknown> {
+    return (
+        isRecord(payload) &&
+        payload.isSuccess === false
+    );
+}
+
 export function getMessageFromPayload(
     payload: unknown,
     fallback: string
 ): string {
+    if (isRecord(payload)) {
+        if (
+            "isSuccess" in payload &&
+            payload.isSuccess === false &&
+            isRecord(payload.error)
+        ) {
+            const message = payload.error.message;
+
+            if (typeof message === "string" && message.trim()) {
+                return message;
+            }
+        }
+    }
+
     const unwrapped = unwrapApiResponse<unknown>(payload);
 
     if (isRecord(unwrapped)) {

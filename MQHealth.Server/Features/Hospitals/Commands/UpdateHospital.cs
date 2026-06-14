@@ -4,7 +4,6 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
-using MQHealth.Server.Features.Hospitals.Commands;
 using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Features.Hospitals.Commands;
@@ -22,6 +21,7 @@ public class UpdateHospital
         public string? PhoneNumber { get; set; }
         public string? Email { get; set; }
         public bool IsActive { get; set; } = true;
+        public bool IsConfigurationUpdate { get; set; }
         public CreateHospital.ConfigurationCommand? Configuration { get; set; }
     }
 
@@ -60,7 +60,9 @@ public class UpdateHospital
         {
             var hospital = await _dbContext.Hospitals
                 .Include(x => x.Configuration)
-                .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.Id,
+                    cancellationToken);
 
             if (hospital is null)
             {
@@ -69,16 +71,40 @@ public class UpdateHospital
                     "Hospital not found.");
             }
 
+            if (request.IsConfigurationUpdate && !hospital.IsActive)
+            {
+                return Result<HospitalDetailDto>.Failure(
+                    ApiErrorCode.ValidationError,
+                    "Cannot edit configuration for an inactive hospital. Activate the hospital first.");
+            }
+
+            if (request.IsConfigurationUpdate && request.Configuration is null)
+            {
+                return Result<HospitalDetailDto>.Failure(
+                    ApiErrorCode.ValidationError,
+                    "Hospital configuration is required.");
+            }
+
             if (string.IsNullOrWhiteSpace(request.Name))
-                return Result<HospitalDetailDto>.Failure(ApiErrorCode.ValidationError, "Hospital name is required.");
+            {
+                return Result<HospitalDetailDto>.Failure(
+                    ApiErrorCode.ValidationError,
+                    "Hospital name is required.");
+            }
 
             if (string.IsNullOrWhiteSpace(request.Code))
-                return Result<HospitalDetailDto>.Failure(ApiErrorCode.ValidationError, "Hospital code is required.");
+            {
+                return Result<HospitalDetailDto>.Failure(
+                    ApiErrorCode.ValidationError,
+                    "Hospital code is required.");
+            }
 
             var code = request.Code.Trim();
 
             var codeExists = await _dbContext.Hospitals
-                .AnyAsync(x => x.Id != request.Id && x.Code == code, cancellationToken);
+                .AnyAsync(
+                    x => x.Id != request.Id && x.Code == code,
+                    cancellationToken);
 
             if (codeExists)
             {
@@ -108,23 +134,57 @@ public class UpdateHospital
                     CreatedAt = now
                 };
 
-                hospital.Configuration.AllowSelfRegistration = request.Configuration.AllowSelfRegistration;
-                hospital.Configuration.RequireAdminApproval = request.Configuration.RequireAdminApproval;
-                hospital.Configuration.IsPubliclyVisible = request.Configuration.IsPubliclyVisible;
-                hospital.Configuration.AllowPatientDoctorSelectionRequest = request.Configuration.AllowPatientDoctorSelectionRequest;
-                hospital.Configuration.NumberOfRooms = request.Configuration.NumberOfRooms;
-                hospital.Configuration.NumberOfFloors = request.Configuration.NumberOfFloors;
-                hospital.Configuration.BedCapacity = request.Configuration.BedCapacity;
-                hospital.Configuration.FacilityType = request.Configuration.FacilityType;
-                hospital.Configuration.WebsiteUrl = request.Configuration.WebsiteUrl;
-                hospital.Configuration.LogoUrl = request.Configuration.LogoUrl;
-                hospital.Configuration.PrimaryColor = request.Configuration.PrimaryColor;
-                hospital.Configuration.SecondaryColor = request.Configuration.SecondaryColor;
-                hospital.Configuration.WorkingHours = request.Configuration.WorkingHours;
-                hospital.Configuration.EmergencyContactNumber = request.Configuration.EmergencyContactNumber;
-                hospital.Configuration.Description = request.Configuration.Description;
-                hospital.Configuration.TermsAndConditionsUrl = request.Configuration.TermsAndConditionsUrl;
-                hospital.Configuration.PrivacyPolicyUrl = request.Configuration.PrivacyPolicyUrl;
+                hospital.Configuration.AllowSelfRegistration =
+                    request.Configuration.AllowSelfRegistration;
+
+                hospital.Configuration.RequireAdminApproval =
+                    request.Configuration.RequireAdminApproval;
+
+                hospital.Configuration.IsPubliclyVisible =
+                    request.Configuration.IsPubliclyVisible;
+
+                hospital.Configuration.AllowPatientDoctorSelectionRequest =
+                    request.Configuration.AllowPatientDoctorSelectionRequest;
+
+                hospital.Configuration.NumberOfRooms =
+                    request.Configuration.NumberOfRooms;
+
+                hospital.Configuration.NumberOfFloors =
+                    request.Configuration.NumberOfFloors;
+
+                hospital.Configuration.BedCapacity =
+                    request.Configuration.BedCapacity;
+
+                hospital.Configuration.FacilityType =
+                    request.Configuration.FacilityType;
+
+                hospital.Configuration.WebsiteUrl =
+                    request.Configuration.WebsiteUrl;
+
+                hospital.Configuration.LogoUrl =
+                    request.Configuration.LogoUrl;
+
+                hospital.Configuration.PrimaryColor =
+                    request.Configuration.PrimaryColor;
+
+                hospital.Configuration.SecondaryColor =
+                    request.Configuration.SecondaryColor;
+
+                hospital.Configuration.WorkingHours =
+                    request.Configuration.WorkingHours;
+
+                hospital.Configuration.EmergencyContactNumber =
+                    request.Configuration.EmergencyContactNumber;
+
+                hospital.Configuration.Description =
+                    request.Configuration.Description;
+
+                hospital.Configuration.TermsAndConditionsUrl =
+                    request.Configuration.TermsAndConditionsUrl;
+
+                hospital.Configuration.PrivacyPolicyUrl =
+                    request.Configuration.PrivacyPolicyUrl;
+
                 hospital.Configuration.UpdatedAt = now;
             }
 

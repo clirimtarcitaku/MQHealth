@@ -2,20 +2,17 @@ import api from "../../../api/axios";
 import {
     getApiError,
     getMessageFromPayload,
+    isFailedApiResult,
     unwrapApiList,
     unwrapApiResponse,
 } from "../../../api/apiResponse";
 import type {
     CreateHospitalRequest,
-    CreateRoomRequest,
     GetHospitalsParams,
-    GetRoomsParams,
     HospitalDetail,
     HospitalList,
     MutationResponse,
-    Room,
     UpdateHospitalRequest,
-    UpdateRoomRequest,
 } from "../types/hospital.types";
 
 function appendParam(
@@ -47,29 +44,33 @@ function buildHospitalParams(
     return searchParams;
 }
 
-function buildRoomParams(params?: GetRoomsParams): URLSearchParams {
-    const searchParams = new URLSearchParams();
-
-    appendParam(searchParams, "search", params?.search);
-    appendParam(searchParams, "department", params?.department);
-    appendParam(searchParams, "isActive", params?.isActive);
-    appendParam(searchParams, "isOccupied", params?.isOccupied);
-    appendParam(searchParams, "sortBy", params?.sortBy ?? "roomNumber");
-    appendParam(searchParams, "sortDirection", params?.sortDirection ?? "asc");
-    appendParam(searchParams, "pageIndex", params?.pageIndex ?? 0);
-    appendParam(searchParams, "pageSize", params?.pageSize ?? 20);
-
-    return searchParams;
+function hospitalBaseUrl() {
+    return "/hospitals";
 }
 
-function roomBaseUrl(hospitalId: string) {
-    return `/hospitals/${hospitalId}/room`;
+function failedMutation<TData>(
+    payload: unknown,
+    fallbackMessage: string
+): MutationResponse<TData> {
+    if (isFailedApiResult(payload)) {
+        return {
+            success: false,
+            message: getMessageFromPayload(payload, fallbackMessage),
+            code: payload.statusCode,
+            errors: payload.error?.errors ?? [],
+        };
+    }
+
+    return {
+        success: false,
+        message: fallbackMessage,
+    };
 }
 
 export async function getHospitals(
     params?: GetHospitalsParams
 ): Promise<HospitalList[]> {
-    const response = await api.get<unknown>("/hospital", {
+    const response = await api.get<unknown>(hospitalBaseUrl(), {
         params: buildHospitalParams(params),
     });
 
@@ -79,7 +80,9 @@ export async function getHospitals(
 export async function getHospitalById(
     hospitalId: string
 ): Promise<HospitalDetail> {
-    const response = await api.get<unknown>(`/hospital/${hospitalId}`);
+    const response = await api.get<unknown>(
+        `${hospitalBaseUrl()}/${hospitalId}`
+    );
 
     return unwrapApiResponse<HospitalDetail>(response.data);
 }
@@ -88,7 +91,17 @@ export async function createHospital(
     request: CreateHospitalRequest
 ): Promise<MutationResponse<HospitalDetail>> {
     try {
-        const response = await api.post<unknown>("/hospital", request);
+        const response = await api.post<unknown>(
+            hospitalBaseUrl(),
+            request
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return failedMutation<HospitalDetail>(
+                response.data,
+                "Hospital could not be created."
+            );
+        }
 
         return {
             success: true,
@@ -113,9 +126,16 @@ export async function updateHospital(
 ): Promise<MutationResponse<HospitalDetail>> {
     try {
         const response = await api.put<unknown>(
-            `/hospital/${hospitalId}`,
+            `${hospitalBaseUrl()}/${hospitalId}`,
             request
         );
+
+        if (isFailedApiResult(response.data)) {
+            return failedMutation<HospitalDetail>(
+                response.data,
+                "Hospital could not be updated."
+            );
+        }
 
         return {
             success: true,
@@ -138,119 +158,22 @@ export async function deleteHospital(
     hospitalId: string
 ): Promise<MutationResponse<boolean>> {
     try {
-        const response = await api.delete<unknown>(`/hospital/${hospitalId}`);
+        const response = await api.delete<unknown>(
+            `${hospitalBaseUrl()}/${hospitalId}`
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return failedMutation<boolean>(
+                response.data,
+                "Hospital could not be deleted."
+            );
+        }
 
         return {
             success: true,
             message: getMessageFromPayload(
                 response.data,
                 "Hospital deleted or deactivated successfully."
-            ),
-            data: true,
-        };
-    } catch (error) {
-        const apiError = getApiError(error);
-
-        return {
-            success: false,
-            message: apiError.message,
-            code: apiError.code,
-            errors: apiError.errors,
-        };
-    }
-}
-
-export async function getRooms(
-    hospitalId: string,
-    params?: GetRoomsParams
-): Promise<Room[]> {
-    const response = await api.get<unknown>(roomBaseUrl(hospitalId), {
-        params: buildRoomParams(params),
-    });
-
-    return unwrapApiList<Room>(response.data);
-}
-
-export async function getRoomById(
-    hospitalId: string,
-    roomId: string
-): Promise<Room> {
-    const response = await api.get<unknown>(
-        `${roomBaseUrl(hospitalId)}/${roomId}`
-    );
-
-    return unwrapApiResponse<Room>(response.data);
-}
-
-export async function createRoom(
-    hospitalId: string,
-    request: CreateRoomRequest
-): Promise<MutationResponse<Room>> {
-    try {
-        const response = await api.post<unknown>(
-            roomBaseUrl(hospitalId),
-            request
-        );
-
-        return {
-            success: true,
-            message: "Room created successfully.",
-            data: unwrapApiResponse<Room>(response.data),
-        };
-    } catch (error) {
-        const apiError = getApiError(error);
-
-        return {
-            success: false,
-            message: apiError.message,
-            code: apiError.code,
-            errors: apiError.errors,
-        };
-    }
-}
-
-export async function updateRoom(
-    hospitalId: string,
-    roomId: string,
-    request: UpdateRoomRequest
-): Promise<MutationResponse<Room>> {
-    try {
-        const response = await api.put<unknown>(
-            `${roomBaseUrl(hospitalId)}/${roomId}`,
-            request
-        );
-
-        return {
-            success: true,
-            message: "Room updated successfully.",
-            data: unwrapApiResponse<Room>(response.data),
-        };
-    } catch (error) {
-        const apiError = getApiError(error);
-
-        return {
-            success: false,
-            message: apiError.message,
-            code: apiError.code,
-            errors: apiError.errors,
-        };
-    }
-}
-
-export async function deleteRoom(
-    hospitalId: string,
-    roomId: string
-): Promise<MutationResponse<boolean>> {
-    try {
-        const response = await api.delete<unknown>(
-            `${roomBaseUrl(hospitalId)}/${roomId}`
-        );
-
-        return {
-            success: true,
-            message: getMessageFromPayload(
-                response.data,
-                "Room deleted successfully."
             ),
             data: true,
         };

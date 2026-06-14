@@ -69,50 +69,15 @@ export interface CreateHospitalRequest {
     configuration?: HospitalConfigurationRequest | null;
 }
 
-export interface UpdateHospitalRequest extends CreateHospitalRequest { }
+export interface UpdateHospitalRequest extends CreateHospitalRequest {
+    isConfigurationUpdate?: boolean;
+}
 
 export interface GetHospitalsParams {
     search?: string;
     city?: string;
     country?: string;
     isActive?: boolean;
-    sortBy?: string;
-    sortDirection?: "asc" | "desc";
-    pageIndex?: number;
-    pageSize?: number;
-}
-
-export interface Room {
-    id: string;
-    hospitalId: string;
-    patientProfileId?: string | null;
-    roomNumber: string;
-    floorNumber?: number | null;
-    department?: string | null;
-    roomType?: string | null;
-    capacity: number;
-    isActive: boolean;
-    createdAt: string;
-    updatedAt: string;
-}
-
-export interface CreateRoomRequest {
-    patientProfileId?: string | null;
-    roomNumber: string;
-    floorNumber?: number | null;
-    department?: string | null;
-    roomType?: string | null;
-    capacity: number;
-    isActive: boolean;
-}
-
-export interface UpdateRoomRequest extends CreateRoomRequest { }
-
-export interface GetRoomsParams {
-    search?: string;
-    department?: string;
-    isActive?: boolean;
-    isOccupied?: boolean;
     sortBy?: string;
     sortDirection?: "asc" | "desc";
     pageIndex?: number;

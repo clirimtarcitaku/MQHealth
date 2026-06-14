@@ -1,16 +1,13 @@
-import {
-    useEffect,
-    useState,
-} from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import {
     createRoom,
     updateRoom,
-} from "../services/hospitalService";
+} from "../services/roomService";
 import type {
     CreateRoomRequest,
     Room,
-} from "../types/hospital.types";
+} from "../types/room.types";
 
 interface RoomFormModalProps {
     open: boolean;
@@ -60,6 +57,22 @@ function optionalNumber(value: string): number | null {
     return parsed;
 }
 
+function getInitialForm(room?: Room | null): RoomFormState {
+    if (!room) {
+        return emptyForm;
+    }
+
+    return {
+        patientProfileId: room.patientProfileId ?? "",
+        roomNumber: room.roomNumber,
+        floorNumber: room.floorNumber?.toString() ?? "",
+        department: room.department ?? "",
+        roomType: room.roomType ?? "",
+        capacity: room.capacity.toString(),
+        isActive: room.isActive,
+    };
+}
+
 export default function RoomFormModal({
     open,
     hospitalId,
@@ -68,31 +81,13 @@ export default function RoomFormModal({
     onSaved,
     onError,
 }: RoomFormModalProps) {
-    const [form, setForm] = useState<RoomFormState>(emptyForm);
+    const [form, setForm] = useState<RoomFormState>(() =>
+        getInitialForm(room)
+    );
+
     const [saving, setSaving] = useState(false);
 
     const isEdit = Boolean(room);
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        if (!room) {
-            setForm(emptyForm);
-            return;
-        }
-
-        setForm({
-            patientProfileId: room.patientProfileId ?? "",
-            roomNumber: room.roomNumber,
-            floorNumber: room.floorNumber?.toString() ?? "",
-            department: room.department ?? "",
-            roomType: room.roomType ?? "",
-            capacity: room.capacity.toString(),
-            isActive: room.isActive,
-        });
-    }, [open, room]);
 
     function updateField<K extends keyof RoomFormState>(
         key: K,
