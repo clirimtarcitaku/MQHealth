@@ -28,15 +28,15 @@ public class CreateRoom
         {
             RuleFor(x => x.HospitalId)
                 .NotEmpty()
-                    .WithMessage("Hospital id is required.");
+                .WithMessage("Hospital id is required.");
 
             RuleFor(x => x.RoomNumber)
                 .NotEmpty()
-                    .WithMessage("Room number is required.");
+                .WithMessage("Room number is required.");
 
             RuleFor(x => x.Capacity)
                 .GreaterThan(0)
-                    .WithMessage("Room capacity must be greater than zero.");
+                .WithMessage("Room capacity must be greater than zero.");
         }
     }
 
@@ -66,14 +66,24 @@ public class CreateRoom
                     "Room capacity must be greater than zero.");
             }
 
-            var hospitalExists = await _dbContext.Hospitals
-                .AnyAsync(x => x.Id == request.HospitalId, cancellationToken);
+            var hospital = await _dbContext.Hospitals
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.HospitalId,
+                    cancellationToken);
 
-            if (!hospitalExists)
+            if (hospital is null)
             {
                 return Result<RoomDto>.Failure(
                     ApiErrorCode.NotFound,
                     "Hospital not found.");
+            }
+
+            if (!hospital.IsActive)
+            {
+                return Result<RoomDto>.Failure(
+                    ApiErrorCode.ValidationError,
+                    "Cannot create rooms for an inactive hospital. Activate the hospital first.");
             }
 
             var roomNumber = request.RoomNumber.Trim();
@@ -124,6 +134,7 @@ public class CreateRoom
             };
 
             _dbContext.Rooms.Add(room);
+
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             return Result<RoomDto>.Success(

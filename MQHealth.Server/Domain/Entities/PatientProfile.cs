@@ -12,11 +12,13 @@ public class PatientProfile : IEntity<Guid>
     public string? Mrn { get; set; }
     public string? Csn { get; set; }
 
-    public DateTime? DateOfBirth { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
     public Gender? Gender { get; set; }
 
     public string? EmergencyContactName { get; set; }
     public string? EmergencyContactPhone { get; set; }
+
+    public bool IsCompleted { get; set; } = false;
 
     public ICollection<CareAssignment> CareAssignments { get; set; } = [];
     public ICollection<Room> Rooms { get; set; } = [];

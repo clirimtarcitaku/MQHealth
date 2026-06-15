@@ -29,19 +29,19 @@ public class UpdateRoom
         {
             RuleFor(x => x.HospitalId)
                 .NotEmpty()
-                    .WithMessage("Hospital id is required.");
+                .WithMessage("Hospital id is required.");
 
             RuleFor(x => x.RoomId)
                 .NotEmpty()
-                    .WithMessage("Room id is required.");
+                .WithMessage("Room id is required.");
 
             RuleFor(x => x.RoomNumber)
                 .NotEmpty()
-                    .WithMessage("Room number is required.");
+                .WithMessage("Room number is required.");
 
             RuleFor(x => x.Capacity)
                 .GreaterThan(0)
-                    .WithMessage("Room capacity must be greater than zero.");
+                .WithMessage("Room capacity must be greater than zero.");
         }
     }
 
@@ -57,6 +57,26 @@ public class UpdateRoom
             Command request,
             CancellationToken cancellationToken)
         {
+            var hospital = await _dbContext.Hospitals
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.HospitalId,
+                    cancellationToken);
+
+            if (hospital is null)
+            {
+                return Result<RoomDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Hospital not found.");
+            }
+
+            if (!hospital.IsActive)
+            {
+                return Result<RoomDto>.Failure(
+                    ApiErrorCode.ValidationError,
+                    "Cannot update rooms for an inactive hospital. Activate the hospital first.");
+            }
+
             var room = await _dbContext.Rooms
                 .FirstOrDefaultAsync(
                     x => x.Id == request.RoomId &&

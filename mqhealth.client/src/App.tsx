@@ -1,33 +1,163 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import LoginPage from "./features/auth/pages/LoginPage";
 import RegisterPage from "./features/auth/pages/RegisterPage";
 import AdminPage from "./features/admin/pages/AdminPage";
+import CompleteProfilePage from "./features/onboarding/pages/CompleteProfilePage";
+import DoctorPage from "./features/doctor/pages/DoctorPage";
+import PatientPage from "./features/patient/pages/PatientPage";
+import { getOnboardingStatus } from "./features/onboarding/services/onboardingService";
 
 import "./App.css";
 
-function App() {
-    const storedRole = localStorage.getItem("role");
+type AppPage =
+    | "checking"
+    | "login"
+    | "register"
+    | "admin"
+    | "doctor"
+    | "patient"
+    | "complete-profile";
 
-    const [page, setPage] = useState<"login" | "register" | "admin">(
-        storedRole?.toLowerCase() === "admin" ? "admin" : "login"
+function normalizeRole(role?: string | null) {
+    return role?.trim().toLowerCase() ?? "";
+}
+
+function App() {
+    const [page, setPage] = useState<AppPage>("checking");
+
+    const [currentRole, setCurrentRole] = useState(
+        normalizeRole(localStorage.getItem("role"))
     );
 
-    const handleLoginSuccess = (role?: string) => {
-        if (role?.toLowerCase() === "admin") {
-            setPage("admin");
+    const handleLogout = useCallback(() => {
+        localStorage.clear();
+        setCurrentRole("");
+        setPage("login");
+    }, []);
+
+    const routeAuthenticatedUser = useCallback(
+        async (role?: string | null) => {
+            const normalizedRole = normalizeRole(role);
+
+            setCurrentRole(normalizedRole);
+
+            if (normalizedRole === "admin") {
+                setPage("admin");
+                return;
+            }
+
+            if (
+                normalizedRole !== "doctor" &&
+                normalizedRole !== "patient"
+            ) {
+                handleLogout();
+                return;
+            }
+
+            const onboardingResult = await getOnboardingStatus();
+
+            if (!onboardingResult.success) {
+                handleLogout();
+                return;
+            }
+
+            if (onboardingResult.requiresProfileCompletion) {
+                setPage("complete-profile");
+                return;
+            }
+
+            if (normalizedRole === "doctor") {
+                setPage("doctor");
+                return;
+            }
+
+            if (normalizedRole === "patient") {
+                setPage("patient");
+                return;
+            }
+
+            handleLogout();
+        },
+        [handleLogout]
+    );
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        const storedRole = localStorage.getItem("role");
+
+        if (!token || !storedRole) {
+            setPage("login");
             return;
         }
 
-        setPage("login");
+        routeAuthenticatedUser(storedRole);
+    }, [routeAuthenticatedUser]);
+
+    const handleLoginSuccess = async (role?: string) => {
+        await routeAuthenticatedUser(role);
     };
 
-    const handleLogout = () => {
-        localStorage.clear();
-        setPage("login");
+    const handleProfileCompleted = () => {
+        if (currentRole === "doctor") {
+            setPage("doctor");
+            return;
+        }
+
+        if (currentRole === "patient") {
+            setPage("patient");
+            return;
+        }
+
+        handleLogout();
     };
+
+    if (page === "checking") {
+        return (
+            <div className="app-shell">
+                <div className="brand-panel">
+                    <div className="brand-logo">MQ</div>
+
+                    <h1>MQ Health</h1>
+
+                    <p>
+                        Secure healthcare access for doctors, patients, and
+                        administrators.
+                    </p>
+                </div>
+
+                <div className="content-panel">
+                    <div className="card">
+                        <h2>Loading</h2>
+
+                        <p className="muted">
+                            Checking your account status...
+                        </p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     if (page === "admin") {
         return <AdminPage onLogout={handleLogout} />;
+    }
+
+    if (page === "doctor") {
+        return <DoctorPage onLogout={handleLogout} />;
+    }
+
+    if (page === "patient") {
+        return <PatientPage onLogout={handleLogout} />;
+    }
+
+    if (page === "complete-profile") {
+        return (
+            <CompleteProfilePage
+                role={currentRole}
+                onCompleted={handleProfileCompleted}
+                onLogout={handleLogout}
+            />
+        );
     }
 
     return (
@@ -38,7 +168,8 @@ function App() {
                 <h1>MQ Health</h1>
 
                 <p>
-                    Secure healthcare access for doctors, patients, and administrators.
+                    Secure healthcare access for doctors, patients, and
+                    administrators.
                 </p>
             </div>
 

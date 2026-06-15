@@ -11,6 +11,8 @@ public class DoctorProfile : IEntity<Guid>
     public string? LicenseNumber { get; set; }
     public string? Biography { get; set; }
 
+    public bool IsCompleted { get; set; } = false;
+
     public ICollection<CareAssignment> CareAssignments { get; set; } = [];
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

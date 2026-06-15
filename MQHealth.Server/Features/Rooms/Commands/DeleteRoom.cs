@@ -20,11 +20,11 @@ public class DeleteRoom
         {
             RuleFor(x => x.HospitalId)
                 .NotEmpty()
-                    .WithMessage("Hospital id is required.");
+                .WithMessage("Hospital id is required.");
 
             RuleFor(x => x.RoomId)
                 .NotEmpty()
-                    .WithMessage("Room id is required.");
+                .WithMessage("Room id is required.");
         }
     }
 
@@ -37,6 +37,26 @@ public class DeleteRoom
             Command request,
             CancellationToken cancellationToken)
         {
+            var hospital = await _dbContext.Hospitals
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.HospitalId,
+                    cancellationToken);
+
+            if (hospital is null)
+            {
+                return Result<bool>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Hospital not found.");
+            }
+
+            if (!hospital.IsActive)
+            {
+                return Result<bool>.Failure(
+                    ApiErrorCode.ValidationError,
+                    "Cannot delete rooms for an inactive hospital. Activate the hospital first.");
+            }
+
             var room = await _dbContext.Rooms
                 .FirstOrDefaultAsync(
                     x => x.Id == request.RoomId &&
@@ -51,6 +71,7 @@ public class DeleteRoom
             }
 
             _dbContext.Rooms.Remove(room);
+
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             return Result<bool>.Success(true);

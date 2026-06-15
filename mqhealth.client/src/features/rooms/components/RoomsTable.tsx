@@ -67,6 +67,11 @@ export default function RoomsTable({
     });
 
     const loadRooms = useCallback(async () => {
+        if (!hospital.isActive) {
+            setRooms([]);
+            return;
+        }
+
         setLoading(true);
 
         try {
@@ -87,7 +92,14 @@ export default function RoomsTable({
         } finally {
             setLoading(false);
         }
-    }, [hospital.id, filters, sortBy, sortDirection, onToast]);
+    }, [
+        hospital.id,
+        hospital.isActive,
+        filters,
+        sortBy,
+        sortDirection,
+        onToast,
+    ]);
 
     useEffect(() => {
         loadRooms();
@@ -132,6 +144,14 @@ export default function RoomsTable({
     }
 
     async function openEditModal(roomId: string) {
+        if (!hospital.isActive) {
+            onToast(
+                "Activate the hospital before editing rooms.",
+                "error"
+            );
+            return;
+        }
+
         setSavingId(roomId);
 
         try {
@@ -146,6 +166,14 @@ export default function RoomsTable({
     }
 
     async function handleDelete(room: Room) {
+        if (!hospital.isActive) {
+            onToast(
+                "Activate the hospital before deleting rooms.",
+                "error"
+            );
+            return;
+        }
+
         const confirmed = window.confirm(
             `Are you sure you want to delete room ${room.roomNumber}?`
         );
@@ -180,7 +208,7 @@ export default function RoomsTable({
 
                     {!hospital.isActive && (
                         <p className="configuration-warning">
-                            This hospital is inactive. You cannot add new rooms.
+                            This hospital is inactive. Room management is disabled.
                         </p>
                     )}
                 </div>
@@ -208,6 +236,7 @@ export default function RoomsTable({
                         type="text"
                         value={filters.search}
                         placeholder="Room, type..."
+                        disabled={!hospital.isActive}
                         onChange={(event) =>
                             setFilters((current) => ({
                                 ...current,
@@ -224,6 +253,7 @@ export default function RoomsTable({
                         type="text"
                         value={filters.department}
                         placeholder="Department"
+                        disabled={!hospital.isActive}
                         onChange={(event) =>
                             setFilters((current) => ({
                                 ...current,
@@ -238,6 +268,7 @@ export default function RoomsTable({
 
                     <select
                         value={filters.isActive}
+                        disabled={!hospital.isActive}
                         onChange={(event) =>
                             setFilters((current) => ({
                                 ...current,
@@ -256,6 +287,7 @@ export default function RoomsTable({
 
                     <select
                         value={filters.isOccupied}
+                        disabled={!hospital.isActive}
                         onChange={(event) =>
                             setFilters((current) => ({
                                 ...current,
@@ -274,6 +306,7 @@ export default function RoomsTable({
                         type="button"
                         className="secondary-button small-button"
                         onClick={resetFilters}
+                        disabled={!hospital.isActive}
                     >
                         Reset
                     </button>
@@ -282,7 +315,7 @@ export default function RoomsTable({
                         type="button"
                         className="refresh-icon-button"
                         onClick={loadRooms}
-                        disabled={loading}
+                        disabled={loading || !hospital.isActive}
                         title="Refresh"
                     >
                         ↻
@@ -307,7 +340,13 @@ export default function RoomsTable({
                     </thead>
 
                     <tbody>
-                        {loading ? (
+                        {!hospital.isActive ? (
+                            <tr>
+                                <td colSpan={9}>
+                                    Activate the hospital before managing rooms.
+                                </td>
+                            </tr>
+                        ) : loading ? (
                             <tr>
                                 <td colSpan={9}>Loading rooms...</td>
                             </tr>
@@ -363,7 +402,15 @@ export default function RoomsTable({
                                                 onClick={() =>
                                                     openEditModal(room.id)
                                                 }
-                                                disabled={savingId === room.id}
+                                                disabled={
+                                                    savingId === room.id ||
+                                                    !hospital.isActive
+                                                }
+                                                title={
+                                                    hospital.isActive
+                                                        ? "Edit room"
+                                                        : "Activate the hospital before editing rooms"
+                                                }
                                             >
                                                 Edit
                                             </button>
@@ -374,7 +421,15 @@ export default function RoomsTable({
                                                 onClick={() =>
                                                     handleDelete(room)
                                                 }
-                                                disabled={savingId === room.id}
+                                                disabled={
+                                                    savingId === room.id ||
+                                                    !hospital.isActive
+                                                }
+                                                title={
+                                                    hospital.isActive
+                                                        ? "Delete room"
+                                                        : "Activate the hospital before deleting rooms"
+                                                }
                                             >
                                                 Delete
                                             </button>

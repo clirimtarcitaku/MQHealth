@@ -53,6 +53,18 @@ export default function HospitalDetailsPanel({
         loadHospital();
     }, [loadHospital]);
 
+    function handleTabClick(tab: HospitalDetailsTab) {
+        if (!hospital?.isActive) {
+            onToast(
+                "Activate the hospital before opening configuration or rooms.",
+                "error"
+            );
+            return;
+        }
+
+        setActiveTab(tab);
+    }
+
     if (loading && !hospital) {
         return (
             <div className="hospital-details-panel">
@@ -87,6 +99,8 @@ export default function HospitalDetailsPanel({
             </div>
         );
     }
+
+    const tabsDisabled = !hospital.isActive;
 
     return (
         <div className="hospital-details-panel">
@@ -145,8 +159,9 @@ export default function HospitalDetailsPanel({
 
             {!hospital.isActive && (
                 <div className="inactive-warning">
-                    This hospital is inactive. Configuration editing and room
-                    creation are disabled until the hospital is activated.
+                    This hospital is inactive. Configuration and rooms are
+                    locked until the hospital is activated. You can still edit
+                    hospital details to activate it again.
                 </div>
             )}
 
@@ -155,7 +170,13 @@ export default function HospitalDetailsPanel({
                     type="button"
                     className={`details-tab-button ${activeTab === "configuration" ? "active" : ""
                         }`}
-                    onClick={() => setActiveTab("configuration")}
+                    onClick={() => handleTabClick("configuration")}
+                    disabled={tabsDisabled}
+                    title={
+                        tabsDisabled
+                            ? "Activate the hospital before opening configuration"
+                            : "Open configuration"
+                    }
                 >
                     Configuration
                 </button>
@@ -164,39 +185,48 @@ export default function HospitalDetailsPanel({
                     type="button"
                     className={`details-tab-button ${activeTab === "rooms" ? "active" : ""
                         }`}
-                    onClick={() => setActiveTab("rooms")}
+                    onClick={() => handleTabClick("rooms")}
+                    disabled={tabsDisabled}
+                    title={
+                        tabsDisabled
+                            ? "Activate the hospital before opening rooms"
+                            : "Open rooms"
+                    }
                 >
                     Rooms
                 </button>
             </div>
 
             <div className="details-tab-content">
-                {activeTab === "configuration" && (
-                    <HospitalConfigurationView
-                        hospital={hospital}
-                        onEdit={() => {
-                            if (!hospital.isActive) {
-                                onToast(
-                                    "Activate the hospital before editing configuration.",
-                                    "error"
-                                );
-                                return;
-                            }
+                {tabsDisabled ? (
+                    <div className="empty-state">
+                        <h3>Hospital is inactive</h3>
 
-                            setEditMode("configuration");
-                        }}
-                    />
-                )}
+                        <p>
+                            Activate this hospital from Edit Hospital Details
+                            before managing configuration or rooms.
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                        {activeTab === "configuration" && (
+                            <HospitalConfigurationView
+                                hospital={hospital}
+                                onEdit={() => setEditMode("configuration")}
+                            />
+                        )}
 
-                {activeTab === "rooms" && (
-                    <RoomsTable
-                        hospital={{
-                            id: hospital.id,
-                            name: hospital.name,
-                            isActive: hospital.isActive,
-                        }}
-                        onToast={onToast}
-                    />
+                        {activeTab === "rooms" && (
+                            <RoomsTable
+                                hospital={{
+                                    id: hospital.id,
+                                    name: hospital.name,
+                                    isActive: hospital.isActive,
+                                }}
+                                onToast={onToast}
+                            />
+                        )}
+                    </>
                 )}
             </div>
 

@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Identity;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Authentication;
 
@@ -25,6 +26,7 @@ public class Login
                     .WithMessage("Email is required.")
                 .EmailAddress()
                     .WithMessage("Invalid email format.");
+
             RuleFor(x => x.Password)
                 .NotEmpty()
                     .WithMessage("Password is required.");
@@ -32,17 +34,13 @@ public class Login
     }
 
     public class CommandHandler(
-        UserManager<Domain.Entities.User> userManager,
-        SignInManager<Domain.Entities.User> signInManager,
+        UserManager<User> userManager,
+        SignInManager<User> signInManager,
         IJwtService jwtService)
         : IRequestHandler<Command, Result<AuthDto>>
     {
-        private readonly UserManager<Domain.Entities.User> _userManager =
-            userManager;
-
-        private readonly SignInManager<Domain.Entities.User> _signInManager =
-            signInManager;
-
+        private readonly UserManager<User> _userManager = userManager;
+        private readonly SignInManager<User> _signInManager = signInManager;
         private readonly IJwtService _jwtService = jwtService;
 
         public async Task<Result<AuthDto>> Handle(
@@ -88,8 +86,15 @@ public class Login
                     "Invalid credentials.");
             }
 
+            var roleName = user.Role.ToString();
+
             var roles =
-                await _userManager.GetRolesAsync(user);
+                (await _userManager.GetRolesAsync(user)).ToList();
+
+            if (!roles.Contains(roleName))
+            {
+                roles.Add(roleName);
+            }
 
             var token =
                 _jwtService.GenerateTokenAsync(user, roles);
@@ -97,7 +102,7 @@ public class Login
             return Result<AuthDto>.Success(new AuthDto
             {
                 Token = token,
-                Role = roles.FirstOrDefault()
+                Role = roleName
             });
         }
     }

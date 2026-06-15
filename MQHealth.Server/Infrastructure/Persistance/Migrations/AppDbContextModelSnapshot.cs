@@ -93,6 +93,12 @@ namespace MQHealth.Server.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("IsCompleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_completed");
+
                     b.Property<string>("LicenseNumber")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -308,8 +314,8 @@ namespace MQHealth.Server.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("csn");
 
-                    b.Property<DateTime?>("DateOfBirth")
-                        .HasColumnType("timestamp with time zone")
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date")
                         .HasColumnName("date_of_birth");
 
                     b.Property<string>("EmergencyContactName")
@@ -325,6 +331,12 @@ namespace MQHealth.Server.Migrations
                     b.Property<int?>("Gender")
                         .HasColumnType("integer")
                         .HasColumnName("gender");
+
+                    b.Property<bool>("IsCompleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_completed");
 
                     b.Property<string>("Mrn")
                         .HasMaxLength(100)

@@ -368,10 +368,10 @@ textarea {
     font-family: inherit;
 }
 
-    textarea:focus {
-        border-color: #0f766e;
-        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-    }
+textarea:focus {
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
 
 .entity-modal-actions {
     display: flex;
@@ -447,4 +447,18 @@ textarea {
     color: #0f172a;
     padding-bottom: 4px;
     border-bottom: 1px solid #e5eef2;
+}
+
+.details-tab-button:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+    border-bottom-color: transparent;
+}
+
+.details-tab-button:disabled:hover {
+    color: #94a3b8;
+}
+
+button:disabled {
+    cursor: not-allowed;
 }
