@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using MQHealth.Server.Application.Mapping;
 using MQHealth.Server.Domain.Entities;
@@ -10,6 +9,7 @@ using MQHealth.Server.Infrastructure.Authentication;
 using MQHealth.Server.Infrastructure.Authentication.Implementation;
 using MQHealth.Server.Infrastructure.Persistance;
 using System.Text;
+using MQHealth.Server.Infrastructure.Mqtt;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -89,6 +89,12 @@ builder.Services.AddAutoMapper(cfg =>
 {
     cfg.AddProfile<HospitalMappingProfile>();
 });
+
+//mqtt
+builder.Services.Configure<MqttOptions>(
+    builder.Configuration.GetSection("Mqtt"));
+
+builder.Services.AddHostedService<MqttTelemetryBackgroundService>();
 
 var app = builder.Build();
 
