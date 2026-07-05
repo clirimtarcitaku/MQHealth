@@ -91,3 +91,17 @@ export interface MutationResponse<TData> {
     code?: number;
     errors?: string[];
 }
+
+export interface HospitalLookup {
+    id: string;
+    name: string;
+    code?: string | null;
+    city?: string | null;
+    country?: string | null;
+}
+
+export interface HospitalLookupResponse {
+    hospitals: HospitalLookup[];
+    availableNames: string[];
+    totalCount: number;
+}

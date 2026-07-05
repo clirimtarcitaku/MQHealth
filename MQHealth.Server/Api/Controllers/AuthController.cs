@@ -13,7 +13,7 @@ public class AuthController(IMediator mediator)
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(
-        Register.Command command)
+        [FromBody] Register.Command command)
     {
         var result =
             await _mediator.Send(command);
@@ -23,7 +23,7 @@ public class AuthController(IMediator mediator)
 
     [HttpPost("login")]
     public async Task<IActionResult> Login(
-        Login.Command command)
+        [FromBody] Login.Command command)
     {
         var result =
             await _mediator.Send(command);

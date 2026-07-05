@@ -11,6 +11,7 @@ import type {
     GetHospitalsParams,
     HospitalDetail,
     HospitalList,
+    HospitalLookup,
     MutationResponse,
     UpdateHospitalRequest,
 } from "../types/hospital.types";
@@ -85,6 +86,28 @@ export async function getHospitalById(
     );
 
     return unwrapApiResponse<HospitalDetail>(response.data);
+}
+
+export async function getHospitalLookups(
+    search?: string,
+    pageIndex: number = 0,
+    pageSize: number = 20
+): Promise<HospitalLookupResponse> {
+    const params = new URLSearchParams();
+
+    if (search) {
+        params.append("search", search);
+    }
+
+    params.append("pageIndex", pageIndex.toString());
+    params.append("pageSize", pageSize.toString());
+
+    const queryString = params.toString();
+    const url = `${hospitalBaseUrl()}/lookup?${queryString}`;
+
+    const response = await api.get<unknown>(url);
+
+    return unwrapApiResponse<HospitalLookupResponse>(response.data);
 }
 
 export async function createHospital(

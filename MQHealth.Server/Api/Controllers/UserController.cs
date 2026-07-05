@@ -5,6 +5,7 @@ using MQHealth.Server.Application.Extensions;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Features.Users.Commands;
 using MQHealth.Server.Features.Users.Queries;
+using System.Security.Claims;
 
 namespace MQHealth.Server.Api.Controllers;
 
@@ -50,6 +51,14 @@ public class UserController(IMediator mediator) : ControllerBase
         [FromBody] UpdateUserStatus.Command command)
     {
         command.UserId = id;
+
+        var adminUserIdClaim =
+            User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (Guid.TryParse(adminUserIdClaim, out var adminUserId))
+        {
+            command.ApprovedByUserId = adminUserId;
+        }
 
         var result =
             await _mediator.Send(command);

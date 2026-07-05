@@ -1,5 +1,4 @@
 ﻿import {
-    useCallback,
     useEffect,
     useState,
 } from "react";
@@ -54,6 +53,7 @@ export default function RoomsTable({
     const [formOpen, setFormOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [savingId, setSavingId] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const [sortBy, setSortBy] = useState("roomNumber");
     const [sortDirection, setSortDirection] =
@@ -66,44 +66,77 @@ export default function RoomsTable({
         isOccupied: "all",
     });
 
-    const loadRooms = useCallback(async () => {
-        if (!hospital.isActive) {
-            setRooms([]);
-            return;
+    useEffect(() => {
+        let cancelled = false;
+
+        async function fetchRooms() {
+            /*
+                This avoids the React lint warning:
+                "Calling setState synchronously within an effect".
+
+                We let the effect finish first, then update state.
+            */
+            await Promise.resolve();
+
+            if (cancelled) {
+                return;
+            }
+
+            if (!hospital.isActive) {
+                setRooms([]);
+                setLoading(false);
+                return;
+            }
+
+            setLoading(true);
+
+            try {
+                const result = await getRooms(hospital.id, {
+                    search: filters.search || undefined,
+                    department: filters.department || undefined,
+                    isActive: booleanFilterToValue(filters.isActive),
+                    isOccupied: booleanFilterToValue(filters.isOccupied),
+                    sortBy,
+                    sortDirection,
+                    pageIndex: 0,
+                    pageSize: 100,
+                });
+
+                if (!cancelled) {
+                    setRooms(result);
+                }
+            } catch {
+                if (!cancelled) {
+                    onToast("Failed to load rooms.", "error");
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
         }
 
-        setLoading(true);
+        void fetchRooms();
 
-        try {
-            const result = await getRooms(hospital.id, {
-                search: filters.search || undefined,
-                department: filters.department || undefined,
-                isActive: booleanFilterToValue(filters.isActive),
-                isOccupied: booleanFilterToValue(filters.isOccupied),
-                sortBy,
-                sortDirection,
-                pageIndex: 0,
-                pageSize: 100,
-            });
-
-            setRooms(result);
-        } catch {
-            onToast("Failed to load rooms.", "error");
-        } finally {
-            setLoading(false);
-        }
+        return () => {
+            cancelled = true;
+        };
     }, [
         hospital.id,
         hospital.isActive,
-        filters,
+        filters.search,
+        filters.department,
+        filters.isActive,
+        filters.isOccupied,
         sortBy,
         sortDirection,
+        reloadKey,
         onToast,
     ]);
 
-    useEffect(() => {
-        loadRooms();
-    }, [loadRooms]);
+    function refreshRooms() {
+        setReloadKey((current) => current + 1);
+    }
 
     function handleSort(column: string) {
         if (sortBy === column) {
@@ -188,7 +221,7 @@ export default function RoomsTable({
 
         if (result.success) {
             onToast(result.message, "success");
-            await loadRooms();
+            refreshRooms();
         } else {
             onToast(result.message, "error");
         }
@@ -314,7 +347,7 @@ export default function RoomsTable({
                     <button
                         type="button"
                         className="refresh-icon-button"
-                        onClick={loadRooms}
+                        onClick={refreshRooms}
                         disabled={loading || !hospital.isActive}
                         title="Refresh"
                     >
@@ -327,14 +360,33 @@ export default function RoomsTable({
                 <table className="data-table">
                     <thead>
                         <tr>
-                            <th onClick={() => handleSort("roomNumber")}>Room</th>
-                            <th onClick={() => handleSort("floor")}>Floor</th>
-                            <th onClick={() => handleSort("department")}>Department</th>
-                            <th onClick={() => handleSort("type")}>Type</th>
-                            <th onClick={() => handleSort("capacity")}>Capacity</th>
+                            <th onClick={() => handleSort("roomNumber")}>
+                                Room
+                            </th>
+
+                            <th onClick={() => handleSort("floor")}>
+                                Floor
+                            </th>
+
+                            <th onClick={() => handleSort("department")}>
+                                Department
+                            </th>
+
+                            <th onClick={() => handleSort("type")}>
+                                Type
+                            </th>
+
+                            <th onClick={() => handleSort("capacity")}>
+                                Capacity
+                            </th>
+
                             <th>Occupied</th>
                             <th>Status</th>
-                            <th onClick={() => handleSort("createdAt")}>Created</th>
+
+                            <th onClick={() => handleSort("createdAt")}>
+                                Created
+                            </th>
+
                             <th className="text-right">Actions</th>
                         </tr>
                     </thead>
@@ -369,8 +421,8 @@ export default function RoomsTable({
                                     <td>
                                         <span
                                             className={`badge ${room.patientProfileId
-                                                    ? "warning"
-                                                    : "success"
+                                                ? "warning"
+                                                : "success"
                                                 }`}
                                         >
                                             {room.patientProfileId
@@ -382,8 +434,8 @@ export default function RoomsTable({
                                     <td>
                                         <span
                                             className={`badge ${room.isActive
-                                                    ? "success"
-                                                    : "danger"
+                                                ? "success"
+                                                : "danger"
                                                 }`}
                                         >
                                             {room.isActive
@@ -449,10 +501,10 @@ export default function RoomsTable({
                     hospitalId={hospital.id}
                     room={editingRoom}
                     onClose={() => setFormOpen(false)}
-                    onSaved={async (message) => {
+                    onSaved={(message) => {
                         setFormOpen(false);
                         onToast(message, "success");
-                        await loadRooms();
+                        refreshRooms();
                     }}
                     onError={(message) => onToast(message, "error")}
                 />

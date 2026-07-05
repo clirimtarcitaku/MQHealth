@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using System.Text.Json.Serialization;
+using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,9 @@ public class UpdateUserStatus
     {
         public Guid UserId { get; set; }
         public UserStatus Status { get; set; }
+
+        [JsonIgnore]
+        public Guid? ApprovedByUserId { get; set; }
     }
 
     public class CommandValidator : AbstractValidator<Command>
@@ -80,6 +84,12 @@ public class UpdateUserStatus
                         .ToList());
             }
 
+            await UpdateHospitalMembershipStatusAsync(
+                user,
+                command.Status,
+                command.ApprovedByUserId,
+                cancellationToken);
+
             if (command.Status == UserStatus.Approved)
             {
                 var roleName = user.Role.ToString();
@@ -131,7 +141,6 @@ public class UpdateUserStatus
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);
-
             await transaction.CommitAsync(cancellationToken);
 
             return Result<MessageDto>.Success(new MessageDto
@@ -151,6 +160,43 @@ public class UpdateUserStatus
                         "User status updated successfully."
                 }
             });
+        }
+
+        private async Task UpdateHospitalMembershipStatusAsync(
+            User user,
+            UserStatus status,
+            Guid? approvedByUserId,
+            CancellationToken cancellationToken)
+        {
+            if (user.Role == UserRole.Admin)
+            {
+                return;
+            }
+
+            var membership =
+                await _dbContext.UserHospitalMemberships
+                    .FirstOrDefaultAsync(
+                        x => x.UserId == user.Id && x.IsPrimary,
+                        cancellationToken);
+
+            if (membership == null)
+            {
+                throw new InvalidOperationException(
+                    "User does not have a primary hospital membership.");
+            }
+
+            membership.Status = status;
+            membership.Role = user.Role;
+
+            if (status == UserStatus.Approved)
+            {
+                membership.ApprovedAt = DateTime.UtcNow;
+                membership.ApprovedByUserId = approvedByUserId;
+                return;
+            }
+
+            membership.ApprovedAt = null;
+            membership.ApprovedByUserId = null;
         }
 
         private async Task EnsureProfileExistsAsync(

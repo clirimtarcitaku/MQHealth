@@ -1,8 +1,10 @@
 ﻿import {
     useCallback,
     useEffect,
+    useRef,
     useState,
 } from "react";
+import type { FormEvent } from "react";
 import {
     deleteHospital,
     getHospitals,
@@ -23,6 +25,27 @@ interface HospitalFilters {
     city: string;
     country: string;
     isActive: BooleanFilter;
+}
+
+const defaultSortBy = "name";
+const defaultSortDirection: SortDirection = "asc";
+
+function getDefaultFilters(): HospitalFilters {
+    return {
+        search: "",
+        city: "",
+        country: "",
+        isActive: "all",
+    };
+}
+
+function normalizeFilters(filters: HospitalFilters): HospitalFilters {
+    return {
+        search: filters.search.trim(),
+        city: filters.city.trim(),
+        country: filters.country.trim(),
+        isActive: filters.isActive,
+    };
 }
 
 function booleanFilterToValue(value: BooleanFilter): boolean | undefined {
@@ -46,48 +69,77 @@ export default function HospitalsTable({
     onToast,
 }: HospitalsTableProps) {
     const [hospitals, setHospitals] = useState<HospitalList[]>([]);
-
     const [formOpen, setFormOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [savingId, setSavingId] = useState<string | null>(null);
 
-    const [sortBy, setSortBy] = useState("name");
+    const [sortBy, setSortBy] = useState(defaultSortBy);
     const [sortDirection, setSortDirection] =
-        useState<SortDirection>("asc");
+        useState<SortDirection>(defaultSortDirection);
 
-    const [filters, setFilters] = useState<HospitalFilters>({
-        search: "",
-        city: "",
-        country: "",
-        isActive: "all",
-    });
+    const [filters, setFilters] =
+        useState<HospitalFilters>(() => getDefaultFilters());
 
-    const loadHospitals = useCallback(async () => {
+    const [appliedFilters, setAppliedFilters] =
+        useState<HospitalFilters>(() => getDefaultFilters());
+
+    const latestRequestId = useRef(0);
+
+    const fetchHospitals = useCallback(async () => {
+        const requestId = latestRequestId.current + 1;
+        latestRequestId.current = requestId;
+
         setLoading(true);
 
         try {
             const result = await getHospitals({
-                search: filters.search || undefined,
-                city: filters.city || undefined,
-                country: filters.country || undefined,
-                isActive: booleanFilterToValue(filters.isActive),
+                search: appliedFilters.search || undefined,
+                city: appliedFilters.city || undefined,
+                country: appliedFilters.country || undefined,
+                isActive: booleanFilterToValue(appliedFilters.isActive),
                 sortBy,
                 sortDirection,
                 pageIndex: 0,
                 pageSize: 100,
             });
 
-            setHospitals(result);
+            if (latestRequestId.current === requestId) {
+                setHospitals(result);
+            }
         } catch {
-            onToast("Failed to load hospitals.", "error");
+            if (latestRequestId.current === requestId) {
+                onToast("Failed to load hospitals.", "error");
+            }
         } finally {
-            setLoading(false);
+            if (latestRequestId.current === requestId) {
+                setLoading(false);
+            }
         }
-    }, [filters, sortBy, sortDirection, onToast]);
+    }, [
+        appliedFilters,
+        sortBy,
+        sortDirection,
+        onToast,
+    ]);
 
     useEffect(() => {
-        loadHospitals();
-    }, [loadHospitals]);
+        fetchHospitals();
+    }, [fetchHospitals]);
+
+    function handleApplyFilters(event?: FormEvent<HTMLFormElement>) {
+        event?.preventDefault();
+
+        setAppliedFilters(normalizeFilters(filters));
+    }
+
+    function handleResetFilters() {
+        const resetFilters = getDefaultFilters();
+
+        setFilters(resetFilters);
+        setAppliedFilters(resetFilters);
+        setSortBy(defaultSortBy);
+        setSortDirection(defaultSortDirection);
+    }
 
     function handleSort(column: string) {
         if (sortBy === column) {
@@ -102,16 +154,12 @@ export default function HospitalsTable({
         setSortDirection("asc");
     }
 
-    function resetFilters() {
-        setFilters({
-            search: "",
-            city: "",
-            country: "",
-            isActive: "all",
-        });
+    function getSortIndicator(column: string) {
+        if (sortBy !== column) {
+            return "";
+        }
 
-        setSortBy("name");
-        setSortDirection("asc");
+        return sortDirection === "asc" ? " ↑" : " ↓";
     }
 
     function openCreateModal() {
@@ -134,21 +182,23 @@ export default function HospitalsTable({
 
         setSavingId(hospital.id);
 
-        const result = await deleteHospital(hospital.id);
+        try {
+            const result = await deleteHospital(hospital.id);
 
-        if (result.success) {
-            onToast(result.message, "success");
-            await loadHospitals();
-        } else {
-            onToast(result.message, "error");
+            if (result.success) {
+                onToast(result.message, "success");
+                await fetchHospitals();
+            } else {
+                onToast(result.message, "error");
+            }
+        } finally {
+            setSavingId(null);
         }
-
-        setSavingId(null);
     }
 
     return (
         <>
-            <div className="entity-toolbar">
+            <div className="entity-toolbar hospital-entity-toolbar">
                 <div>
                     <h3>Hospitals</h3>
 
@@ -166,11 +216,15 @@ export default function HospitalsTable({
                 </button>
             </div>
 
-            <div className="filters-panel hospital-filters-panel">
+            <form
+                className="filters-panel hospital-filters-panel"
+                onSubmit={handleApplyFilters}
+            >
                 <div className="filter-group">
-                    <label>Search</label>
+                    <label htmlFor="hospital-search">Search</label>
 
                     <input
+                        id="hospital-search"
                         type="text"
                         value={filters.search}
                         placeholder="Name, code, email..."
@@ -184,9 +238,10 @@ export default function HospitalsTable({
                 </div>
 
                 <div className="filter-group">
-                    <label>City</label>
+                    <label htmlFor="hospital-city">City</label>
 
                     <input
+                        id="hospital-city"
                         type="text"
                         value={filters.city}
                         placeholder="City"
@@ -200,9 +255,10 @@ export default function HospitalsTable({
                 </div>
 
                 <div className="filter-group">
-                    <label>Country</label>
+                    <label htmlFor="hospital-country">Country</label>
 
                     <input
+                        id="hospital-country"
                         type="text"
                         value={filters.country}
                         placeholder="Country"
@@ -216,9 +272,10 @@ export default function HospitalsTable({
                 </div>
 
                 <div className="filter-group">
-                    <label>Status</label>
+                    <label htmlFor="hospital-status">Status</label>
 
                     <select
+                        id="hospital-status"
                         value={filters.isActive}
                         onChange={(event) =>
                             setFilters((current) => ({
@@ -235,9 +292,16 @@ export default function HospitalsTable({
 
                 <div className="filter-actions">
                     <button
+                        type="submit"
+                        className="primary-button small-button"
+                    >
+                        Apply
+                    </button>
+
+                    <button
                         type="button"
                         className="secondary-button small-button"
-                        onClick={resetFilters}
+                        onClick={handleResetFilters}
                     >
                         Reset
                     </button>
@@ -245,26 +309,46 @@ export default function HospitalsTable({
                     <button
                         type="button"
                         className="refresh-icon-button"
-                        onClick={loadHospitals}
+                        onClick={fetchHospitals}
                         disabled={loading}
                         title="Refresh"
+                        aria-label="Refresh hospitals"
                     >
                         ↻
                     </button>
                 </div>
-            </div>
+            </form>
 
-            <div className="table-wrapper">
-                <table className="data-table">
+            <div className="table-wrapper hospital-table-wrapper">
+                <table className="data-table hospital-table">
                     <thead>
                         <tr>
-                            <th onClick={() => handleSort("name")}>Name</th>
-                            <th onClick={() => handleSort("code")}>Code</th>
-                            <th onClick={() => handleSort("city")}>City</th>
-                            <th onClick={() => handleSort("country")}>Country</th>
+                            <th onClick={() => handleSort("name")}>
+                                Name{getSortIndicator("name")}
+                            </th>
+
+                            <th onClick={() => handleSort("code")}>
+                                Code{getSortIndicator("code")}
+                            </th>
+
+                            <th onClick={() => handleSort("city")}>
+                                City{getSortIndicator("city")}
+                            </th>
+
+                            <th onClick={() => handleSort("country")}>
+                                Country{getSortIndicator("country")}
+                            </th>
+
                             <th>Email</th>
-                            <th onClick={() => handleSort("isActive")}>Status</th>
-                            <th onClick={() => handleSort("createdAt")}>Created</th>
+
+                            <th onClick={() => handleSort("isActive")}>
+                                Status{getSortIndicator("isActive")}
+                            </th>
+
+                            <th onClick={() => handleSort("createdAt")}>
+                                Created{getSortIndicator("createdAt")}
+                            </th>
+
                             <th className="text-right">Actions</th>
                         </tr>
                     </thead>
@@ -321,7 +405,9 @@ export default function HospitalsTable({
                                             }
                                             disabled={savingId === hospital.id}
                                         >
-                                            Delete
+                                            {savingId === hospital.id
+                                                ? "Deleting..."
+                                                : "Delete"}
                                         </button>
                                     </td>
                                 </tr>
@@ -340,7 +426,7 @@ export default function HospitalsTable({
                     onSaved={async (message) => {
                         setFormOpen(false);
                         onToast(message, "success");
-                        await loadHospitals();
+                        await fetchHospitals();
                     }}
                     onError={(message) => onToast(message, "error")}
                 />

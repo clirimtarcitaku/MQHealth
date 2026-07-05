@@ -211,3 +211,38 @@ select:focus {
     background: #f1f5f9;
     color: #0f172a;
 }
+
+.hospital-selector-button {
+    width: 100%;
+    border: 1px solid #dbe5ea;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    outline: none;
+    background: #ffffff;
+    color: #0f172a;
+    text-align: left;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.hospital-selector-button:hover {
+    border-color: #0f766e;
+    background: #f8fdfc;
+}
+
+.hospital-selector-button:focus {
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.hospital-selector-button.placeholder {
+    color: #94a3b8;
+}
+
+.error-message {
+    color: #dc2626;
+    font-size: 13px;
+    margin-top: 6px;
+    font-weight: 600;
+}

@@ -32,7 +32,7 @@ export default function HospitalControlTab() {
     }, []);
 
     return (
-        <div>
+        <div className="hospital-control-tab">
             <Toast
                 message={toast.message}
                 type={toast.type}

@@ -62,4 +62,20 @@ public class HospitalController(IMediator mediator) : ControllerBase
 
         return Ok(result);
     }
+
+    [HttpGet("lookup")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetHospitalsLookup(
+        [FromQuery] string? search,
+        [FromQuery] int pageIndex = 0,
+        [FromQuery] int pageSize = 20)
+    {
+        var result = await _mediator.Send(new GetHospitalsLookup.Query 
+        { 
+            Search = search,
+            PageIndex = pageIndex,
+            PageSize = pageSize
+        });
+        return Ok(result);
+    }
 }

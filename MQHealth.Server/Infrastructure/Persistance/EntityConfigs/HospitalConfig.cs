@@ -33,6 +33,7 @@ public class HospitalConfig : IEntityTypeConfiguration<Hospital>
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
 
+        builder.HasIndex(x => x.Name);
         builder.HasIndex(x => x.Code).IsUnique();
         builder.HasIndex(x => x.IsActive);
     }

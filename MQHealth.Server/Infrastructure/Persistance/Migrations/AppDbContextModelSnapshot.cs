@@ -190,6 +190,8 @@ namespace MQHealth.Server.Migrations
 
                     b.HasIndex("IsActive");
 
+                    b.HasIndex("Name");
+
                     b.ToTable("hospital", (string)null);
                 });
 

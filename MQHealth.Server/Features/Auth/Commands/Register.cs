@@ -1,9 +1,12 @@
 ﻿using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Domain.Enums;
+using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Features.Auth.Commands;
 
@@ -17,6 +20,7 @@ public class Register
         public required string Password { get; set; }
         public string? HomeAddress { get; set; }
         public required UserRole Role { get; set; }
+        public required Guid HospitalId { get; set; }
     }
 
     public class CommandValidator : AbstractValidator<Command>
@@ -59,15 +63,20 @@ public class Register
             RuleFor(x => x.Role)
                 .NotEqual(UserRole.Admin)
                     .WithMessage("Admin registration is not allowed.");
+
+            RuleFor(x => x.HospitalId)
+                .NotEmpty()
+                    .WithMessage("Hospital is required.");
         }
     }
 
     public class CommandHandler(
-        UserManager<Domain.Entities.User> userManager)
+        UserManager<User> userManager,
+        AppDbContext dbContext)
         : IRequestHandler<Command, Result<MessageDto>>
     {
-        private readonly UserManager<Domain.Entities.User> _userManager =
-            userManager;
+        private readonly UserManager<User> _userManager = userManager;
+        private readonly AppDbContext _dbContext = dbContext;
 
         public async Task<Result<MessageDto>> Handle(
             Command request,
@@ -85,7 +94,32 @@ public class Register
                     "Email already exists.");
             }
 
-            var user = new Domain.Entities.User
+            var hospital =
+                await _dbContext.Hospitals
+                    .FirstOrDefaultAsync(
+                        x => x.Id == request.HospitalId,
+                        cancellationToken);
+
+            if (hospital == null)
+            {
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Hospital not found.");
+            }
+
+            if (!hospital.IsActive)
+            {
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Selected hospital is not active.");
+            }
+
+            await using var transaction =
+                await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+            var now = DateTime.UtcNow;
+
+            var user = new User
             {
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
@@ -97,21 +131,41 @@ public class Register
                 Role = request.Role,
                 Status = UserStatus.Pending,
                 ProfilePictureUrl = null,
-                ProfilePictureFileName = null
+                ProfilePictureFileName = null,
+                CreatedAt = now,
+                UpdatedAt = now
             };
 
-            var result =
+            var createUserResult =
                 await _userManager.CreateAsync(user, request.Password);
 
-            if (!result.Succeeded)
+            if (!createUserResult.Succeeded)
             {
                 return Result<MessageDto>.Failure(
                     ApiErrorCode.BadRequest,
                     "Could not create user.",
-                    result.Errors
+                    createUserResult.Errors
                         .Select(x => x.Description)
                         .ToList());
             }
+
+            var membership = new UserHospitalMembership
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                HospitalId = hospital.Id,
+                Role = request.Role,
+                Status = UserStatus.Pending,
+                IsPrimary = true,
+                RequestedAt = now,
+                ApprovedAt = null,
+                ApprovedByUserId = null
+            };
+
+            _dbContext.UserHospitalMemberships.Add(membership);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return Result<MessageDto>.Success(new MessageDto
             {
