@@ -1,65 +1,51 @@
 import api from "../../../api/axios";
+import {
+    getApiError,
+    getMessageFromPayload,
+    isFailedApiResult,
+    unwrapApiResponse,
+} from "../../../api/apiResponse";
 import type { LoginRequest } from "../types/LoginRequest";
 import type { RegisterRequest } from "../types/RegisterRequest";
 import type { AuthResponse } from "../types/AuthResponse";
 
-interface ApiError {
-    code: number;
-    message: string;
-    errors?: string[];
+interface AuthDto {
+    token: string;
+    role?: string | null;
 }
 
-function getApiError(error: unknown): ApiError {
-    if (
-        typeof error === "object" &&
-        error !== null &&
-        "response" in error
-    ) {
-        const axiosError = error as {
-            response?: {
-                status?: number;
-                data?: {
-                    code?: number;
-                    message?: string;
-                    errors?: string[];
-                    title?: string;
-                };
-            };
-        };
-
-        const data = axiosError.response?.data;
-
-        return {
-            code: data?.code ?? axiosError.response?.status ?? 400,
-            message:
-                data?.message ||
-                data?.title ||
-                "Request failed.",
-            errors: data?.errors ?? [],
-        };
-    }
-
-    return {
-        code: 400,
-        message: "Request failed.",
-        errors: [],
-    };
+interface MessageDto {
+    message: string;
 }
 
 export async function login(
     request: LoginRequest
 ): Promise<AuthResponse> {
     try {
-        const response = await api.post<{
-            token: string;
-            role?: string;
-        }>("/auth/login", request);
+        const response = await api.post<unknown>(
+            "/auth/login",
+            request
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Login failed."
+                ),
+                code: response.data.statusCode,
+                errors: response.data.error?.errors ?? [],
+            };
+        }
+
+        const auth = unwrapApiResponse<AuthDto>(response.data);
 
         return {
             success: true,
             message: "Login successful.",
-            token: response.data.token,
-            role: response.data.role,
+            token: auth.token,
+            role: auth.role ?? undefined,
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -77,13 +63,30 @@ export async function register(
     request: RegisterRequest
 ): Promise<AuthResponse> {
     try {
-        const response = await api.post<{
-            message: string;
-        }>("/auth/register", request);
+        const response = await api.post<unknown>(
+            "/auth/register",
+            request
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Registration failed."
+                ),
+                code: response.data.statusCode,
+                errors: response.data.error?.errors ?? [],
+            };
+        }
+
+        const result = unwrapApiResponse<MessageDto>(response.data);
 
         return {
             success: true,
-            message: response.data.message,
+            message:
+                result?.message ||
+                "Registration successful. Wait for admin approval.",
         };
     } catch (error) {
         const apiError = getApiError(error);

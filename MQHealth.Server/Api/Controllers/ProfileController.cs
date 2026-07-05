@@ -29,7 +29,7 @@ public class ProfileController(
 
         if (currentUserId == null)
         {
-            return this.ToActionResult(
+            return Ok(
                 Result<MessageDto>.Failure(
                     ApiErrorCode.Unauthorized,
                     "Unauthorized."));
@@ -42,7 +42,7 @@ public class ProfileController(
                 CurrentUserId = currentUserId.Value
             });
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     [HttpPut("{userId:guid}")]
@@ -54,7 +54,7 @@ public class ProfileController(
 
         if (currentUserId == null)
         {
-            return this.ToActionResult(
+            return Ok(
                 Result<MessageDto>.Failure(
                     ApiErrorCode.Unauthorized,
                     "Unauthorized."));
@@ -66,7 +66,7 @@ public class ProfileController(
         var result =
             await _mediator.Send(command);
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     [HttpPut("{userId:guid}/settings")]
@@ -79,7 +79,7 @@ public class ProfileController(
 
         if (currentUserId == null)
         {
-            return this.ToActionResult(
+            return Ok(
                 Result<MessageDto>.Failure(
                     ApiErrorCode.Unauthorized,
                     "Unauthorized."));
@@ -96,7 +96,7 @@ public class ProfileController(
         var result =
             await _mediator.Send(command);
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     [HttpPost("{userId:guid}/profile-picture")]
@@ -109,7 +109,7 @@ public class ProfileController(
 
         if (currentUserId == null)
         {
-            return this.ToActionResult(
+            return Ok(
                 Result<MessageDto>.Failure(
                     ApiErrorCode.Unauthorized,
                     "Unauthorized."));
@@ -117,7 +117,7 @@ public class ProfileController(
 
         if (file == null)
         {
-            return this.ToActionResult(
+            return Ok(
                 Result<MessageDto>.Failure(
                     ApiErrorCode.BadRequest,
                     "No file uploaded."));
@@ -138,7 +138,7 @@ public class ProfileController(
                 WebRootPath = webRootPath
             });
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     private Guid? GetCurrentUserId()

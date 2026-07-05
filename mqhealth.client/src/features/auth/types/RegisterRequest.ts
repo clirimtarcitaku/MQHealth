@@ -7,4 +7,5 @@ export interface RegisterRequest {
     password: string;
     homeAddress?: string;
     role: UserRole;
+    hospitalId: string;
 }

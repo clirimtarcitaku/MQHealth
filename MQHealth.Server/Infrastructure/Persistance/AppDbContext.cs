@@ -9,6 +9,14 @@ public class AppDbContext(
     DbContextOptions<AppDbContext> options)
         : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<Hospital> Hospitals => Set<Hospital>();
+    public DbSet<HospitalConfiguration> HospitalConfigurations => Set<HospitalConfiguration>();
+    public DbSet<UserHospitalMembership> UserHospitalMemberships => Set<UserHospitalMembership>();
+    public DbSet<DoctorProfile> DoctorProfiles => Set<DoctorProfile>();
+    public DbSet<PatientProfile> PatientProfiles => Set<PatientProfile>();
+    public DbSet<CareAssignment> CareAssignments => Set<CareAssignment>();
+    public DbSet<Room> Rooms => Set<Room>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -22,6 +30,7 @@ public class AppDbContext(
             entity.Property(x => x.NormalizedName).HasColumnName("normalized_name");
             entity.Property(x => x.ConcurrencyStamp).HasColumnName("concurrency_stamp");
         });
+
         builder.Entity<IdentityUserRole<Guid>>(entity =>
         {
             entity.ToTable("asp_net_user_roles");
@@ -29,6 +38,7 @@ public class AppDbContext(
             entity.Property(x => x.UserId).HasColumnName("user_id");
             entity.Property(x => x.RoleId).HasColumnName("role_id");
         });
+
         builder.Entity<IdentityUserClaim<Guid>>(entity =>
         {
             entity.ToTable("asp_net_user_claims");
@@ -38,6 +48,7 @@ public class AppDbContext(
             entity.Property(x => x.ClaimType).HasColumnName("claim_type");
             entity.Property(x => x.ClaimValue).HasColumnName("claim_value");
         });
+
         builder.Entity<IdentityRoleClaim<Guid>>(entity =>
         {
             entity.ToTable("asp_net_role_claims");
@@ -47,6 +58,7 @@ public class AppDbContext(
             entity.Property(x => x.ClaimType).HasColumnName("claim_type");
             entity.Property(x => x.ClaimValue).HasColumnName("claim_value");
         });
+
         builder.Entity<IdentityUserLogin<Guid>>(entity =>
         {
             entity.ToTable("asp_net_user_logins");
@@ -56,6 +68,7 @@ public class AppDbContext(
             entity.Property(x => x.ProviderDisplayName).HasColumnName("provider_display_name");
             entity.Property(x => x.UserId).HasColumnName("user_id");
         });
+
         builder.Entity<IdentityUserToken<Guid>>(entity =>
         {
             entity.ToTable("asp_net_user_tokens");

@@ -1,53 +1,17 @@
 import api from "../../../api/axios";
+import {
+    getApiError,
+    getMessageFromPayload,
+    isFailedApiResult,
+    unwrapApiList,
+    unwrapApiResponse,
+} from "../../../api/apiResponse";
 import type {
     GetUsersParams,
     User,
     UserApprovalResponse,
     UserStatusFilterValue,
 } from "../types/user.types";
-
-interface ApiError {
-    code: number;
-    message: string;
-    errors?: string[];
-}
-
-function getApiError(error: unknown): ApiError {
-    if (
-        typeof error === "object" &&
-        error !== null &&
-        "response" in error
-    ) {
-        const axiosError = error as {
-            response?: {
-                status?: number;
-                data?: {
-                    code?: number;
-                    message?: string;
-                    errors?: string[];
-                    title?: string;
-                };
-            };
-        };
-
-        const data = axiosError.response?.data;
-
-        return {
-            code: data?.code ?? axiosError.response?.status ?? 400,
-            message:
-                data?.message ||
-                data?.title ||
-                "Request failed.",
-            errors: data?.errors ?? [],
-        };
-    }
-
-    return {
-        code: 400,
-        message: "Request failed.",
-        errors: [],
-    };
-}
 
 function dateTimeLocalToUtc(value?: string): string | undefined {
     if (!value) {
@@ -100,11 +64,11 @@ function buildParams(params?: GetUsersParams): URLSearchParams {
 export async function getAllUsers(
     params?: GetUsersParams
 ): Promise<User[]> {
-    const response = await api.get<User[]>("/user", {
+    const response = await api.get<unknown>("/user", {
         params: buildParams(params),
     });
 
-    return response.data;
+    return unwrapApiList<User>(response.data);
 }
 
 export async function updateUserStatus(
@@ -112,17 +76,30 @@ export async function updateUserStatus(
     status: UserStatusFilterValue
 ): Promise<UserApprovalResponse> {
     try {
-        const response =
-            await api.patch<{ message: string }>(
-                `/user/${userId}/status`,
-                {
-                    status,
-                }
-            );
+        const response = await api.patch<unknown>(
+            `/user/${userId}/status`,
+            {
+                status,
+            }
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Failed to update user status."
+                ),
+            };
+        }
+
+        const result = unwrapApiResponse<{ message?: string }>(response.data);
 
         return {
             success: true,
-            message: response.data.message,
+            message:
+                result?.message ||
+                "User status updated successfully.",
         };
     } catch (error) {
         const apiError = getApiError(error);

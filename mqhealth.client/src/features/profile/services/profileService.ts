@@ -1,4 +1,10 @@
 import api, { API_ORIGIN } from "../../../api/axios";
+import {
+    getApiError,
+    getMessageFromPayload,
+    isFailedApiResult,
+    unwrapApiResponse,
+} from "../../../api/apiResponse";
 import type {
     ChangePasswordRequest,
     MessageResponse,
@@ -7,49 +13,6 @@ import type {
     UpdateProfileRequest,
     UpdateProfileSettingsRequest,
 } from "../types/profile.types";
-
-interface ApiError {
-    code: number;
-    message: string;
-    errors?: string[];
-}
-
-function getApiError(error: unknown): ApiError {
-    if (
-        typeof error === "object" &&
-        error !== null &&
-        "response" in error
-    ) {
-        const axiosError = error as {
-            response?: {
-                status?: number;
-                data?: {
-                    code?: number;
-                    message?: string;
-                    errors?: string[];
-                    title?: string;
-                };
-            };
-        };
-
-        const data = axiosError.response?.data;
-
-        return {
-            code: data?.code ?? axiosError.response?.status ?? 400,
-            message:
-                data?.message ||
-                data?.title ||
-                "Request failed.",
-            errors: data?.errors ?? [],
-        };
-    }
-
-    return {
-        code: 400,
-        message: "Request failed.",
-        errors: [],
-    };
-}
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
     try {
@@ -121,24 +84,41 @@ export function getProfilePictureSrc(
     return `${API_ORIGIN}${profile.profilePictureUrl}`;
 }
 
+function missingUserResponse(): ProfileResponse {
+    return {
+        success: false,
+        message: "Could not identify current user.",
+    };
+}
+
 export async function getMyProfile(): Promise<ProfileResponse> {
     const userId = getCurrentUserIdFromToken();
 
     if (!userId) {
-        return {
-            success: false,
-            message: "Could not identify current user.",
-        };
+        return missingUserResponse();
     }
 
     try {
-        const response =
-            await api.get<Profile>(`/profile/${userId}`);
+        const response = await api.get<unknown>(
+            `/profile/${userId}`
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Could not load profile."
+                ),
+                code: response.data.statusCode,
+                errors: response.data.error?.errors ?? [],
+            };
+        }
 
         return {
             success: true,
             message: "Profile loaded successfully.",
-            profile: response.data,
+            profile: unwrapApiResponse<Profile>(response.data),
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -158,23 +138,31 @@ export async function updateMyProfile(
     const userId = getCurrentUserIdFromToken();
 
     if (!userId) {
-        return {
-            success: false,
-            message: "Could not identify current user.",
-        };
+        return missingUserResponse();
     }
 
     try {
-        const response =
-            await api.put<Profile>(
-                `/profile/${userId}`,
-                request
-            );
+        const response = await api.put<unknown>(
+            `/profile/${userId}`,
+            request
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Could not update profile."
+                ),
+                code: response.data.statusCode,
+                errors: response.data.error?.errors ?? [],
+            };
+        }
 
         return {
             success: true,
             message: "Profile updated successfully.",
-            profile: response.data,
+            profile: unwrapApiResponse<Profile>(response.data),
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -194,10 +182,7 @@ export async function updateMyProfileSettings(
     const userId = getCurrentUserIdFromToken();
 
     if (!userId) {
-        return {
-            success: false,
-            message: "Could not identify current user.",
-        };
+        return missingUserResponse();
     }
 
     const formData = new FormData();
@@ -226,16 +211,27 @@ export async function updateMyProfileSettings(
     }
 
     try {
-        const response =
-            await api.put<Profile>(
-                `/profile/${userId}/settings`,
-                formData
-            );
+        const response = await api.put<unknown>(
+            `/profile/${userId}/settings`,
+            formData
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Could not update profile settings."
+                ),
+                code: response.data.statusCode,
+                errors: response.data.error?.errors ?? [],
+            };
+        }
 
         return {
             success: true,
             message: "Profile settings updated successfully.",
-            profile: response.data,
+            profile: unwrapApiResponse<Profile>(response.data),
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -255,26 +251,34 @@ export async function uploadMyProfilePicture(
     const userId = getCurrentUserIdFromToken();
 
     if (!userId) {
-        return {
-            success: false,
-            message: "Could not identify current user.",
-        };
+        return missingUserResponse();
     }
 
     const formData = new FormData();
     formData.append("file", file);
 
     try {
-        const response =
-            await api.post<Profile>(
-                `/profile/${userId}/profile-picture`,
-                formData
-            );
+        const response = await api.post<unknown>(
+            `/profile/${userId}/profile-picture`,
+            formData
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Could not update profile picture."
+                ),
+                code: response.data.statusCode,
+                errors: response.data.error?.errors ?? [],
+            };
+        }
 
         return {
             success: true,
             message: "Profile picture updated successfully.",
-            profile: response.data,
+            profile: unwrapApiResponse<Profile>(response.data),
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -301,15 +305,30 @@ export async function changeMyPassword(
     }
 
     try {
-        const response =
-            await api.put<{ message: string }>(
-                `/profile/${userId}/password`,
-                request
-            );
+        const response = await api.put<unknown>(
+            `/profile/${userId}/password`,
+            request
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Could not change password."
+                ),
+                code: response.data.statusCode,
+                errors: response.data.error?.errors ?? [],
+            };
+        }
+
+        const result = unwrapApiResponse<{ message?: string }>(response.data);
 
         return {
             success: true,
-            message: response.data.message,
+            message:
+                result?.message ||
+                "Password changed successfully.",
         };
     } catch (error) {
         const apiError = getApiError(error);

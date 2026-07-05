@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { register } from "../services/authService";
 import { UserRole } from "../../../types/UserRole";
 import type { RegisterRequest } from "../types/RegisterRequest";
+import { getHospitalLookups } from "../../hospitals/services/hospitalService";
+import HospitalSelectorModal from "../../hospitals/components/HospitalSelectorModal";
+import type { HospitalLookup } from "../../hospitals/types/hospital.types";
+import "../../hospitals/styles/hospitals.css";
 
 interface RegisterPageProps {
     onLoginClick: () => void;
@@ -14,7 +18,10 @@ type RegisterForm = {
     password: string;
     homeAddress: string;
     role: RegisterRequest["role"];
+    hospitalId: string;
 };
+
+const PAGE_SIZE = 20;
 
 export default function RegisterPage({
     onLoginClick,
@@ -26,13 +33,91 @@ export default function RegisterPage({
         password: "",
         homeAddress: "",
         role: UserRole.Patient,
+        hospitalId: "",
     });
 
     const [showPassword, setShowPassword] = useState(false);
+    const [showHospitalSelector, setShowHospitalSelector] =
+        useState(false);
+
+    const [hospitals, setHospitals] = useState<HospitalLookup[]>([]);
+    const [availableHospitalNames, setAvailableHospitalNames] =
+        useState<string[]>([]);
+    const [totalHospitals, setTotalHospitals] = useState(0);
+
+    const [loadingHospitals, setLoadingHospitals] = useState(false);
+    const [hospitalError, setHospitalError] = useState<string | null>(null);
+
+    const [hospitalSearch, setHospitalSearch] = useState("");
+    const [selectedHospitalName, setSelectedHospitalName] = useState("");
+    const [hospitalPageIndex, setHospitalPageIndex] = useState(0);
 
     const [message, setMessage] = useState("");
     const [success, setSuccess] = useState<boolean | null>(null);
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        if (!showHospitalSelector) {
+            return;
+        }
+
+        let cancelled = false;
+
+        async function loadHospitals() {
+            await Promise.resolve();
+
+            if (cancelled) {
+                return;
+            }
+
+            try {
+                setLoadingHospitals(true);
+                setHospitalError(null);
+
+                const response = await getHospitalLookups(
+                    hospitalSearch || undefined,
+                    hospitalPageIndex,
+                    PAGE_SIZE
+                );
+
+                if (cancelled) {
+                    return;
+                }
+
+                if (hospitalPageIndex === 0) {
+                    setHospitals(response.hospitals);
+                } else {
+                    setHospitals((currentHospitals) => [
+                        ...currentHospitals,
+                        ...response.hospitals,
+                    ]);
+                }
+
+                setAvailableHospitalNames(response.availableNames);
+                setTotalHospitals(response.totalCount);
+            } catch {
+                if (!cancelled) {
+                    setHospitalError(
+                        "Failed to load hospitals. Please try again."
+                    );
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoadingHospitals(false);
+                }
+            }
+        }
+
+        void loadHospitals();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [
+        showHospitalSelector,
+        hospitalSearch,
+        hospitalPageIndex,
+    ]);
 
     const updateField = (
         field:
@@ -56,8 +141,34 @@ export default function RegisterPage({
         }));
     };
 
-    const submit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleSelectHospital = (hospital: HospitalLookup) => {
+        setForm((currentForm) => ({
+            ...currentForm,
+            hospitalId: hospital.id,
+        }));
+
+        setShowHospitalSelector(false);
+    };
+
+    const getSelectedHospitalName = (): string => {
+        const hospital = hospitals.find(
+            (currentHospital) =>
+                currentHospital.id === form.hospitalId
+        );
+
+        return hospital
+            ? `${hospital.name} (${hospital.code || "N/A"})`
+            : "Select a hospital";
+    };
+
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+
+        if (!form.hospitalId) {
+            setMessage("Please select a hospital.");
+            setSuccess(false);
+            return;
+        }
 
         try {
             setLoading(true);
@@ -71,6 +182,7 @@ export default function RegisterPage({
                 password: form.password,
                 homeAddress: form.homeAddress.trim() || undefined,
                 role: form.role,
+                hospitalId: form.hospitalId,
             };
 
             const result = await register(request);
@@ -99,8 +211,11 @@ export default function RegisterPage({
 
                     <input
                         value={form.firstName}
-                        onChange={(e) =>
-                            updateField("firstName", e.target.value)
+                        onChange={(event) =>
+                            updateField(
+                                "firstName",
+                                event.target.value
+                            )
                         }
                         required
                     />
@@ -111,8 +226,11 @@ export default function RegisterPage({
 
                     <input
                         value={form.lastName}
-                        onChange={(e) =>
-                            updateField("lastName", e.target.value)
+                        onChange={(event) =>
+                            updateField(
+                                "lastName",
+                                event.target.value
+                            )
                         }
                         required
                     />
@@ -124,8 +242,8 @@ export default function RegisterPage({
                     <input
                         type="email"
                         value={form.email}
-                        onChange={(e) =>
-                            updateField("email", e.target.value)
+                        onChange={(event) =>
+                            updateField("email", event.target.value)
                         }
                         required
                     />
@@ -138,8 +256,11 @@ export default function RegisterPage({
                         <input
                             type={showPassword ? "text" : "password"}
                             value={form.password}
-                            onChange={(e) =>
-                                updateField("password", e.target.value)
+                            onChange={(event) =>
+                                updateField(
+                                    "password",
+                                    event.target.value
+                                )
                             }
                             required
                         />
@@ -171,11 +292,41 @@ export default function RegisterPage({
 
                     <input
                         value={form.homeAddress}
-                        onChange={(e) =>
-                            updateField("homeAddress", e.target.value)
+                        onChange={(event) =>
+                            updateField(
+                                "homeAddress",
+                                event.target.value
+                            )
                         }
                         placeholder="Enter your address"
                     />
+                </div>
+
+                <div className="form-group">
+                    <label>Hospital</label>
+
+                    <button
+                        type="button"
+                        className="hospital-selector-button"
+                        onClick={() => setShowHospitalSelector(true)}
+                        aria-invalid={!form.hospitalId}
+                    >
+                        {loadingHospitals ? (
+                            "Loading hospitals..."
+                        ) : form.hospitalId ? (
+                            getSelectedHospitalName()
+                        ) : (
+                            <span className="placeholder">
+                                Select a hospital
+                            </span>
+                        )}
+                    </button>
+
+                    {hospitalError && (
+                        <div className="error-message">
+                            {hospitalError}
+                        </div>
+                    )}
                 </div>
 
                 <div className="form-group">
@@ -183,7 +334,9 @@ export default function RegisterPage({
 
                     <select
                         value={form.role}
-                        onChange={(e) => updateRole(e.target.value)}
+                        onChange={(event) =>
+                            updateRole(event.target.value)
+                        }
                         required
                     >
                         <option value={UserRole.Doctor}>Doctor</option>
@@ -217,6 +370,37 @@ export default function RegisterPage({
                     Login
                 </button>
             </div>
+
+            <HospitalSelectorModal
+                open={showHospitalSelector}
+                onClose={() => {
+                    setShowHospitalSelector(false);
+                    setHospitalSearch("");
+                    setSelectedHospitalName("");
+                    setHospitalPageIndex(0);
+                }}
+                onSelectHospital={handleSelectHospital}
+                hospitals={hospitals}
+                availableNames={availableHospitalNames}
+                totalCount={totalHospitals}
+                loading={loadingHospitals}
+                searchTerm={hospitalSearch}
+                onSearchChange={(search) => {
+                    setHospitalSearch(search);
+                    setHospitalPageIndex(0);
+                }}
+                selectedName={selectedHospitalName}
+                onSelectedNameChange={(name) => {
+                    setSelectedHospitalName(name);
+                    setHospitalPageIndex(0);
+                }}
+                onLoadMore={() =>
+                    setHospitalPageIndex((currentPageIndex) =>
+                        currentPageIndex + 1
+                    )
+                }
+                hasMore={hospitals.length < totalHospitals}
+            />
         </div>
     );
 }

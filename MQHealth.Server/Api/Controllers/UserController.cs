@@ -5,6 +5,7 @@ using MQHealth.Server.Application.Extensions;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Features.Users.Commands;
 using MQHealth.Server.Features.Users.Queries;
+using System.Security.Claims;
 
 namespace MQHealth.Server.Api.Controllers;
 
@@ -41,7 +42,7 @@ public class UserController(IMediator mediator) : ControllerBase
                 PageSize = pageSize
             });
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     [HttpPatch("{id:guid}/status")]
@@ -51,10 +52,18 @@ public class UserController(IMediator mediator) : ControllerBase
     {
         command.UserId = id;
 
+        var adminUserIdClaim =
+            User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (Guid.TryParse(adminUserIdClaim, out var adminUserId))
+        {
+            command.ApprovedByUserId = adminUserId;
+        }
+
         var result =
             await _mediator.Send(command);
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 
     [HttpDelete("{id:guid}")]
@@ -66,6 +75,6 @@ public class UserController(IMediator mediator) : ControllerBase
                 Id = id
             });
 
-        return this.ToActionResult(result);
+        return Ok(result);
     }
 }

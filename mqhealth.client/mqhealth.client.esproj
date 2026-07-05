@@ -9,7 +9,9 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="src\app\**" />
+    <None Remove="src\features\hospitals\pages\**" />
     <TypeScriptConfiguration Remove="src\app\**" />
+    <TypeScriptConfiguration Remove="src\features\hospitals\pages\**" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="src\features\auth\components\" />

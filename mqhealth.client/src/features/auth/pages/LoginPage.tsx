@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { login } from "../services/authService";
 
 interface LoginPageProps {
     onRegisterClick: () => void;
-    onLoginSuccess: (role?: string) => void;
+    onLoginSuccess: (role?: string) => Promise<void> | void;
 }
 
 export default function LoginPage({
@@ -18,7 +18,7 @@ export default function LoginPage({
     const [success, setSuccess] = useState<boolean | null>(null);
     const [loading, setLoading] = useState(false);
 
-    const submit = async (e: React.FormEvent) => {
+    const submit = async (e: FormEvent) => {
         e.preventDefault();
 
         try {
@@ -40,7 +40,7 @@ export default function LoginPage({
                 localStorage.setItem("token", result.token);
                 localStorage.setItem("role", normalizedRole);
 
-                onLoginSuccess(normalizedRole);
+                await onLoginSuccess(normalizedRole);
             }
         } catch {
             setMessage("Something went wrong while logging in.");

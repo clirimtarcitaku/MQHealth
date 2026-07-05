@@ -1,4 +1,4 @@
-type AdminMainTab = "users" | "dashboard" | "settings";
+type AdminMainTab = "users" | "hospitals" | "dashboard" | "settings";
 
 interface AdminTabsProps {
     activeTab: AdminMainTab;
@@ -15,6 +15,10 @@ export default function AdminTabs({
             label: "User Control",
         },
         {
+            id: "hospitals",
+            label: "Hospitals",
+        },
+        {
             id: "dashboard",
             label: "Dashboard",
         },
@@ -26,20 +30,16 @@ export default function AdminTabs({
 
     return (
         <div className="tabs">
-            {tabs.map((tab) => {
-                const isActive = activeTab === tab.id;
-
-                return (
-                    <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => onTabChange(tab.id)}
-                        className={`tab-button ${isActive ? "active" : ""}`}
-                    >
-                        {tab.label}
-                    </button>
-                );
-            })}
+            {tabs.map((tab) => (
+                <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onTabChange(tab.id)}
+                    className={`tab-button ${activeTab === tab.id ? "active" : ""}`}
+                >
+                    {tab.label}
+                </button>
+            ))}
         </div>
     );
 }
