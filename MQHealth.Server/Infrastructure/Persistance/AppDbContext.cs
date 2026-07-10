@@ -17,7 +17,8 @@ public class AppDbContext(
     public DbSet<CareAssignment> CareAssignments => Set<CareAssignment>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<MedicalDevice> MedicalDevices => Set<MedicalDevice>();
-    public DbSet<HealthMetricReading> HealthMetricReadings => Set<HealthMetricReading>();
+    public DbSet<PatientHealthMetric> PatientHealthMetrics => Set<PatientHealthMetric>();
+    public DbSet<PatientHealthState> PatientHealthStates => Set<PatientHealthState>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

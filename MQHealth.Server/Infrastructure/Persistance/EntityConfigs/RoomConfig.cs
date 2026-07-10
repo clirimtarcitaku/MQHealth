@@ -21,13 +21,29 @@ public class RoomConfig : IEntityTypeConfiguration<Room>
             .HasMaxLength(50)
             .IsRequired();
 
-        builder.Property(x => x.FloorNumber).HasColumnName("floor_number");
-        builder.Property(x => x.Department).HasColumnName("department").HasMaxLength(150);
-        builder.Property(x => x.RoomType).HasColumnName("room_type").HasMaxLength(100);
-        builder.Property(x => x.Capacity).HasColumnName("capacity");
-        builder.Property(x => x.IsActive).HasColumnName("is_active");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+        builder.Property(x => x.FloorNumber)
+            .HasColumnName("floor_number");
+
+        builder.Property(x => x.Department)
+            .HasColumnName("department")
+            .HasMaxLength(150);
+
+        builder.Property(x => x.RoomType)
+            .HasColumnName("room_type")
+            .HasMaxLength(100);
+
+        builder.Property(x => x.Capacity)
+            .HasColumnName("capacity");
+
+        builder.Property(x => x.IsActive)
+            .HasColumnName("is_active");
+
+        builder.Property(x => x.CreatedAt)
+            .HasColumnName("created_at");
+
+        builder.Property(x => x.UpdatedAt)
+            .HasColumnName("updated_at");
+
 
         builder.HasOne(x => x.Hospital)
             .WithMany(x => x.Rooms)
@@ -39,8 +55,34 @@ public class RoomConfig : IEntityTypeConfiguration<Room>
             .HasForeignKey(x => x.PatientProfileId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.HasIndex(x => new { x.HospitalId, x.RoomNumber }).IsUnique();
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.RoomNumber
+        })
+        .IsUnique();
+
+        builder.HasIndex(x => x.HospitalId);
+
         builder.HasIndex(x => x.PatientProfileId);
-        builder.HasIndex(x => x.IsActive);
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.IsActive
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.Department
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.FloorNumber
+        });
     }
 }

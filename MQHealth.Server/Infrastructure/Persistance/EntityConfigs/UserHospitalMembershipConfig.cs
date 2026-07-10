@@ -37,9 +37,33 @@ public class UserHospitalMembershipConfig : IEntityTypeConfiguration<UserHospita
             .HasForeignKey(x => x.ApprovedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new { x.UserId, x.HospitalId, x.Role }).IsUnique();
+        builder.HasIndex(x => new
+        {
+            x.UserId,
+            x.HospitalId
+        })
+        .IsUnique();
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.Status
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.Role
+        });
+
+        builder.HasIndex(x => x.UserId);
+
         builder.HasIndex(x => x.Status);
-        builder.HasIndex(x => x.Role);
-        builder.HasIndex(x => x.IsPrimary);
+
+        builder.HasIndex(x => new
+        {
+            x.UserId,
+            x.IsPrimary
+        });
     }
 }

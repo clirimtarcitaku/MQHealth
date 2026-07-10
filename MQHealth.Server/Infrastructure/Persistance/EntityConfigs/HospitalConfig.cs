@@ -12,7 +12,8 @@ public class HospitalConfig : IEntityTypeConfiguration<Hospital>
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.Id)
+            .HasColumnName("id");
 
         builder.Property(x => x.Name)
             .HasColumnName("name")
@@ -24,17 +25,53 @@ public class HospitalConfig : IEntityTypeConfiguration<Hospital>
             .HasMaxLength(50)
             .IsRequired();
 
-        builder.Property(x => x.Address).HasColumnName("address").HasMaxLength(250);
-        builder.Property(x => x.City).HasColumnName("city").HasMaxLength(100);
-        builder.Property(x => x.Country).HasColumnName("country").HasMaxLength(100);
-        builder.Property(x => x.PhoneNumber).HasColumnName("phone_number").HasMaxLength(50);
-        builder.Property(x => x.Email).HasColumnName("email").HasMaxLength(150);
-        builder.Property(x => x.IsActive).HasColumnName("is_active");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+        builder.Property(x => x.Address)
+            .HasColumnName("address")
+            .HasMaxLength(250);
+
+        builder.Property(x => x.City)
+            .HasColumnName("city")
+            .HasMaxLength(100);
+
+        builder.Property(x => x.Country)
+            .HasColumnName("country")
+            .HasMaxLength(100);
+
+        builder.Property(x => x.PhoneNumber)
+            .HasColumnName("phone_number")
+            .HasMaxLength(50);
+
+        builder.Property(x => x.Email)
+            .HasColumnName("email")
+            .HasMaxLength(150);
+
+        builder.Property(x => x.IsActive)
+            .HasColumnName("is_active");
+
+        builder.Property(x => x.CreatedAt)
+            .HasColumnName("created_at");
+
+        builder.Property(x => x.UpdatedAt)
+            .HasColumnName("updated_at");
+
+
+        builder.HasIndex(x => x.Code)
+            .IsUnique();
 
         builder.HasIndex(x => x.Name);
-        builder.HasIndex(x => x.Code).IsUnique();
+
         builder.HasIndex(x => x.IsActive);
+
+        builder.HasIndex(x => new
+        {
+            x.City,
+            x.IsActive
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.Country,
+            x.IsActive
+        });
     }
 }

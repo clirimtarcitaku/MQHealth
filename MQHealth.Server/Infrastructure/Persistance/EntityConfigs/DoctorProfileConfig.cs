@@ -40,14 +40,21 @@ public class DoctorProfileConfig : IEntityTypeConfiguration<DoctorProfile>
         builder.Property(x => x.UpdatedAt)
             .HasColumnName("updated_at");
 
+
         builder.HasOne(x => x.User)
             .WithOne()
             .HasForeignKey<DoctorProfile>(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
+
         builder.HasIndex(x => x.UserId)
             .IsUnique();
 
-        builder.HasIndex(x => x.LicenseNumber);
+        builder.HasIndex(x => x.LicenseNumber)
+            .IsUnique();
+
+        builder.HasIndex(x => x.Specialty);
+
+        builder.HasIndex(x => x.IsCompleted);
     }
 }

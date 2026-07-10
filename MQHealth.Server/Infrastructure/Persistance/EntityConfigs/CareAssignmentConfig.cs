@@ -20,7 +20,10 @@ public class CareAssignmentConfig : IEntityTypeConfiguration<CareAssignment>
         builder.Property(x => x.AssignedAt).HasColumnName("assigned_at");
         builder.Property(x => x.EndedAt).HasColumnName("ended_at");
         builder.Property(x => x.AssignedByUserId).HasColumnName("assigned_by_user_id");
-        builder.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(1000);
+
+        builder.Property(x => x.Notes)
+            .HasColumnName("notes")
+            .HasMaxLength(1000);
 
         builder.HasOne(x => x.DoctorProfile)
             .WithMany(x => x.CareAssignments)
@@ -42,7 +45,33 @@ public class CareAssignmentConfig : IEntityTypeConfiguration<CareAssignment>
             .HasForeignKey(x => x.AssignedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new { x.DoctorProfileId, x.PatientProfileId, x.HospitalId });
-        builder.HasIndex(x => x.Status);
+        // Doctor active patients
+        builder.HasIndex(x => new
+        {
+            x.DoctorProfileId,
+            x.Status
+        });
+
+        // Patient assigned doctors
+        builder.HasIndex(x => new
+        {
+            x.PatientProfileId,
+            x.Status
+        });
+
+        // Hospital assignments
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.Status
+        });
+
+        // Exact assignment lookup
+        builder.HasIndex(x => new
+        {
+            x.DoctorProfileId,
+            x.PatientProfileId,
+            x.HospitalId
+        });
     }
 }

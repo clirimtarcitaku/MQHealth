@@ -29,9 +29,14 @@ public class MedicalDeviceConfig : IEntityTypeConfiguration<MedicalDevice>
             .HasColumnName("device_type")
             .HasMaxLength(100);
 
-        builder.Property(x => x.IsActive).HasColumnName("is_active");
-        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
-        builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+        builder.Property(x => x.IsActive)
+            .HasColumnName("is_active");
+
+        builder.Property(x => x.CreatedAt)
+            .HasColumnName("created_at");
+
+        builder.Property(x => x.UpdatedAt)
+            .HasColumnName("updated_at");
 
         builder.HasOne(x => x.Hospital)
             .WithMany()
@@ -43,9 +48,54 @@ public class MedicalDeviceConfig : IEntityTypeConfiguration<MedicalDevice>
             .HasForeignKey(x => x.PatientProfileId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => x.DeviceIdentifier).IsUnique();
+        builder.HasIndex(x => x.DeviceIdentifier)
+            .IsUnique();
+
         builder.HasIndex(x => x.PatientProfileId);
+
+        builder.HasIndex(x => new
+        {
+            x.PatientProfileId,
+            x.IsActive
+        });
+
         builder.HasIndex(x => x.HospitalId);
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.IsActive
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.IsActive,
+            x.PatientProfileId
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.DeviceIdentifier,
+            x.PatientProfileId
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.PatientProfileId
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.HospitalId,
+            x.DeviceIdentifier
+        });
+
+        builder.HasIndex(x => x.DeviceType);
+
         builder.HasIndex(x => x.IsActive);
+
+        builder.HasIndex(x => x.CreatedAt);
     }
 }

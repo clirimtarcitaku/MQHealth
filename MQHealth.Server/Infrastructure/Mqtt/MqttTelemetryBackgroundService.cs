@@ -1,9 +1,7 @@
-﻿using System.Text;
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MQTTnet;
-using MQTTnet.Client;
 using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Infrastructure.Persistance;
 
@@ -79,7 +77,7 @@ public class MqttTelemetryBackgroundService : BackgroundService
         try
         {
             var topic = args.ApplicationMessage.Topic;
-            var json = Encoding.UTF8.GetString(args.ApplicationMessage.PayloadSegment);
+            var json = args.ApplicationMessage.ConvertPayloadToString();
 
             var parsedTopic = ParseTopic(topic);
 
@@ -103,9 +101,9 @@ public class MqttTelemetryBackgroundService : BackgroundService
             }
 
             await using var scope = _scopeFactory.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-            var patientExists = await db.PatientProfiles
+            var patientExists = await context.PatientProfiles
                 .AnyAsync(x => x.Id == parsedTopic.PatientProfileId);
 
             if (!patientExists)
@@ -117,7 +115,7 @@ public class MqttTelemetryBackgroundService : BackgroundService
                 return;
             }
 
-            var hospitalExists = await db.Hospitals
+            var hospitalExists = await context.Hospitals
                 .AnyAsync(x => x.Id == parsedTopic.HospitalId);
 
             if (!hospitalExists)
@@ -129,49 +127,67 @@ public class MqttTelemetryBackgroundService : BackgroundService
                 return;
             }
 
-            var device = await db.MedicalDevices
+            var device = await context.MedicalDevices
                 .FirstOrDefaultAsync(x =>
                     x.DeviceIdentifier == parsedTopic.DeviceIdentifier &&
-                    x.PatientProfileId == parsedTopic.PatientProfileId);
+                    x.PatientProfileId.HasValue &&
+                    x.PatientProfileId.Value == parsedTopic.PatientProfileId);
 
             if (device is null)
             {
-                device = new MedicalDevice
-                {
-                    Id = Guid.NewGuid(),
-                    HospitalId = parsedTopic.HospitalId,
-                    PatientProfileId = parsedTopic.PatientProfileId,
-                    DeviceIdentifier = parsedTopic.DeviceIdentifier,
-                    Name = parsedTopic.DeviceIdentifier,
-                    DeviceType = "Simulator",
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
-                };
-
-                db.MedicalDevices.Add(device);
+                _logger.LogError("Device not found for DeviceIdentifier {DeviceIdentifier} and PatientProfileId {PatientProfileId}",
+                    parsedTopic.DeviceIdentifier,
+                    parsedTopic.PatientProfileId);
+                return;
             }
 
-            var reading = new HealthMetricReading
+            var measuredAt = NormalizeUtc(payload.MeasuredAtUtc);
+
+            var reading = new PatientHealthMetric
             {
                 Id = Guid.NewGuid(),
                 MedicalDeviceId = device.Id,
                 HospitalId = parsedTopic.HospitalId,
                 PatientProfileId = parsedTopic.PatientProfileId,
-                MeasuredAtUtc = NormalizeUtc(payload.MeasuredAtUtc),
+                MeasuredAtUtc = measuredAt,
                 HeartRateBpm = payload.HeartRateBpm,
-                Spo2Percentage = payload.Spo2Percentage,
                 BodyTemperatureCelsius = payload.BodyTemperatureCelsius,
-                SystolicBloodPressure = payload.SystolicBloodPressure,
-                DiastolicBloodPressure = payload.DiastolicBloodPressure,
-                RespiratoryRate = payload.RespiratoryRate,
                 SourceTopic = topic,
                 RawPayload = json,
                 CreatedAt = DateTime.UtcNow
             };
 
-            db.HealthMetricReadings.Add(reading);
-            await db.SaveChangesAsync();
+            var current = await context.PatientHealthStates
+                .FirstOrDefaultAsync(x => x.PatientProfileId == parsedTopic.PatientProfileId);
+
+            if (current is null)
+            {
+                current = new PatientHealthState
+                {
+                    Id = Guid.NewGuid(),
+                    PatientProfileId = parsedTopic.PatientProfileId,
+                    HospitalId = parsedTopic.HospitalId,
+                    MedicalDeviceId = device.Id,
+                    HeartRateBpm = payload.HeartRateBpm,
+                    BodyTemperatureCelsius = payload.BodyTemperatureCelsius,
+                    MeasuredAtUtc = measuredAt,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+
+                context.PatientHealthStates.Add(current);
+            }
+            else
+            {
+                current.MedicalDeviceId = device.Id;
+                current.HeartRateBpm = payload.HeartRateBpm;
+                current.BodyTemperatureCelsius = payload.BodyTemperatureCelsius;
+                current.MeasuredAtUtc = measuredAt;
+                current.UpdatedAt = DateTime.UtcNow;
+            }
+
+            context.PatientHealthMetrics.Add(reading);
+            await context.SaveChangesAsync();
 
             _logger.LogInformation(
                 "Saved health metric for PatientProfileId {PatientProfileId}, Device {DeviceIdentifier}",
