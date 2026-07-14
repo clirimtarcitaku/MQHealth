@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Application.Extensions;
 using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
@@ -46,7 +47,7 @@ public class CompletePatientProfile
             RuleFor(x => x.Gender)
                 .NotNull()
                 .WithMessage("Gender is required.")
-                .IsInEnum()
+                .IsValidEnum(typeof(Gender))
                 .WithMessage("Invalid gender.");
 
             RuleFor(x => x.EmergencyContactName)

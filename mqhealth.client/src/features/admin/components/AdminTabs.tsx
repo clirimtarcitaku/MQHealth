@@ -1,4 +1,4 @@
-type AdminMainTab = "users" | "hospitals" | "dashboard" | "settings";
+type AdminMainTab = "users" | "hospitals" | "devices" | "dashboard" | "settings";
 
 interface AdminTabsProps {
     activeTab: AdminMainTab;
@@ -17,6 +17,10 @@ export default function AdminTabs({
         {
             id: "hospitals",
             label: "Hospitals",
+        },
+        {
+            id: "devices",
+            label: "Devices",
         },
         {
             id: "dashboard",

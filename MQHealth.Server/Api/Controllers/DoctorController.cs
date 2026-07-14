@@ -3,12 +3,13 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MQHealth.Server.Application.Extensions;
+using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Features.Doctor.Commands;
 
 namespace MQHealth.Server.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Doctor")]
+[Authorize(Roles = nameof(UserRole.Doctor))]
 [Route("api/doctor")]
 public class DoctorController(IMediator mediator)
     : ControllerBase

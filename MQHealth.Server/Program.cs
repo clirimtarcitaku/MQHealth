@@ -88,6 +88,7 @@ builder.Services.AddMediatR(cfg =>
 builder.Services.AddAutoMapper(cfg =>
 {
     cfg.AddProfile<HospitalMappingProfile>();
+    cfg.AddProfile<MedicalDeviceMappingProfile>();
 });
 
 //mqtt
