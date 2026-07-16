@@ -40,6 +40,7 @@ public class GetDeviceById
             var device = await _dbContext.MedicalDevices
                 .AsNoTracking()
                 .Include(x => x.PatientProfile)
+                .ThenInclude(x => x.User)
                 .Include(x => x.HealthMetricReadings)
                 .FirstOrDefaultAsync(x => x.Id == request.Id && x.HospitalId == request.HospitalId, cancellationToken);
 

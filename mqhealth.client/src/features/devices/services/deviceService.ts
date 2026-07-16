@@ -46,7 +46,7 @@ function buildDeviceParams(params?: GetDevicesParams): URLSearchParams {
 }
 
 function deviceBaseUrl(hospitalId: string) {
-    return `/devices/hospitals/${hospitalId}`;
+    return `/hospitals/${hospitalId}/devices`;
 }
 
 function failedMutation<TData>(
@@ -145,6 +145,31 @@ export async function updateDevice(
         return {
             success: false,
             message: getApiError(error).message ?? "Failed to update device.",
+        };
+    }
+}
+
+export async function activateDevice(
+    hospitalId: string,
+    deviceId: string
+): Promise<DeviceMutationResponse<null>> {
+    try {
+        const response = await api.patch<unknown>(
+            `${deviceBaseUrl(hospitalId)}/${deviceId}/activate`
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return failedMutation(response.data, "Failed to activate device.");
+        }
+
+        return {
+            success: true,
+            message: "Device activated successfully.",
+        };
+    } catch (error) {
+        return {
+            success: false,
+            message: getApiError(error).message ?? "Failed to activate device.",
         };
     }
 }

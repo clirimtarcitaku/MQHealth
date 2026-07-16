@@ -1,188 +1,238 @@
 import { useState } from "react";
-import { createDevice } from "../services/deviceService";
-import type { CreateDeviceRequest, DeviceTypeEnum } from "../types/device.types";
-import { DeviceTypeEnum as DTE } from "../types/device.types";
+import type { FormEvent } from "react";
+import { createDevice, updateDevice } from "../services/deviceService";
+import type {
+    CreateDeviceRequest,
+    MedicalDeviceDetail,
+    UpdateDeviceRequest,
+} from "../types/device.types";
+import { DeviceTypeEnum } from "../types/device.types";
+import { DEVICE_TYPE_OPTIONS } from "../constants/deviceConstants";
 
 interface DeviceFormModalProps {
     open: boolean;
     hospitalId: string;
+    device?: MedicalDeviceDetail | null;
     onClose: () => void;
-    onSuccess: () => void;
+    onSaved: (message: string, device?: MedicalDeviceDetail) => void;
     onError: (message: string) => void;
 }
 
-const DEVICE_TYPES = [
-    { value: DTE.GenericSensor, label: "Generic Sensor" },
-    { value: DTE.SmartWatch, label: "Smart Watch" },
-    { value: DTE.Thermometer, label: "Thermometer" },
-    { value: DTE.HeartRateSensor, label: "Heart Rate Sensor" },
-    { value: DTE.PulseOximeter, label: "Pulse Oximeter" },
-    { value: DTE.BloodPressureMonitor, label: "Blood Pressure Monitor" },
-    { value: DTE.ECGMonitor, label: "ECG Monitor" },
-    { value: DTE.BedsideMonitor, label: "Bedside Monitor" },
-];
+interface DeviceFormState {
+    deviceIdentifier: string;
+    name: string;
+    deviceType: DeviceTypeEnum;
+    patientProfileId: string;
+    isActive: boolean;
+}
+
+function emptyToNull(value: string): string | null {
+    const trimmed = value.trim();
+    return trimmed ? trimmed : null;
+}
+
+function getInitialForm(device?: MedicalDeviceDetail | null): DeviceFormState {
+    if (!device) {
+        return {
+            deviceIdentifier: "",
+            name: "",
+            deviceType: DeviceTypeEnum.GenericSensor,
+            patientProfileId: "",
+            isActive: true,
+        };
+    }
+
+    return {
+        deviceIdentifier: device.deviceIdentifier,
+        name: device.name ?? "",
+        deviceType: device.deviceType,
+        patientProfileId: device.patientProfileId ?? "",
+        isActive: device.isActive,
+    };
+}
 
 export default function DeviceFormModal({
     open,
     hospitalId,
+    device,
     onClose,
-    onSuccess,
+    onSaved,
     onError,
 }: DeviceFormModalProps) {
-    const [loading, setLoading] = useState(false);
-    const [formData, setFormData] = useState<CreateDeviceRequest>({
-        deviceIdentifier: "",
-        name: "",
-        deviceType: DTE.GenericSensor,
-        patientProfileId: null,
-        isActive: true,
-    });
+    const [form, setForm] = useState<DeviceFormState>(() =>
+        getInitialForm(device)
+    );
 
-    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [saving, setSaving] = useState(false);
 
-    async function handleSubmit(e: React.FormEvent) {
-        e.preventDefault();
-        setErrors({});
-        setLoading(true);
+    const isEdit = Boolean(device);
 
-        const result = await createDevice(hospitalId, formData);
-
-        if (result.success) {
-            setFormData({
-                deviceIdentifier: "",
-                name: "",
-                deviceType: DTE.GenericSensor,
-                patientProfileId: null,
-                isActive: true,
-            });
-            onSuccess();
-        } else {
-            onError(result.message);
-            if (result.errors?.length) {
-                const newErrors: Record<string, string> = {};
-                result.errors.forEach((error) => {
-                    newErrors.general = error;
-                });
-                setErrors(newErrors);
-            }
-        }
-
-        setLoading(false);
+    function updateField<K extends keyof DeviceFormState>(
+        key: K,
+        value: DeviceFormState[K]
+    ) {
+        setForm((current) => ({ ...current, [key]: value }));
     }
 
-    if (!open) return null;
+    async function handleSubmit(event: FormEvent) {
+        event.preventDefault();
+
+        if (!form.deviceIdentifier.trim()) {
+            onError("Device identifier is required.");
+            return;
+        }
+
+        setSaving(true);
+
+        let result;
+
+        if (isEdit && device) {
+            const request: UpdateDeviceRequest = {
+                name: emptyToNull(form.name),
+                deviceType: form.deviceType,
+                patientProfileId: emptyToNull(form.patientProfileId),
+                isActive: form.isActive,
+            };
+
+            result = await updateDevice(hospitalId, device.id, request);
+        } else {
+            const request: CreateDeviceRequest = {
+                deviceIdentifier: form.deviceIdentifier.trim(),
+                name: emptyToNull(form.name),
+                deviceType: form.deviceType,
+                patientProfileId: emptyToNull(form.patientProfileId),
+                isActive: form.isActive,
+            };
+
+            result = await createDevice(hospitalId, request);
+        }
+
+        setSaving(false);
+
+        if (!result.success) {
+            onError(result.message);
+            return;
+        }
+
+        onSaved(result.message, result.data ?? undefined);
+    }
+
+    if (!open) {
+        return null;
+    }
 
     return (
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="modal" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-header">
-                    <h2>Create New Device</h2>
+        <div className="entity-modal-backdrop">
+            <div className="entity-modal">
+                <div className="entity-modal-header">
+                    <div>
+                        <h2>{isEdit ? "Edit Device" : "Add Device"}</h2>
+
+                        <p>
+                            {isEdit
+                                ? "Update the device name, type, patient assignment, and status."
+                                : "Register a new medical device for this hospital."}
+                        </p>
+                    </div>
+
                     <button
                         type="button"
+                        className="modal-close-button"
                         onClick={onClose}
-                        className="btn-close"
+                        disabled={saving}
                     >
                         ×
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="modal-content">
-                    {errors.general && (
-                        <div className="error-message">{errors.general}</div>
-                    )}
-
-                    <div className="form-group">
-                        <label htmlFor="deviceIdentifier">
+                <form className="entity-modal-body" onSubmit={handleSubmit}>
+                    <div className="form-grid two-columns">
+                        <label>
                             Device Identifier *
-                        </label>
-                        <input
-                            id="deviceIdentifier"
-                            type="text"
-                            required
-                            maxLength={100}
-                            value={formData.deviceIdentifier}
-                            onChange={(e) =>
-                                setFormData((current) => ({
-                                    ...current,
-                                    deviceIdentifier: e.target.value,
-                                }))
-                            }
-                            className="form-input"
-                        />
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="name">Device Name</label>
-                        <input
-                            id="name"
-                            type="text"
-                            maxLength={200}
-                            value={formData.name || ""}
-                            onChange={(e) =>
-                                setFormData((current) => ({
-                                    ...current,
-                                    name: e.target.value || null,
-                                }))
-                            }
-                            className="form-input"
-                        />
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="deviceType">Device Type *</label>
-                        <select
-                            id="deviceType"
-                            required
-                            value={formData.deviceType}
-                            onChange={(e) =>
-                                setFormData((current) => ({
-                                    ...current,
-                                    deviceType: parseInt(e.target.value) as DeviceTypeEnum,
-                                }))
-                            }
-                            className="form-select"
-                        >
-                            {DEVICE_TYPES.map((type) => (
-                                <option key={type.value} value={type.value}>
-                                    {type.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="isActive">
                             <input
-                                id="isActive"
-                                type="checkbox"
-                                checked={formData.isActive}
-                                onChange={(e) =>
-                                    setFormData((current) => ({
-                                        ...current,
-                                        isActive: e.target.checked,
-                                    }))
+                                type="text"
+                                required
+                                maxLength={100}
+                                value={form.deviceIdentifier}
+                                disabled={isEdit}
+                                placeholder="e.g. DEV-001"
+                                onChange={(event) =>
+                                    updateField(
+                                        "deviceIdentifier",
+                                        event.target.value
+                                    )
                                 }
                             />
-                            Active
+                        </label>
+
+                        <label>
+                            Device Name
+                            <input
+                                type="text"
+                                maxLength={200}
+                                value={form.name}
+                                placeholder="Optional display name"
+                                onChange={(event) =>
+                                    updateField("name", event.target.value)
+                                }
+                            />
+                        </label>
+
+                        <label>
+                            Device Type *
+                            <select
+                                required
+                                value={form.deviceType}
+                                onChange={(event) =>
+                                    updateField(
+                                        "deviceType",
+                                        Number(event.target.value) as DeviceTypeEnum
+                                    )
+                                }
+                            >
+                                {DEVICE_TYPE_OPTIONS.map((option) => (
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
                         </label>
                     </div>
 
-                    <div className="modal-footer">
+                    <label className="checkbox-row">
+                        <input
+                            type="checkbox"
+                            checked={form.isActive}
+                            onChange={(event) =>
+                                updateField("isActive", event.target.checked)
+                            }
+                        />
+                        Active device
+                    </label>
+
+                    <div className="entity-modal-actions">
                         <button
                             type="button"
+                            className="secondary-button"
                             onClick={onClose}
-                            className="btn-secondary"
-                            disabled={loading}
+                            disabled={saving}
                         >
                             Cancel
                         </button>
 
                         <button
                             type="submit"
-                            className="btn-primary"
-                            disabled={loading}
+                            className="primary-button"
+                            disabled={saving}
                         >
-                            {loading ? "Creating..." : "Create Device"}
+                            {saving
+                                ? "Saving..."
+                                : isEdit
+                                    ? "Update Device"
+                                    : "Add Device"}
                         </button>
                     </div>
                 </form>

@@ -1,39 +1,55 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from "react";
+import type { FormEvent } from "react";
+import {
+    activateDevice,
     deactivateDevice,
     deleteDevice,
     getDevices,
 } from "../services/deviceService";
 import type {
-    DeviceFilters,
     DeviceTypeEnum,
     MedicalDevice,
 } from "../types/device.types";
-import { DeviceTypeEnum as DTE, deviceTypeToString } from "../types/device.types";
+import {
+    DeviceTypeEnum as DTE,
+    deviceTypeToString,
+} from "../types/device.types";
+import { DEVICE_TYPE_OPTIONS } from "../constants/deviceConstants";
+import { getHospitals } from "../../hospitals/services/hospitalService";
+import type { HospitalList } from "../../hospitals/types/hospital.types";
 import DeviceFormModal from "./DeviceFormModal";
 
 type SortDirection = "asc" | "desc";
+type BooleanFilter = "all" | "true" | "false";
 
 interface DevicesTableProps {
+    selectedHospitalId: string;
+    onHospitalChange: (hospitalId: string) => void;
     onDeviceSelected: (deviceId: string) => void;
     onToast: (message: string, type: "success" | "error") => void;
 }
 
-const DEVICE_TYPES = [
-    { value: DTE.GenericSensor, label: "Generic Sensor" },
-    { value: DTE.SmartWatch, label: "Smart Watch" },
-    { value: DTE.Thermometer, label: "Thermometer" },
-    { value: DTE.HeartRateSensor, label: "Heart Rate Sensor" },
-    { value: DTE.PulseOximeter, label: "Pulse Oximeter" },
-    { value: DTE.BloodPressureMonitor, label: "Blood Pressure Monitor" },
-    { value: DTE.ECGMonitor, label: "ECG Monitor" },
-    { value: DTE.BedsideMonitor, label: "Bedside Monitor" },
-];
+interface DeviceFilters {
+    search: string;
+    deviceTypes: DeviceTypeEnum[];
+    isActive: BooleanFilter;
+}
 
 const defaultSortBy = "createdAt";
 const defaultSortDirection: SortDirection = "desc";
 
-function booleanFilterToValue(value: "all" | "true" | "false"): boolean | undefined {
+function getDefaultFilters(): DeviceFilters {
+    return { search: "", deviceTypes: [], isActive: "all" };
+}
+
+function booleanFilterToValue(
+    value: BooleanFilter
+): boolean | undefined {
     if (value === "true") return true;
     if (value === "false") return false;
     return undefined;
@@ -43,51 +59,161 @@ function formatDate(value: string) {
     return new Date(value).toLocaleDateString();
 }
 
+function MultiSelectDropdown({
+    label,
+    placeholder,
+    options,
+    selectedValues,
+    onChange,
+}: {
+    label: string;
+    placeholder: string;
+    options: MultiSelectOption[];
+    selectedValues: DeviceTypeEnum[];
+    onChange: (values: DeviceTypeEnum[]) => void;
+}) {
+    const wrapperRef = useRef<HTMLDivElement | null>(null);
+    const [open, setOpen] = useState(false);
+
+    const selectedLabels = options
+        .filter((o) => selectedValues.includes(o.value))
+        .map((o) => o.label);
+
+    function toggleValue(value: DeviceTypeEnum) {
+        if (selectedValues.includes(value)) {
+            onChange(selectedValues.filter((v) => v !== value));
+        } else {
+            onChange([...selectedValues, value]);
+        }
+    }
+
+    useEffect(() => {
+        function handleClickOutside(e: MouseEvent) {
+            if (
+                wrapperRef.current &&
+                !wrapperRef.current.contains(e.target as Node)
+            ) {
+                setOpen(false);
+            }
+        }
+
+        if (open) {
+            document.addEventListener("mousedown", handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [open]);
+
+    return (
+        <div ref={wrapperRef} className="filter-group multi-select-wrapper">
+            <label>{label}</label>
+
+            <button
+                type="button"
+                className="multi-select-button"
+                onClick={() => setOpen((c) => !c)}
+            >
+                <span>
+                    {selectedLabels.length > 0
+                        ? selectedLabels.join(", ")
+                        : placeholder}
+                </span>
+
+                <span className="multi-select-arrow">
+                    {open ? "▲" : "▼"}
+                </span>
+            </button>
+
+            {open && (
+                <div className="multi-select-dropdown">
+                    {options.map((option) => (
+                        <label
+                            key={option.value}
+                            className="multi-select-option"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={selectedValues.includes(option.value)}
+                                onChange={() => toggleValue(option.value)}
+                            />
+
+                            <span>{option.label}</span>
+                        </label>
+                    ))}
+
+                    <button
+                        type="button"
+                        className="multi-select-clear"
+                        onClick={() => onChange([])}
+                        disabled={selectedValues.length === 0}
+                    >
+                        Clear
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function DevicesTable({
+    selectedHospitalId,
+    onHospitalChange,
     onDeviceSelected,
     onToast,
 }: DevicesTableProps) {
     const [devices, setDevices] = useState<MedicalDevice[]>([]);
-    const [hospitals, setHospitals] = useState<any[]>([]);
-    const [selectedHospitalId, setSelectedHospitalId] = useState<string>("");
+    const [hospitals, setHospitals] = useState<HospitalList[]>([]);
     const [formOpen, setFormOpen] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [hospitalsLoading, setHospitalsLoading] = useState(true);
     const [savingId, setSavingId] = useState<string | null>(null);
 
     const [sortBy, setSortBy] = useState(defaultSortBy);
-    const [sortDirection, setSortDirection] = useState<SortDirection>(
-        defaultSortDirection
-    );
+    const [sortDirection, setSortDirection] =
+        useState<SortDirection>(defaultSortDirection);
 
-    const [filters, setFilters] = useState<DeviceFilters>({
-        search: "",
-        deviceTypes: [],
-        isActive: "all",
-    });
-
-    const [appliedFilters, setAppliedFilters] = useState<DeviceFilters>({
-        search: "",
-        deviceTypes: [],
-        isActive: "all",
-    });
+    const [filters, setFilters] = useState<DeviceFilters>(getDefaultFilters);
+    const [appliedFilters, setAppliedFilters] =
+        useState<DeviceFilters>(getDefaultFilters);
 
     const latestRequestId = useRef(0);
 
-    // Load hospitals on mount
+    // Load hospitals once on mount
     useEffect(() => {
-        const loadHospitals = async () => {
+        let cancelled = false;
+
+        async function fetchHospitals() {
+            setHospitalsLoading(true);
+
             try {
-                const response = await fetch("/api/hospitals?pageSize=100");
-                const data = await response.json();
-                if (data.success && data.data?.items) {
-                    setHospitals(data.data.items);
+                const result = await getHospitals({
+                    sortBy: "name",
+                    sortDirection: "asc",
+                    pageIndex: 0,
+                    pageSize: 200,
+                });
+
+                if (!cancelled) {
+                    setHospitals(result);
                 }
             } catch {
-                onToast("Failed to load hospitals.", "error");
+                if (!cancelled) {
+                    onToast("Failed to load hospitals.", "error");
+                }
+            } finally {
+                if (!cancelled) {
+                    setHospitalsLoading(false);
+                }
             }
-        };
+        }
 
-        loadHospitals();
+        void fetchHospitals();
+
+        return () => {
+            cancelled = true;
+        };
     }, [onToast]);
 
     const fetchDevices = useCallback(async () => {
@@ -104,12 +230,15 @@ export default function DevicesTable({
         try {
             const result = await getDevices(selectedHospitalId, {
                 search: appliedFilters.search || undefined,
-                deviceTypes: appliedFilters.deviceTypes.length > 0 ? appliedFilters.deviceTypes : undefined,
+                deviceTypes:
+                    appliedFilters.deviceTypes.length > 0
+                        ? appliedFilters.deviceTypes
+                        : undefined,
                 isActive: booleanFilterToValue(appliedFilters.isActive),
                 sortBy,
                 sortDirection,
                 pageIndex: 0,
-                pageSize: 100,
+                pageSize: 200,
             });
 
             if (latestRequestId.current === requestId) {
@@ -127,24 +256,27 @@ export default function DevicesTable({
     }, [selectedHospitalId, appliedFilters, sortBy, sortDirection, onToast]);
 
     useEffect(() => {
-        fetchDevices();
+        void fetchDevices();
     }, [fetchDevices]);
 
-    function handleApplyFilters(event?: FormEvent<HTMLFormElement>) {
+    function handleApplyFilters(event?: FormEvent) {
         event?.preventDefault();
         setAppliedFilters({ ...filters });
     }
 
     function handleResetFilters() {
-        setFilters({ search: "", deviceTypes: [], isActive: "all" });
-        setAppliedFilters({ search: "", deviceTypes: [], isActive: "all" });
+        const reset = getDefaultFilters();
+        setFilters(reset);
+        setAppliedFilters(reset);
         setSortBy(defaultSortBy);
         setSortDirection(defaultSortDirection);
     }
 
     function handleSort(column: string) {
         if (sortBy === column) {
-            setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
+            setSortDirection((current) =>
+                current === "asc" ? "desc" : "asc"
+            );
             return;
         }
 
@@ -152,68 +284,121 @@ export default function DevicesTable({
         setSortDirection("asc");
     }
 
-    function toggleDeviceType(type: DeviceTypeEnum) {
-        setFilters((current) => ({
-            ...current,
-            deviceTypes: current.deviceTypes.includes(type)
-                ? current.deviceTypes.filter((t) => t !== type)
-                : [...current.deviceTypes, type],
-        }));
+    function getSortIcon(column: string) {
+        if (sortBy !== column) {
+            return <span className="sort-icon">↕</span>;
+        }
+
+        return (
+            <span className="sort-icon">
+                {sortDirection === "asc" ? "↑" : "↓"}
+            </span>
+        );
     }
 
-    async function handleDeactivate(deviceId: string) {
-        if (!selectedHospitalId) return;
+    async function handleToggleActive(
+        event: React.MouseEvent,
+        device: MedicalDevice
+    ) {
+        event.stopPropagation();
 
-        setSavingId(deviceId);
-        const result = await deactivateDevice(selectedHospitalId, deviceId);
+        setSavingId(device.id);
+
+        const result = device.isActive
+            ? await deactivateDevice(selectedHospitalId, device.id)
+            : await activateDevice(selectedHospitalId, device.id);
+
+        setSavingId(null);
 
         if (result.success) {
             onToast(result.message, "success");
-            await fetchDevices();
+            void fetchDevices();
         } else {
             onToast(result.message, "error");
         }
-
-        setSavingId(null);
     }
 
-    async function handleDelete(deviceId: string) {
-        if (!selectedHospitalId) return;
-        if (!confirm("Are you sure you want to permanently delete this device and all its data?")) {
+    async function handleDelete(
+        event: React.MouseEvent,
+        device: MedicalDevice
+    ) {
+        event.stopPropagation();
+
+        const confirmed = window.confirm(
+            `Are you sure you want to permanently delete "${device.name ?? device.deviceIdentifier}" and all its data?`
+        );
+
+        if (!confirmed) {
             return;
         }
 
-        setSavingId(deviceId);
-        const result = await deleteDevice(selectedHospitalId, deviceId);
+        setSavingId(device.id);
+
+        const result = await deleteDevice(selectedHospitalId, device.id);
+
+        setSavingId(null);
 
         if (result.success) {
             onToast(result.message, "success");
-            await fetchDevices();
+            void fetchDevices();
         } else {
             onToast(result.message, "error");
         }
-
-        setSavingId(null);
     }
 
+    const selectedHospital = hospitals.find(
+        (h) => h.id === selectedHospitalId
+    );
+
+    // Show hospital selector prompt if no hospital is selected
     if (!selectedHospitalId) {
         return (
-            <div className="devices-section">
-                <div className="devices-filters">
-                    <div className="hospital-selector-container">
-                        <label htmlFor="hospital-select">
-                            Select Hospital (Required):
+            <div className="device-hospital-selector-panel">
+                <div className="section-header">
+                    <div>
+                        <h3>Medical Devices</h3>
+                        <p>
+                            Select a hospital below to view and manage its
+                            devices.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="device-hospital-selector-card">
+                    <h3>Select a Hospital</h3>
+                    <p>
+                        A hospital must be selected before you can view or manage
+                        devices.
+                    </p>
+
+                    <div className="device-hospital-select-row">
+                        <label htmlFor="device-hospital-select">
+                            Hospital
                         </label>
+
                         <select
-                            id="hospital-select"
-                            value={selectedHospitalId}
-                            onChange={(e) => setSelectedHospitalId(e.target.value)}
-                            className="hospital-select"
+                            id="device-hospital-select"
+                            value=""
+                            disabled={hospitalsLoading}
+                            onChange={(event) =>
+                                onHospitalChange(event.target.value)
+                            }
                         >
-                            <option value="">-- Choose a Hospital --</option>
+                            <option value="" disabled>
+                                {hospitalsLoading
+                                    ? "Loading hospitals..."
+                                    : "— Choose a hospital —"}
+                            </option>
+
                             {hospitals.map((hospital) => (
-                                <option key={hospital.id} value={hospital.id}>
+                                <option
+                                    key={hospital.id}
+                                    value={hospital.id}
+                                >
                                     {hospital.name}
+                                    {hospital.city
+                                        ? ` – ${hospital.city}`
+                                        : ""}
                                 </option>
                             ))}
                         </select>
@@ -225,207 +410,303 @@ export default function DevicesTable({
 
     return (
         <div className="devices-section">
-            <DeviceFormModal
-                open={formOpen}
-                hospitalId={selectedHospitalId}
-                onClose={() => setFormOpen(false)}
-                onSuccess={() => {
-                    setFormOpen(false);
-                    onToast("Device created successfully.", "success");
-                    fetchDevices();
-                }}
-                onError={(message) => onToast(message, "error")}
-            />
+            {formOpen && (
+                <DeviceFormModal
+                    open={formOpen}
+                    hospitalId={selectedHospitalId}
+                    onClose={() => setFormOpen(false)}
+                    onSaved={(message) => {
+                        setFormOpen(false);
+                        onToast(message, "success");
+                        void fetchDevices();
+                    }}
+                    onError={(message) => onToast(message, "error")}
+                />
+            )}
 
-            <div className="devices-filters">
-                <div className="hospital-selector-container">
-                    <label htmlFor="hospital-select">Hospital:</label>
-                    <select
-                        id="hospital-select"
-                        value={selectedHospitalId}
-                        onChange={(e) => setSelectedHospitalId(e.target.value)}
-                        className="hospital-select"
-                    >
-                        {hospitals.map((hospital) => (
-                            <option key={hospital.id} value={hospital.id}>
-                                {hospital.name}
-                            </option>
-                        ))}
-                    </select>
+            {/* Toolbar: title + hospital switcher + add button */}
+            <div className="devices-toolbar">
+                <div>
+                    <h3>
+                        {selectedHospital
+                            ? `Devices — ${selectedHospital.name}`
+                            : "Medical Devices"}
+                    </h3>
+
+                    <div className="devices-hospital-row">
+                        <label htmlFor="device-hospital-switcher">
+                            Hospital:
+                        </label>
+
+                        <select
+                            id="device-hospital-switcher"
+                            value={selectedHospitalId}
+                            onChange={(event) =>
+                                onHospitalChange(event.target.value)
+                            }
+                        >
+                            {hospitals.map((hospital) => (
+                                <option
+                                    key={hospital.id}
+                                    value={hospital.id}
+                                >
+                                    {hospital.name}
+                                    {hospital.city
+                                        ? ` – ${hospital.city}`
+                                        : ""}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
 
-                <form onSubmit={handleApplyFilters} className="filter-form">
+                <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => setFormOpen(true)}
+                >
+                    + Add Device
+                </button>
+            </div>
+
+            {/* Filters */}
+            <form
+                className="device-filters-panel"
+                onSubmit={handleApplyFilters}
+            >
+                <div className="filter-group">
+                    <label htmlFor="device-search">Search</label>
+
                     <input
+                        id="device-search"
                         type="text"
-                        placeholder="Search by identifier or name..."
                         value={filters.search}
-                        onChange={(e) =>
+                        placeholder="Identifier or name..."
+                        onChange={(event) =>
                             setFilters((current) => ({
                                 ...current,
-                                search: e.target.value,
+                                search: event.target.value,
                             }))
                         }
-                        className="filter-input"
                     />
+                </div>
 
-                    <div className="device-type-filter">
-                        <label>Device Types:</label>
-                        <div className="device-type-options">
-                            {DEVICE_TYPES.map((type) => (
-                                <label key={type.value} className="checkbox-label">
-                                    <input
-                                        type="checkbox"
-                                        checked={filters.deviceTypes.includes(type.value)}
-                                        onChange={() => toggleDeviceType(type.value)}
-                                    />
-                                    {type.label}
-                                </label>
-                            ))}
-                        </div>
-                    </div>
+                <MultiSelectDropdown
+                    label="Device Types"
+                    placeholder="All types"
+                    options={DEVICE_TYPE_OPTIONS}
+                    selectedValues={filters.deviceTypes}
+                    onChange={(values) =>
+                        setFilters((current) => ({
+                            ...current,
+                            deviceTypes: values,
+                        }))
+                    }
+                />
+
+                <div className="filter-group">
+                    <label htmlFor="device-status">Status</label>
 
                     <select
+                        id="device-status"
                         value={filters.isActive}
-                        onChange={(e) =>
+                        onChange={(event) =>
                             setFilters((current) => ({
                                 ...current,
-                                isActive: e.target.value as "all" | "true" | "false",
+                                isActive: event.target.value as BooleanFilter,
                             }))
                         }
-                        className="filter-select"
                     >
-                        <option value="all">All Statuses</option>
+                        <option value="all">All statuses</option>
                         <option value="true">Active</option>
                         <option value="false">Inactive</option>
                     </select>
+                </div>
 
-                    <button type="submit" className="btn-primary">
-                        Apply Filters
+                <div />
+
+                <div className="filter-actions">
+                    <button
+                        type="submit"
+                        className="primary-button small-button"
+                    >
+                        Apply
                     </button>
 
                     <button
                         type="button"
+                        className="secondary-button small-button"
                         onClick={handleResetFilters}
-                        className="btn-secondary"
                     >
                         Reset
                     </button>
-                </form>
-            </div>
 
-            <div className="devices-toolbar">
-                <button
-                    onClick={() => setFormOpen(true)}
-                    className="btn-primary"
-                >
-                    + Create Device
-                </button>
-            </div>
+                    <button
+                        type="button"
+                        className="refresh-icon-button"
+                        title="Refresh"
+                        onClick={() => void fetchDevices()}
+                        disabled={loading}
+                    >
+                        ↻
+                    </button>
+                </div>
+            </form>
 
+            {/* Table */}
             {loading ? (
-                <div className="loading">Loading devices...</div>
+                <p className="loading-text">Loading devices...</p>
             ) : devices.length === 0 ? (
                 <div className="empty-state">
-                    <p>No devices found</p>
+                    <h3>No devices found</h3>
+                    <p>
+                        Try adjusting the filters or add a new device.
+                    </p>
                 </div>
             ) : (
-                <div className="table-wrapper">
-                    <table className="devices-table">
+                <div className="device-table-wrapper">
+                    <table className="device-table">
                         <thead>
                             <tr>
-                                <th onClick={() => handleSort("deviceIdentifier")}>
-                                    Device ID
-                                    {sortBy === "deviceIdentifier" &&
-                                        (sortDirection === "asc" ? " ↑" : " ↓")}
+                                <th>
+                                    <button
+                                        type="button"
+                                        className={`sort-button ${sortBy === "deviceIdentifier" ? "active" : ""}`}
+                                        onClick={() =>
+                                            handleSort("deviceIdentifier")
+                                        }
+                                    >
+                                        Identifier
+                                        {getSortIcon("deviceIdentifier")}
+                                    </button>
                                 </th>
-                                <th onClick={() => handleSort("name")}>
-                                    Name
-                                    {sortBy === "name" &&
-                                        (sortDirection === "asc" ? " ↑" : " ↓")}
+
+                                <th>
+                                    <button
+                                        type="button"
+                                        className={`sort-button ${sortBy === "name" ? "active" : ""}`}
+                                        onClick={() => handleSort("name")}
+                                    >
+                                        Name
+                                        {getSortIcon("name")}
+                                    </button>
                                 </th>
-                                <th onClick={() => handleSort("type")}>
-                                    Type
-                                    {sortBy === "type" &&
-                                        (sortDirection === "asc" ? " ↑" : " ↓")}
+
+                                <th>
+                                    <button
+                                        type="button"
+                                        className={`sort-button ${sortBy === "type" ? "active" : ""}`}
+                                        onClick={() => handleSort("type")}
+                                    >
+                                        Type
+                                        {getSortIcon("type")}
+                                    </button>
                                 </th>
-                                <th onClick={() => handleSort("status")}>
-                                    Status
-                                    {sortBy === "status" &&
-                                        (sortDirection === "asc" ? " ↑" : " ↓")}
+
+                                <th>
+                                    <button
+                                        type="button"
+                                        className={`sort-button ${sortBy === "status" ? "active" : ""}`}
+                                        onClick={() => handleSort("status")}
+                                    >
+                                        Status
+                                        {getSortIcon("status")}
+                                    </button>
                                 </th>
-                                <th onClick={() => handleSort("createdAt")}>
-                                    Created
-                                    {sortBy === "createdAt" &&
-                                        (sortDirection === "asc" ? " ↑" : " ↓")}
+
+                                <th>
+                                    <button
+                                        type="button"
+                                        className={`sort-button ${sortBy === "createdAt" ? "active" : ""}`}
+                                        onClick={() => handleSort("createdAt")}
+                                    >
+                                        Created
+                                        {getSortIcon("createdAt")}
+                                    </button>
                                 </th>
-                                <th>Actions</th>
+
+                                <th className="text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            {devices.map((device) => (
-                                <tr key={device.id}>
-                                    <td>{device.deviceIdentifier}</td>
-                                    <td>{device.name || "-"}</td>
-                                    <td>{deviceTypeToString(device.deviceType)}</td>
-                                    <td>
-                                        <span
-                                            className={`status-badge ${
-                                                device.isActive
-                                                    ? "status-active"
-                                                    : "status-inactive"
-                                            }`}
-                                        >
-                                            {device.isActive
-                                                ? "Active"
-                                                : "Inactive"}
-                                        </span>
-                                    </td>
-                                    <td>{formatDate(device.createdAt)}</td>
-                                    <td className="actions-cell">
-                                        <button
-                                            onClick={() =>
-                                                onDeviceSelected(device.id)
-                                            }
-                                            className="btn-action btn-view"
-                                            disabled={savingId === device.id}
-                                        >
-                                            View
-                                        </button>
 
-                                        {device.isActive ? (
-                                            <button
-                                                onClick={() =>
-                                                    handleDeactivate(
-                                                        device.id
-                                                    )
-                                                }
-                                                className="btn-action btn-deactivate"
-                                                disabled={
-                                                    savingId === device.id
-                                                }
+                        <tbody>
+                            {devices.map((device) => {
+                                const isSaving = savingId === device.id;
+
+                                return (
+                                    <tr
+                                        key={device.id}
+                                        className="clickable-row"
+                                        onClick={() =>
+                                            onDeviceSelected(device.id)
+                                        }
+                                    >
+                                        <td>
+                                            <strong>
+                                                {device.deviceIdentifier}
+                                            </strong>
+                                        </td>
+
+                                        <td>{device.name ?? "—"}</td>
+
+                                        <td>
+                                            {deviceTypeToString(
+                                                device.deviceType
+                                            )}
+                                        </td>
+
+                                        <td>
+                                            <span
+                                                className={`badge ${device.isActive ? "success" : "danger"}`}
                                             >
-                                                {savingId === device.id
-                                                    ? "..."
-                                                    : "Deactivate"}
-                                            </button>
-                                        ) : (
-                                            <button
-                                                onClick={() =>
-                                                    handleDelete(device.id)
-                                                }
-                                                className="btn-action btn-delete"
-                                                disabled={
-                                                    savingId === device.id
-                                                }
-                                            >
-                                                {savingId === device.id
-                                                    ? "..."
-                                                    : "Delete"}
-                                            </button>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
+                                                {device.isActive
+                                                    ? "Active"
+                                                    : "Inactive"}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            {formatDate(device.createdAt)}
+                                        </td>
+
+                                        <td>
+                                            <div className="table-action-group right">
+                                                <button
+                                                    type="button"
+                                                    className={`table-action-button ${device.isActive ? "danger-button" : "primary-button"}`}
+                                                    disabled={isSaving}
+                                                    onClick={(event) =>
+                                                        void handleToggleActive(
+                                                            event,
+                                                            device
+                                                        )
+                                                    }
+                                                >
+                                                    {isSaving
+                                                        ? "..."
+                                                        : device.isActive
+                                                            ? "Deactivate"
+                                                            : "Activate"}
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    className="table-action-button danger-button"
+                                                    disabled={isSaving}
+                                                    onClick={(event) =>
+                                                        void handleDelete(
+                                                            event,
+                                                            device
+                                                        )
+                                                    }
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import AdminTabs from "../components/AdminTabs";
 import HospitalControlTab from "../../hospitals/components/HospitalControlTab";
+import DeviceControlTab from "../../devices/components/DeviceControlTab";
 import UserControlTab from "../components/UserControlTab";
 import ProfileModal from "../../profile/components/ProfileModal";
 import {
@@ -11,7 +12,7 @@ import type { Profile } from "../../profile/types/profile.types";
 
 import "../styles/admin.css";
 
-type AdminMainTab = "users" | "hospitals" | "dashboard" | "settings";
+type AdminMainTab = "users" | "hospitals" | "devices" | "dashboard" | "settings";
 
 interface AdminPageProps {
     onLogout: () => void;
@@ -131,6 +132,8 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                         {activeTab === "users" && <UserControlTab />}
 
                         {activeTab === "hospitals" && <HospitalControlTab />}
+
+                        {activeTab === "devices" && <DeviceControlTab />}
 
                         {activeTab === "dashboard" && (
                             <div className="empty-state">

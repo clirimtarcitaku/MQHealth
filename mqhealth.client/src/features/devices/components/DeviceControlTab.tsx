@@ -1,11 +1,14 @@
 import { useCallback, useState } from "react";
 import Toast from "../../../shared/components/Toast";
+import DeviceDetailsPanel from "./DeviceDetailsPanel";
 import DevicesTable from "./DevicesTable";
 
 import "../../users/styles/users.css";
+import "../../hospitals/styles/hospitals.css";
 import "../styles/devices.css";
 
 export default function DeviceControlTab() {
+    const [selectedHospitalId, setSelectedHospitalId] = useState<string>("");
     const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(
         null
     );
@@ -20,10 +23,7 @@ export default function DeviceControlTab() {
 
     const showToast = useCallback(
         (message: string, type: "success" | "error") => {
-            setToast({
-                message,
-                type,
-            });
+            setToast({ message, type });
         },
         []
     );
@@ -41,21 +41,21 @@ export default function DeviceControlTab() {
                 }
             />
 
-            <div className="section-header">
-                <div>
-                    <h3>Medical Devices</h3>
-
-                    <p>
-                        Manage medical devices. Select a hospital and click a
-                        device to view details and configuration.
-                    </p>
-                </div>
-            </div>
-
-            <DevicesTable
-                onDeviceSelected={setSelectedDeviceId}
-                onToast={showToast}
-            />
+            {selectedDeviceId ? (
+                <DeviceDetailsPanel
+                    hospitalId={selectedHospitalId}
+                    deviceId={selectedDeviceId}
+                    onBack={() => setSelectedDeviceId(null)}
+                    onToast={showToast}
+                />
+            ) : (
+                <DevicesTable
+                    selectedHospitalId={selectedHospitalId}
+                    onHospitalChange={setSelectedHospitalId}
+                    onDeviceSelected={setSelectedDeviceId}
+                    onToast={showToast}
+                />
+            )}
         </div>
     );
 }
