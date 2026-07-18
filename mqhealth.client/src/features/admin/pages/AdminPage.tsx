@@ -3,6 +3,7 @@ import AdminTabs from "../components/AdminTabs";
 import HospitalControlTab from "../../hospitals/components/HospitalControlTab";
 import DeviceControlTab from "../../devices/components/DeviceControlTab";
 import UserControlTab from "../components/UserControlTab";
+import CareAssignmentTab from "../components/CareAssignmentTab";
 import ProfileModal from "../../profile/components/ProfileModal";
 import {
     getMyProfile,
@@ -12,7 +13,7 @@ import type { Profile } from "../../profile/types/profile.types";
 
 import "../styles/admin.css";
 
-type AdminMainTab = "users" | "hospitals" | "devices" | "dashboard" | "settings";
+type AdminMainTab = "users" | "hospitals" | "devices" | "care" | "dashboard" | "settings";
 
 interface AdminPageProps {
     onLogout: () => void;
@@ -135,7 +136,9 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
 
                         {activeTab === "devices" && <DeviceControlTab />}
 
-                        {activeTab === "dashboard" && (
+                        {activeTab === 'care' && <CareAssignmentTab />}
+
+                        {activeTab === 'dashboard' && (
                             <div className="empty-state">
                                 <h3>Dashboard</h3>
 

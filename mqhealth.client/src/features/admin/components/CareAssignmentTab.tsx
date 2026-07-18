@@ -1,0 +1,494 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Toast from '../../../shared/components/Toast';
+import {
+    createCareAssignment,
+    endCareAssignment,
+    getCareAssignments,
+    getDoctorsForAssignment,
+    getPatientsForAssignment,
+} from '../services/careAssignmentService';
+import type {
+    AssignablePersonDto,
+    CareAssignmentDto,
+    PaginatedCareAssignmentsDto,
+} from '../types/careAssignment.types';
+import { getHospitalLookups } from '../../hospitals/services/hospitalService';
+import type { HospitalLookup } from '../../hospitals/types/hospital.types';
+import '../styles/care-assignment.css';
+
+// ---- Types ----------------------------------------------------------------
+
+interface FormState {
+    doctorProfileId: string;
+    patientProfileId: string;
+    hospitalId: string;
+    notes: string;
+}
+
+interface ToastState {
+    message: string;
+    type: 'success' | 'error';
+}
+
+// ---- Helpers --------------------------------------------------------------
+
+function formatDate(iso: string | undefined): string {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+    });
+}
+
+const PAGE_SIZE = 15;
+
+// ---- Component ------------------------------------------------------------
+
+export default function CareAssignmentTab() {
+    // List state
+    const [data, setData] = useState<PaginatedCareAssignmentsDto | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [pageIndex, setPageIndex] = useState(0);
+    const [search, setSearch] = useState('');
+    const [filterStatus, setFilterStatus] = useState<'Active' | 'Ended' | ''>('');
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    // Modal state
+    const [modalOpen, setModalOpen] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const [modalError, setModalError] = useState('');
+    const [form, setForm] = useState<FormState>({
+        doctorProfileId: '',
+        patientProfileId: '',
+        hospitalId: '',
+        notes: '',
+    });
+
+    // Dropdown data
+    const [doctors, setDoctors] = useState<AssignablePersonDto[]>([]);
+    const [patients, setPatients] = useState<AssignablePersonDto[]>([]);
+    const [hospitals, setHospitals] = useState<HospitalLookup[]>([]);
+
+    // Toast
+    const [toast, setToast] = useState<ToastState | null>(null);
+
+    // ---- Load assignments -------------------------------------------------
+
+    const loadData = useCallback(async (pg: number, srch: string, status: string) => {
+        setLoading(true);
+        const res = await getCareAssignments({
+            search: srch || undefined,
+            status: status || undefined,
+            pageIndex: pg,
+            pageSize: PAGE_SIZE,
+        });
+        if (res.success && res.data) {
+            setData(res.data);
+        }
+        setLoading(false);
+    }, []);
+
+    useEffect(() => {
+        loadData(pageIndex, search, filterStatus);
+    }, [loadData, pageIndex, filterStatus]);
+
+    // Debounce search input
+    function handleSearchChange(value: string) {
+        setSearch(value);
+        setPageIndex(0);
+        if (searchTimer.current) clearTimeout(searchTimer.current);
+        searchTimer.current = setTimeout(() => {
+            loadData(0, value, filterStatus);
+        }, 380);
+    }
+
+    // ---- Load dropdown data -----------------------------------------------
+
+    const loadDropdowns = useCallback(async () => {
+        const [drRes, ptRes, hpRes] = await Promise.all([
+            getDoctorsForAssignment(),
+            getPatientsForAssignment(),
+            getHospitalLookups(undefined, 0, 100),
+        ]);
+        if (drRes.success && drRes.data) setDoctors(drRes.data);
+        if (ptRes.success && ptRes.data) setPatients(ptRes.data);
+        setHospitals(hpRes.hospitals ?? []);
+    }, []);
+
+    // ---- Modal open / close -----------------------------------------------
+
+    function openModal() {
+        setForm({ doctorProfileId: '', patientProfileId: '', hospitalId: '', notes: '' });
+        setModalError('');
+        loadDropdowns();
+        setModalOpen(true);
+    }
+
+    function closeModal() {
+        setModalOpen(false);
+    }
+
+    // ---- Create assignment ------------------------------------------------
+
+    async function handleCreate() {
+        if (!form.doctorProfileId || !form.patientProfileId || !form.hospitalId) {
+            setModalError('Please select a doctor, patient, and hospital.');
+            return;
+        }
+        setCreating(true);
+        setModalError('');
+        const res = await createCareAssignment({
+            doctorProfileId: form.doctorProfileId,
+            patientProfileId: form.patientProfileId,
+            hospitalId: form.hospitalId,
+            notes: form.notes || undefined,
+        });
+        setCreating(false);
+        if (res.success) {
+            setModalOpen(false);
+            setToast({ message: 'Patient successfully assigned to doctor.', type: 'success' });
+            loadData(pageIndex, search, filterStatus);
+        } else {
+            setModalError(res.message ?? 'Failed to create assignment.');
+        }
+    }
+
+    // ---- End assignment ---------------------------------------------------
+
+    async function handleEnd(id: string) {
+        const res = await endCareAssignment(id);
+        if (res.success) {
+            setToast({ message: 'Assignment ended.', type: 'success' });
+            loadData(pageIndex, search, filterStatus);
+        } else {
+            setToast({ message: res.message ?? 'Failed to end assignment.', type: 'error' });
+        }
+    }
+
+    // ---- Derived stats ---------------------------------------------------
+
+    const totalCount = data?.totalCount ?? 0;
+    const activeCount = (data?.items ?? []).filter(x => x.status === 'Active').length;
+    const totalPages = data ? Math.ceil(data.totalCount / PAGE_SIZE) : 0;
+
+    // ---- Render ----------------------------------------------------------
+
+    return (
+        <div className="ca-root">
+            {/* Stats bar */}
+            <div className="ca-stats">
+                <div className="ca-stat-card">
+                    <div className="ca-stat-icon green">🔗</div>
+                    <div className="ca-stat-body">
+                        <p>{data?.totalCount ?? '—'}</p>
+                        <small>Total Assignments</small>
+                    </div>
+                </div>
+                <div className="ca-stat-card">
+                    <div className="ca-stat-icon blue">✅</div>
+                    <div className="ca-stat-body">
+                        <p>{activeCount}</p>
+                        <small>Active on This Page</small>
+                    </div>
+                </div>
+                <div className="ca-stat-card">
+                    <div className="ca-stat-icon slate">📋</div>
+                    <div className="ca-stat-body">
+                        <p>{PAGE_SIZE}</p>
+                        <small>Per Page</small>
+                    </div>
+                </div>
+            </div>
+
+            {/* Controls */}
+            <div className="ca-controls">
+                <div className="ca-search-wrap">
+                    <span className="ca-search-icon">🔍</span>
+                    <input
+                        type="text"
+                        className="ca-search"
+                        placeholder="Search by doctor, patient, or hospital…"
+                        value={search}
+                        onChange={e => handleSearchChange(e.target.value)}
+                    />
+                </div>
+
+                <div className="ca-filter-group">
+                    <span className="ca-filter-label">Status</span>
+                    <select
+                        className="ca-select"
+                        value={filterStatus}
+                        onChange={e => {
+                            setFilterStatus(e.target.value as 'Active' | 'Ended' | '');
+                            setPageIndex(0);
+                        }}
+                    >
+                        <option value="">All Statuses</option>
+                        <option value="Active">Active</option>
+                        <option value="Ended">Ended</option>
+                    </select>
+                </div>
+
+                <button type="button" className="ca-btn ca-btn-primary" onClick={openModal}>
+                    <span>＋</span> Assign Patient
+                </button>
+            </div>
+
+            {/* Table */}
+            {loading ? (
+                <div className="ca-loading">Loading assignments…</div>
+            ) : !data?.items.length ? (
+                <div className="ca-empty">
+                    <div className="ca-empty-icon">🩺</div>
+                    <p>No assignments found</p>
+                    <small>Try adjusting your filters or assign a new patient above.</small>
+                </div>
+            ) : (
+                <>
+                    <div className="ca-table-wrap">
+                        <table className="ca-table">
+                            <thead>
+                                <tr>
+                                    <th>Doctor</th>
+                                    <th>Patient</th>
+                                    <th>Hospital</th>
+                                    <th>Status</th>
+                                    <th>Assigned</th>
+                                    <th>Ended</th>
+                                    <th>Assigned By</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {data.items.map(row => (
+                                    <AssignmentRow
+                                        key={row.id}
+                                        row={row}
+                                        onEnd={handleEnd}
+                                    />
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {totalPages > 1 && (
+                        <div className="ca-pagination">
+                            <span className="ca-pagination-info">
+                                Showing {pageIndex * PAGE_SIZE + 1}–
+                                {Math.min((pageIndex + 1) * PAGE_SIZE, totalCount)} of {totalCount}
+                            </span>
+                            <div className="ca-pagination-btns">
+                                <button
+                                    type="button"
+                                    className="ca-page-btn"
+                                    disabled={pageIndex === 0}
+                                    onClick={() => setPageIndex(p => p - 1)}
+                                >
+                                    ← Prev
+                                </button>
+                                {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+                                    const pg = Math.max(0, Math.min(pageIndex - 3, totalPages - 7)) + i;
+                                    return (
+                                        <button
+                                            key={pg}
+                                            type="button"
+                                            className={`ca-page-btn${pg === pageIndex ? ' active' : ''}`}
+                                            onClick={() => setPageIndex(pg)}
+                                        >
+                                            {pg + 1}
+                                        </button>
+                                    );
+                                })}
+                                <button
+                                    type="button"
+                                    className="ca-page-btn"
+                                    disabled={pageIndex >= totalPages - 1}
+                                    onClick={() => setPageIndex(p => p + 1)}
+                                >
+                                    Next →
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
+
+            {/* Create assignment modal */}
+            {modalOpen && (
+                <div className="ca-modal-backdrop" onClick={closeModal}>
+                    <div className="ca-modal" onClick={e => e.stopPropagation()}>
+                        <div className="ca-modal-header">
+                            <div className="ca-modal-title">
+                                <div className="ca-modal-icon">🔗</div>
+                                <div>
+                                    <h3>Assign Patient to Doctor</h3>
+                                    <p>Create a new care assignment</p>
+                                </div>
+                            </div>
+                            <button type="button" className="ca-modal-close" onClick={closeModal}>✕</button>
+                        </div>
+
+                        <div className="ca-modal-body">
+                            {modalError && <div className="ca-error-msg">{modalError}</div>}
+
+                            <div className="ca-field">
+                                <label>Doctor</label>
+                                <select
+                                    className="ca-select"
+                                    value={form.doctorProfileId}
+                                    onChange={e => setForm(f => ({ ...f, doctorProfileId: e.target.value }))}
+                                >
+                                    <option value="">Select a doctor…</option>
+                                    {doctors.map(d => (
+                                        <option key={d.profileId} value={d.profileId}>
+                                            {d.fullName}{d.extra ? ` — ${d.extra}` : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="ca-field">
+                                <label>Patient</label>
+                                <select
+                                    className="ca-select"
+                                    value={form.patientProfileId}
+                                    onChange={e => setForm(f => ({ ...f, patientProfileId: e.target.value }))}
+                                >
+                                    <option value="">Select a patient…</option>
+                                    {patients.map(p => (
+                                        <option key={p.profileId} value={p.profileId}>
+                                            {p.fullName}{p.extra ? ` (MRN: ${p.extra})` : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="ca-field">
+                                <label>Hospital</label>
+                                <select
+                                    className="ca-select"
+                                    value={form.hospitalId}
+                                    onChange={e => setForm(f => ({ ...f, hospitalId: e.target.value }))}
+                                >
+                                    <option value="">Select a hospital…</option>
+                                    {hospitals.map(h => (
+                                        <option key={h.id} value={h.id}>
+                                            {h.name}{h.city ? ` — ${h.city}` : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="ca-field">
+                                <label>Notes <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span></label>
+                                <textarea
+                                    placeholder="Any notes about this assignment…"
+                                    value={form.notes}
+                                    onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+                                    maxLength={1000}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="ca-modal-footer">
+                            <button type="button" className="ca-btn ca-btn-ghost" onClick={closeModal}>
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="ca-btn ca-btn-primary"
+                                onClick={handleCreate}
+                                disabled={creating}
+                            >
+                                {creating ? 'Assigning…' : 'Assign Patient'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Toast */}
+            {toast && (
+                <Toast
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={() => setToast(null)}
+                />
+            )}
+        </div>
+    );
+}
+
+// ---- Row sub-component ---------------------------------------------------
+
+interface AssignmentRowProps {
+    row: CareAssignmentDto;
+    onEnd: (id: string) => void;
+}
+
+function AssignmentRow({ row, onEnd }: AssignmentRowProps) {
+    const [confirming, setConfirming] = useState(false);
+
+    return (
+        <tr>
+            <td>
+                <div className="ca-person-cell">
+                    <span className="ca-person-name">{row.doctorFullName}</span>
+                    {row.doctorSpecialty && (
+                        <span className="ca-person-sub">{row.doctorSpecialty}</span>
+                    )}
+                </div>
+            </td>
+            <td>
+                <div className="ca-person-cell">
+                    <span className="ca-person-name">{row.patientFullName}</span>
+                    {row.patientMrn && (
+                        <span className="ca-person-sub">MRN: {row.patientMrn}</span>
+                    )}
+                </div>
+            </td>
+            <td>{row.hospitalName}</td>
+            <td>
+                <span className={`ca-badge ${row.status === 'Active' ? 'ca-badge-active' : 'ca-badge-ended'}`}>
+                    <span className="ca-badge-dot" />
+                    {row.status}
+                </span>
+            </td>
+            <td>{formatDate(row.assignedAt)}</td>
+            <td>{formatDate(row.endedAt)}</td>
+            <td>{row.assignedByFullName ?? '—'}</td>
+            <td>
+                {row.status === 'Active' && (
+                    confirming ? (
+                        <span style={{ display: 'flex', gap: 6 }}>
+                            <button
+                                type="button"
+                                className="ca-action-btn"
+                                onClick={() => { setConfirming(false); onEnd(row.id); }}
+                            >
+                                Confirm
+                            </button>
+                            <button
+                                type="button"
+                                className="ca-page-btn"
+                                style={{ fontSize: 12 }}
+                                onClick={() => setConfirming(false)}
+                            >
+                                Cancel
+                            </button>
+                        </span>
+                    ) : (
+                        <button
+                            type="button"
+                            className="ca-action-btn"
+                            onClick={() => setConfirming(true)}
+                        >
+                            End
+                        </button>
+                    )
+                )}
+            </td>
+        </tr>
+    );
+}

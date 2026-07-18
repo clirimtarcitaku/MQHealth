@@ -3,7 +3,6 @@ import Toast from "../../../shared/components/Toast";
 import DeviceDetailsPanel from "./DeviceDetailsPanel";
 import DevicesTable from "./DevicesTable";
 
-import "../../users/styles/users.css";
 import "../../hospitals/styles/hospitals.css";
 import "../styles/devices.css";
 

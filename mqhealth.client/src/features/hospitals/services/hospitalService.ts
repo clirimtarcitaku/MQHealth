@@ -11,7 +11,7 @@ import type {
     GetHospitalsParams,
     HospitalDetail,
     HospitalList,
-    HospitalLookup,
+    HospitalLookupResponse,
     MutationResponse,
     UpdateHospitalRequest,
 } from "../types/hospital.types";

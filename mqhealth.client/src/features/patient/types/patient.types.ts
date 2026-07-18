@@ -19,3 +19,46 @@ export interface PatientActionResponse {
     code?: number;
     errors?: string[];
 }
+
+// Metrics and Health Data Types
+export interface PatientHealthMetric {
+    id: string;
+    medicalDeviceId: string;
+    deviceName: string;
+    measuredAtUtc: string;
+    heartRateBpm?: number;
+    bodyTemperatureCelsius?: number;
+}
+
+export interface PaginatedPatientMetrics {
+    items: PatientHealthMetric[];
+    totalCount: number;
+    pageIndex: number;
+    pageSize: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+}
+
+export interface PatientKpis {
+    lastHeartRateBpm?: number;
+    lastHeartRateReadingAt?: string;
+    lastBodyTemperatureCelsius?: number;
+    lastTemperatureReadingAt?: string;
+    averageHeartRateBpm?: number;
+    averageBodyTemperatureCelsius?: number;
+    totalReadingsCount: number;
+    dateRangeFrom: string;
+    dateRangeTo: string;
+}
+
+export interface PatientDevice {
+    id: string;
+    deviceIdentifier: string;
+    name?: string;
+    deviceType: string;
+    isActive: boolean;
+    lastHeartRateBpm?: number;
+    lastBodyTemperatureCelsius?: number;
+    lastReadingAtUtc?: string;
+    totalReadingsCount: number;
+}

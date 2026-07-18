@@ -9,7 +9,6 @@ import type {
     CreateDeviceRequest,
     DeviceMutationResponse,
     GetDevicesParams,
-    MedicalDevice,
     MedicalDeviceDetail,
     PaginatedMedicalDevices,
     UpdateDeviceRequest,

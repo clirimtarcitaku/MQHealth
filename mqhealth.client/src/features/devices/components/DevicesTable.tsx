@@ -15,10 +15,12 @@ import type {
     DeviceTypeEnum,
     MedicalDevice,
 } from "../types/device.types";
-import {
-    DeviceTypeEnum as DTE,
-    deviceTypeToString,
-} from "../types/device.types";
+import { deviceTypeToString } from "../types/device.types";
+
+interface MultiSelectOption {
+    value: DeviceTypeEnum;
+    label: string;
+}
 import { DEVICE_TYPE_OPTIONS } from "../constants/deviceConstants";
 import { getHospitals } from "../../hospitals/services/hospitalService";
 import type { HospitalList } from "../../hospitals/types/hospital.types";
@@ -107,45 +109,49 @@ function MultiSelectDropdown({
     }, [open]);
 
     return (
-        <div ref={wrapperRef} className="filter-group multi-select-wrapper">
+        <div ref={wrapperRef} className="filter-group device-type-select-wrapper">
             <label>{label}</label>
 
             <button
                 type="button"
-                className="multi-select-button"
+                className="device-type-select-button"
                 onClick={() => setOpen((c) => !c)}
             >
-                <span>
+                <span className="device-type-select-label">
                     {selectedLabels.length > 0
                         ? selectedLabels.join(", ")
                         : placeholder}
                 </span>
 
-                <span className="multi-select-arrow">
+                <span className="device-type-select-arrow">
                     {open ? "▲" : "▼"}
                 </span>
             </button>
 
             {open && (
-                <div className="multi-select-dropdown">
-                    {options.map((option) => (
-                        <label
-                            key={option.value}
-                            className="multi-select-option"
-                        >
-                            <input
-                                type="checkbox"
-                                checked={selectedValues.includes(option.value)}
-                                onChange={() => toggleValue(option.value)}
-                            />
+                <div className="device-type-select-dropdown">
+                    <div className="device-type-select-list">
+                        {options.map((option) => (
+                            <label
+                                key={option.value}
+                                className="device-type-select-option"
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={selectedValues.includes(option.value)}
+                                    onChange={() => toggleValue(option.value)}
+                                />
 
-                            <span>{option.label}</span>
-                        </label>
-                    ))}
+                                <span>{option.label}</span>
+                            </label>
+                        ))}
+                    </div>
+
+                    <div className="device-type-select-divider" />
 
                     <button
                         type="button"
-                        className="multi-select-clear"
+                        className="device-type-select-clear"
                         onClick={() => onChange([])}
                         disabled={selectedValues.length === 0}
                     >
