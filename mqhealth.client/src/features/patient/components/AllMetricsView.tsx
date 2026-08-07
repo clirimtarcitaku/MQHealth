@@ -127,8 +127,10 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
         setPageIndex(0);
     };
 
-    const sortIcon = (col: string) =>
-        sortBy === col ? (sortDirection === "asc" ? " ^" : " v") : "";
+    const sortIcon = (col: string) => {
+        if (sortBy !== col) return <span style={{ opacity: 0.3, marginLeft: 4 }}>↕</span>;
+        return <span style={{ marginLeft: 4, color: '#0f766e' }}>{sortDirection === 'asc' ? '↑' : '↓'}</span>;
+    };
 
     const formatDate = (s: string) =>
         new Date(s).toLocaleString(undefined, {

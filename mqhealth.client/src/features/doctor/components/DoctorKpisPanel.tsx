@@ -78,7 +78,9 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                     <div className="doctor-kpi-icon">&#128147;</div>
                     <div className="doctor-kpi-label">Avg Heart Rate</div>
                     <div className="doctor-kpi-value">
-                        {fmt(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: 16 }}>BPM</span>
+                        {kpis.averageHeartRateBpm != null
+                            ? <>{fmt(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: 16 }}>BPM</span></>
+                            : '\u2014'}
                     </div>
                     {(kpis.minHeartRateBpm != null || kpis.maxHeartRateBpm != null) && (
                         <div className="doctor-kpi-range">
@@ -93,7 +95,9 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                     <div className="doctor-kpi-icon">&#129668;</div>
                     <div className="doctor-kpi-label">Avg Temperature</div>
                     <div className="doctor-kpi-value">
-                        {fmt(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span>
+                        {kpis.averageBodyTemperatureCelsius != null
+                            ? <>{fmt(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span></>
+                            : '\u2014'}
                     </div>
                     {(kpis.minBodyTemperatureCelsius != null || kpis.maxBodyTemperatureCelsius != null) && (
                         <div className="doctor-kpi-range">

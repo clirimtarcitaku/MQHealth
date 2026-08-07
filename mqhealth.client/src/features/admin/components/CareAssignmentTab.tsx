@@ -69,6 +69,7 @@ export default function CareAssignmentTab() {
     const [doctors, setDoctors] = useState<AssignablePersonDto[]>([]);
     const [patients, setPatients] = useState<AssignablePersonDto[]>([]);
     const [hospitals, setHospitals] = useState<HospitalLookup[]>([]);
+    const [loadingPeople, setLoadingPeople] = useState(false);
 
     // Toast
     const [toast, setToast] = useState<ToastState | null>(null);
@@ -103,25 +104,39 @@ export default function CareAssignmentTab() {
         }, 380);
     }
 
-    // ---- Load dropdown data -----------------------------------------------
+    // ---- Hospital-first dropdown loading ---------------------------------
 
-    const loadDropdowns = useCallback(async () => {
-        const [drRes, ptRes, hpRes] = await Promise.all([
-            getDoctorsForAssignment(),
-            getPatientsForAssignment(),
-            getHospitalLookups(undefined, 0, 100),
+    async function loadHospitals() {
+        const hpRes = await getHospitalLookups(undefined, 0, 200);
+        setHospitals(hpRes.hospitals ?? []);
+    }
+
+    async function loadDoctorsAndPatients(hospitalId: string) {
+        if (!hospitalId) {
+            setDoctors([]);
+            setPatients([]);
+            return;
+        }
+        setLoadingPeople(true);
+        const [drRes, ptRes] = await Promise.all([
+            getDoctorsForAssignment(hospitalId),
+            getPatientsForAssignment(hospitalId),
         ]);
         if (drRes.success && drRes.data) setDoctors(drRes.data);
+        else setDoctors([]);
         if (ptRes.success && ptRes.data) setPatients(ptRes.data);
-        setHospitals(hpRes.hospitals ?? []);
-    }, []);
+        else setPatients([]);
+        setLoadingPeople(false);
+    }
 
     // ---- Modal open / close -----------------------------------------------
 
     function openModal() {
         setForm({ doctorProfileId: '', patientProfileId: '', hospitalId: '', notes: '' });
+        setDoctors([]);
+        setPatients([]);
         setModalError('');
-        loadDropdowns();
+        loadHospitals();
         setModalOpen(true);
     }
 
@@ -129,11 +144,21 @@ export default function CareAssignmentTab() {
         setModalOpen(false);
     }
 
+    // When hospital changes in the form — reload doctors/patients
+    async function handleHospitalChange(hospitalId: string) {
+        setForm(f => ({ ...f, hospitalId, doctorProfileId: '', patientProfileId: '' }));
+        await loadDoctorsAndPatients(hospitalId);
+    }
+
     // ---- Create assignment ------------------------------------------------
 
     async function handleCreate() {
-        if (!form.doctorProfileId || !form.patientProfileId || !form.hospitalId) {
-            setModalError('Please select a doctor, patient, and hospital.');
+        if (!form.hospitalId) {
+            setModalError('Please select a hospital first.');
+            return;
+        }
+        if (!form.doctorProfileId || !form.patientProfileId) {
+            setModalError('Please select both a doctor and a patient.');
             return;
         }
         setCreating(true);
@@ -190,13 +215,6 @@ export default function CareAssignmentTab() {
                     <div className="ca-stat-body">
                         <p>{activeCount}</p>
                         <small>Active on This Page</small>
-                    </div>
-                </div>
-                <div className="ca-stat-card">
-                    <div className="ca-stat-icon slate">📋</div>
-                    <div className="ca-stat-body">
-                        <p>{PAGE_SIZE}</p>
-                        <small>Per Page</small>
                     </div>
                 </div>
             </div>
@@ -333,6 +351,22 @@ export default function CareAssignmentTab() {
                             {modalError && <div className="ca-error-msg">{modalError}</div>}
 
                             <div className="ca-field">
+                                <label>Hospital</label>
+                                <select
+                                    className="ca-select"
+                                    value={form.hospitalId}
+                                    onChange={e => handleHospitalChange(e.target.value)}
+                                >
+                                    <option value="">Select a hospital…</option>
+                                    {hospitals.map(h => (
+                                        <option key={h.id} value={h.id}>
+                                            {h.name}{h.city ? ` — ${h.city}` : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="ca-field">
                                 <label>Doctor</label>
                                 <select
                                     className="ca-select"
@@ -359,22 +393,6 @@ export default function CareAssignmentTab() {
                                     {patients.map(p => (
                                         <option key={p.profileId} value={p.profileId}>
                                             {p.fullName}{p.extra ? ` (MRN: ${p.extra})` : ''}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div className="ca-field">
-                                <label>Hospital</label>
-                                <select
-                                    className="ca-select"
-                                    value={form.hospitalId}
-                                    onChange={e => setForm(f => ({ ...f, hospitalId: e.target.value }))}
-                                >
-                                    <option value="">Select a hospital…</option>
-                                    {hospitals.map(h => (
-                                        <option key={h.id} value={h.id}>
-                                            {h.name}{h.city ? ` — ${h.city}` : ''}
                                         </option>
                                     ))}
                                 </select>

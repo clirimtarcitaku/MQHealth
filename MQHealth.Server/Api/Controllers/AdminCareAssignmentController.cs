@@ -2,7 +2,8 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MQHealth.Server.Domain.Enums;
-using MQHealth.Server.Features.Admin.CareAssignment;
+using MQHealth.Server.Features.Admin.CareAssignment.Commands;
+using MQHealth.Server.Features.Admin.CareAssignment.Queries;
 using System.Security.Claims;
 
 namespace MQHealth.Server.Api.Controllers;
@@ -39,16 +40,16 @@ public class AdminCareAssignmentController(IMediator mediator) : ControllerBase
     }
 
     [HttpGet("doctors")]
-    public async Task<IActionResult> GetDoctors([FromQuery] string? search)
+    public async Task<IActionResult> GetDoctors([FromQuery] Guid hospitalId, [FromQuery] string? search)
     {
-        var result = await _mediator.Send(new GetDoctorsForAssignment.Query { Search = search });
+        var result = await _mediator.Send(new GetHospitalAssignableDoctorsQuery { HospitalId = hospitalId, Search = search });
         return Ok(result);
     }
 
     [HttpGet("patients")]
-    public async Task<IActionResult> GetPatients([FromQuery] string? search)
+    public async Task<IActionResult> GetPatients([FromQuery] Guid hospitalId, [FromQuery] string? search)
     {
-        var result = await _mediator.Send(new GetPatientsForAssignment.Query { Search = search });
+        var result = await _mediator.Send(new GetHospitalAssignablePatientsQuery { HospitalId = hospitalId, Search = search });
         return Ok(result);
     }
 

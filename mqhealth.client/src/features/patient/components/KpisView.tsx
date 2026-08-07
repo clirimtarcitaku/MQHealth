@@ -57,7 +57,7 @@ function getDateRangeForPreset(
 }
 
 function formatKpiDate(s?: string): string {
-    if (!s) return "N/A";
+    if (!s) return '\u2014';
     return new Date(s).toLocaleString(undefined, {
         year: "numeric", month: "short", day: "numeric",
         hour: "2-digit", minute: "2-digit",
@@ -65,7 +65,7 @@ function formatKpiDate(s?: string): string {
 }
 
 function fmtNum(v?: number | null, decimals = 2): string {
-    if (v == null) return "N/A";
+    if (v == null) return "\u2014";
     return v.toFixed(decimals);
 }
 
@@ -209,7 +209,11 @@ export default function KpisView() {
 
                     <div className="kpi-card">
                         <div className="kpi-card-title">Avg Heart Rate</div>
-                        <div className="kpi-value">{fmtNum(kpis.averageHeartRateBpm)} BPM</div>
+                        <div className="kpi-value">
+                            {kpis.averageHeartRateBpm != null
+                                ? <>{fmtNum(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: '0.65em', opacity: 0.7 }}>BPM</span></>
+                                : '\u2014'}
+                        </div>
                         <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
                     </div>
 
@@ -225,7 +229,11 @@ export default function KpisView() {
 
                     <div className="kpi-card">
                         <div className="kpi-card-title">Avg Temperature</div>
-                        <div className="kpi-value">{fmtNum(kpis.averageBodyTemperatureCelsius)} &deg;C</div>
+                        <div className="kpi-value">
+                            {kpis.averageBodyTemperatureCelsius != null
+                                ? <>{fmtNum(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: '0.65em', opacity: 0.7 }}>&deg;C</span></>
+                                : '\u2014'}
+                        </div>
                         <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
                     </div>
 

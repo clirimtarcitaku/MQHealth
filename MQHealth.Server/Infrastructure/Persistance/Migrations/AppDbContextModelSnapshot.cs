@@ -772,65 +772,6 @@ namespace MQHealth.Server.Migrations
                     b.ToTable("users", (string)null);
                 });
 
-            modelBuilder.Entity("MQHealth.Server.Domain.Entities.UserHospitalMembership", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTime?>("ApprovedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("approved_at");
-
-                    b.Property<Guid?>("ApprovedByUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("approved_by_user_id");
-
-                    b.Property<Guid>("HospitalId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("hospital_id");
-
-                    b.Property<bool>("IsPrimary")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_primary");
-
-                    b.Property<DateTime>("RequestedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("requested_at");
-
-                    b.Property<int>("Role")
-                        .HasColumnType("integer")
-                        .HasColumnName("role");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ApprovedByUserId");
-
-                    b.HasIndex("Status");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("HospitalId", "Role");
-
-                    b.HasIndex("HospitalId", "Status");
-
-                    b.HasIndex("UserId", "HospitalId")
-                        .IsUnique();
-
-                    b.HasIndex("UserId", "IsPrimary");
-
-                    b.ToTable("user_hospital_membership", (string)null);
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
                     b.Property<Guid>("Id")
@@ -981,6 +922,53 @@ namespace MQHealth.Server.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("asp_net_user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("UserHospitalMembership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<Guid>("HospitalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hospital_id");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_primary");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("HospitalId");
+
+                    b.HasIndex("IsPrimary");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "HospitalId")
+                        .IsUnique();
+
+                    b.ToTable("user_hospital_membership", (string)null);
                 });
 
             modelBuilder.Entity("MQHealth.Server.Domain.Entities.CareAssignment", b =>
@@ -1140,32 +1128,6 @@ namespace MQHealth.Server.Migrations
                     b.Navigation("PatientProfile");
                 });
 
-            modelBuilder.Entity("MQHealth.Server.Domain.Entities.UserHospitalMembership", b =>
-                {
-                    b.HasOne("MQHealth.Server.Domain.Entities.User", "ApprovedByUser")
-                        .WithMany()
-                        .HasForeignKey("ApprovedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("MQHealth.Server.Domain.Entities.Hospital", "Hospital")
-                        .WithMany("UserHospitalMemberships")
-                        .HasForeignKey("HospitalId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MQHealth.Server.Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("ApprovedByUser");
-
-                    b.Navigation("Hospital");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -1217,6 +1179,32 @@ namespace MQHealth.Server.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UserHospitalMembership", b =>
+                {
+                    b.HasOne("MQHealth.Server.Domain.Entities.User", "ApprovedByUser")
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MQHealth.Server.Domain.Entities.Hospital", "Hospital")
+                        .WithMany("UserHospitalMemberships")
+                        .HasForeignKey("HospitalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MQHealth.Server.Domain.Entities.User", "User")
+                        .WithMany("HospitalMemberships")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ApprovedByUser");
+
+                    b.Navigation("Hospital");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MQHealth.Server.Domain.Entities.DoctorProfile", b =>
                 {
                     b.Navigation("CareAssignments");
@@ -1243,6 +1231,11 @@ namespace MQHealth.Server.Migrations
                     b.Navigation("CareAssignments");
 
                     b.Navigation("Rooms");
+                });
+
+            modelBuilder.Entity("MQHealth.Server.Domain.Entities.User", b =>
+                {
+                    b.Navigation("HospitalMemberships");
                 });
 #pragma warning restore 612, 618
         }

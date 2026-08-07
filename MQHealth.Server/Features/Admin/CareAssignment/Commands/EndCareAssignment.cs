@@ -1,34 +1,17 @@
-using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
-using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
-namespace MQHealth.Server.Features.Admin.CareAssignment;
+namespace MQHealth.Server.Features.Admin.CareAssignment.Commands;
 
-public class CreateCareAssignment
+public class EndCareAssignment
 {
     public class Command : IRequest<Result<CareAssignmentDto>>
     {
-        public Guid DoctorProfileId { get; set; }
-        public Guid PatientProfileId { get; set; }
-        public Guid HospitalId { get; set; }
-        public string? Notes { get; set; }
-        public Guid AssignedByUserId { get; set; }
-    }
-
-    public class CommandValidator : AbstractValidator<Command>
-    {
-        public CommandValidator()
-        {
-            RuleFor(x => x.DoctorProfileId).NotEmpty();
-            RuleFor(x => x.PatientProfileId).NotEmpty();
-            RuleFor(x => x.HospitalId).NotEmpty();
-            RuleFor(x => x.Notes).MaximumLength(1000).When(x => x.Notes != null);
-        }
+        public Guid Id { get; set; }
     }
 
     public class CommandHandler(AppDbContext context)
@@ -40,40 +23,29 @@ public class CreateCareAssignment
             Command request,
             CancellationToken cancellationToken)
         {
-            // Check for an existing active assignment for this doctor+patient+hospital
-            var existing = await _context.CareAssignments
-                .AsNoTracking()
-                .AnyAsync(x =>
-                    x.DoctorProfileId == request.DoctorProfileId &&
-                    x.PatientProfileId == request.PatientProfileId &&
-                    x.HospitalId == request.HospitalId &&
-                    x.Status == CareAssignmentStatus.Active,
-                    cancellationToken);
+            var assignment = await _context.CareAssignments
+                .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
-            if (existing)
+            if (assignment is null)
+            {
+                return Result<CareAssignmentDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Care assignment not found.");
+            }
+
+            if (assignment.Status != CareAssignmentStatus.Active)
             {
                 return Result<CareAssignmentDto>.Failure(
                     ApiErrorCode.BadRequest,
-                    "This patient is already actively assigned to this doctor at the selected hospital.");
+                    "Only active assignments can be ended.");
             }
 
-            var assignment = new Domain.Entities.CareAssignment
-            {
-                Id = Guid.NewGuid(),
-                DoctorProfileId = request.DoctorProfileId,
-                PatientProfileId = request.PatientProfileId,
-                HospitalId = request.HospitalId,
-                Status = CareAssignmentStatus.Active,
-                AssignedAt = DateTime.UtcNow,
-                AssignedByUserId = request.AssignedByUserId,
-                Notes = request.Notes
-            };
+            assignment.Status = CareAssignmentStatus.Ended;
+            assignment.EndedAt = DateTime.UtcNow;
 
-            _context.CareAssignments.Add(assignment);
             await _context.SaveChangesAsync(cancellationToken);
 
-            // Reload with navigation properties for the response
-            var created = await _context.CareAssignments
+            var updated = await _context.CareAssignments
                 .AsNoTracking()
                 .Include(x => x.DoctorProfile).ThenInclude(d => d.User)
                 .Include(x => x.PatientProfile).ThenInclude(p => p.User)
@@ -102,7 +74,7 @@ public class CreateCareAssignment
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
-            return Result<CareAssignmentDto>.Success(created!);
+            return Result<CareAssignmentDto>.Success(updated!);
         }
     }
 }

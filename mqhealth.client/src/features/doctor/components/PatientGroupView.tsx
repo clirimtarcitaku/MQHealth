@@ -156,7 +156,7 @@ export default function PatientGroupView({ activeOnly }: Props) {
         loadMetrics(applied, 0, sortBy, sortDir);
         setPageIndex(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [applied]);
+    }, [applied, loadKpis, loadMetrics]);
 
     // Reload table when sort/page changes
     useEffect(() => {
@@ -313,8 +313,11 @@ export default function PatientGroupView({ activeOnly }: Props) {
                         isLoading={loadingKpis}
                     />
                 )}
+                {subTab === "kpis" && loadingKpis && (
+                    <div className="doctor-empty">Loading KPIs...</div>
+                )}
                 {subTab === "kpis" && !kpis && !loadingKpis && (
-                    <div className="doctor-empty">Select filters and click Apply to load KPIs.</div>
+                    <div className="doctor-empty">No data available for the selected filters and date range.</div>
                 )}
                 {subTab === "table" && (
                     <DoctorMetricsTable

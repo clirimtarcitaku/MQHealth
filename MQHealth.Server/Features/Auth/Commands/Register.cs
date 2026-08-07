@@ -154,8 +154,6 @@ public class Register
                 Id = Guid.NewGuid(),
                 UserId = user.Id,
                 HospitalId = hospital.Id,
-                Role = request.Role,
-                Status = UserStatus.Pending,
                 IsPrimary = true,
                 RequestedAt = now,
                 ApprovedAt = null,

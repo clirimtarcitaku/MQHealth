@@ -98,14 +98,18 @@ export async function getCareAssignments(params: {
     return get<PaginatedCareAssignmentsDto>(`/admin/care-assignments?${qs}`);
 }
 
-export async function getDoctorsForAssignment(search?: string): Promise<ServiceResult<AssignablePersonDto[]>> {
-    const qs = search ? `?search=${encodeURIComponent(search)}` : '';
-    return get<AssignablePersonDto[]>(`/admin/care-assignments/doctors${qs}`);
+export async function getDoctorsForAssignment(hospitalId: string, search?: string): Promise<ServiceResult<AssignablePersonDto[]>> {
+    const params = new URLSearchParams();
+    params.set('hospitalId', hospitalId);
+    if (search) params.set('search', search);
+    return get<AssignablePersonDto[]>(`/admin/care-assignments/doctors?${params}`);
 }
 
-export async function getPatientsForAssignment(search?: string): Promise<ServiceResult<AssignablePersonDto[]>> {
-    const qs = search ? `?search=${encodeURIComponent(search)}` : '';
-    return get<AssignablePersonDto[]>(`/admin/care-assignments/patients${qs}`);
+export async function getPatientsForAssignment(hospitalId: string, search?: string): Promise<ServiceResult<AssignablePersonDto[]>> {
+    const params = new URLSearchParams();
+    params.set('hospitalId', hospitalId);
+    if (search) params.set('search', search);
+    return get<AssignablePersonDto[]>(`/admin/care-assignments/patients?${params}`);
 }
 
 export async function createCareAssignment(data: CreateAssignmentRequest): Promise<ServiceResult<CareAssignmentDto>> {

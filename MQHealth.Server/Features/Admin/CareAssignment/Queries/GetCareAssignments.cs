@@ -5,7 +5,7 @@ using MQHealth.Server.Application.DTOs;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
-namespace MQHealth.Server.Features.Admin.CareAssignment;
+namespace MQHealth.Server.Features.Admin.CareAssignment.Queries;
 
 public class GetCareAssignments
 {

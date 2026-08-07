@@ -15,7 +15,6 @@ public class UserConfig : IEntityTypeConfiguration<User>
         builder.Property(x => x.Id)
             .HasColumnName("id");
 
-
         builder.Property(x => x.UserName)
             .HasColumnName("user_name");
 
@@ -58,7 +57,6 @@ public class UserConfig : IEntityTypeConfiguration<User>
         builder.Property(x => x.AccessFailedCount)
             .HasColumnName("access_failed_count");
 
-
         builder.Property(x => x.FirstName)
             .HasColumnName("first_name")
             .HasMaxLength(150)
@@ -92,7 +90,6 @@ public class UserConfig : IEntityTypeConfiguration<User>
 
         builder.Property(x => x.UpdatedAt)
             .HasColumnName("updated_at");
-
 
         builder.HasIndex(x => x.Email)
             .IsUnique();
