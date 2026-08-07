@@ -103,12 +103,14 @@ export default function PatientGroupView({ activeOnly }: Props) {
         setTimeout(() => setToastMsg(""), 4000);
     }, []);
 
-    // Load patients for dropdown (no apply needed — always fresh)
+    // Load the full (unscoped) patient list once for the dropdowns — kept
+    // unscoped so the Hospital dropdown always lists every hospital the
+    // doctor works at, regardless of which hospital is currently selected.
     useEffect(() => {
-        getDoctorPatients(activeOnly, applied.hospitalId).then((res) => {
+        getDoctorPatients(activeOnly).then((res) => {
             if (res.success && res.data) setPatients(res.data);
         });
-    }, [activeOnly, applied.hospitalId]);
+    }, [activeOnly]);
 
     // Unique hospitals derived from patient list
     const hospitals = Array.from(
@@ -212,24 +214,29 @@ export default function PatientGroupView({ activeOnly }: Props) {
                     </select>
                 </div>
 
-                {/* Patient filter */}
+                {/* Patient filter — requires a hospital to be selected first */}
                 <div className="doctor-filter-group">
                     <label>Patient</label>
                     <select
                         value={draft.patientProfileId ?? ""}
+                        disabled={!draft.hospitalId}
+                        title={!draft.hospitalId ? "Select a hospital first" : undefined}
                         onChange={(e) => setDraft((d) => ({
                             ...d,
                             patientProfileId: e.target.value || undefined,
                         }))}
                     >
-                        <option value="">All patients</option>
-                        {patients
-                            .filter((p) => !draft.hospitalId || p.hospitalId === draft.hospitalId)
-                            .map((p) => (
-                                <option key={p.patientProfileId} value={p.patientProfileId}>
-                                    {p.fullName}{p.mrn ? ` (${p.mrn})` : ""}
-                                </option>
-                            ))}
+                        <option value="">
+                            {draft.hospitalId ? "All patients" : "Select a hospital first"}
+                        </option>
+                        {draft.hospitalId &&
+                            patients
+                                .filter((p) => p.hospitalId === draft.hospitalId)
+                                .map((p) => (
+                                    <option key={p.patientProfileId} value={p.patientProfileId}>
+                                        {p.fullName}{p.mrn ? ` (${p.mrn})` : ""}
+                                    </option>
+                                ))}
                     </select>
                 </div>
 

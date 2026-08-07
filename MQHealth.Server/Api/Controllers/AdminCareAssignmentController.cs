@@ -22,6 +22,8 @@ public class AdminCareAssignmentController(IMediator mediator) : ControllerBase
         [FromQuery] Guid? hospitalId,
         [FromQuery] CareAssignmentStatus? status,
         [FromQuery] string? search,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDirection = null,
         [FromQuery] int pageIndex = 0,
         [FromQuery] int pageSize = 20)
     {
@@ -32,6 +34,8 @@ public class AdminCareAssignmentController(IMediator mediator) : ControllerBase
             HospitalId = hospitalId,
             Status = status,
             Search = search,
+            SortBy = sortBy,
+            SortDirection = sortDirection,
             PageIndex = pageIndex,
             PageSize = pageSize
         });

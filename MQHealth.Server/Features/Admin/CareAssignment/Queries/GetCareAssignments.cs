@@ -16,6 +16,8 @@ public class GetCareAssignments
         public Guid? HospitalId { get; set; }
         public CareAssignmentStatus? Status { get; set; }
         public string? Search { get; set; }
+        public string? SortBy { get; set; }
+        public string? SortDirection { get; set; }
         public int PageIndex { get; set; } = 0;
         public int PageSize { get; set; } = 20;
     }
@@ -60,8 +62,32 @@ public class GetCareAssignments
 
             var total = await query.CountAsync(cancellationToken);
 
+            var descending = !string.Equals(
+                request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase);
+
+            query = request.SortBy?.Trim().ToLower() switch
+            {
+                "doctor" => descending
+                    ? query.OrderByDescending(x => x.DoctorProfile.User.FirstName).ThenByDescending(x => x.DoctorProfile.User.LastName)
+                    : query.OrderBy(x => x.DoctorProfile.User.FirstName).ThenBy(x => x.DoctorProfile.User.LastName),
+                "patient" => descending
+                    ? query.OrderByDescending(x => x.PatientProfile.User.FirstName).ThenByDescending(x => x.PatientProfile.User.LastName)
+                    : query.OrderBy(x => x.PatientProfile.User.FirstName).ThenBy(x => x.PatientProfile.User.LastName),
+                "hospital" => descending
+                    ? query.OrderByDescending(x => x.Hospital.Name)
+                    : query.OrderBy(x => x.Hospital.Name),
+                "status" => descending
+                    ? query.OrderByDescending(x => x.Status)
+                    : query.OrderBy(x => x.Status),
+                "endedat" => descending
+                    ? query.OrderByDescending(x => x.EndedAt)
+                    : query.OrderBy(x => x.EndedAt),
+                _ => descending
+                    ? query.OrderByDescending(x => x.AssignedAt)
+                    : query.OrderBy(x => x.AssignedAt),
+            };
+
             var items = await query
-                .OrderByDescending(x => x.AssignedAt)
                 .Skip(request.PageIndex * request.PageSize)
                 .Take(request.PageSize)
                 .Select(x => new CareAssignmentDto

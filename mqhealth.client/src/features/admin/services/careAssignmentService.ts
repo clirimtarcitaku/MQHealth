@@ -91,6 +91,8 @@ export async function getCareAssignments(params: {
     hospitalId?: string;
     status?: string;
     search?: string;
+    sortBy?: string;
+    sortDirection?: string;
     pageIndex?: number;
     pageSize?: number;
 }): Promise<ServiceResult<PaginatedCareAssignmentsDto>> {

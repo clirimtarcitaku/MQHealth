@@ -52,6 +52,8 @@ export default function CareAssignmentTab() {
     const [pageIndex, setPageIndex] = useState(0);
     const [search, setSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState<'Active' | 'Ended' | ''>('');
+    const [sortBy, setSortBy] = useState('assignedAt');
+    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
     const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Modal state
@@ -76,11 +78,13 @@ export default function CareAssignmentTab() {
 
     // ---- Load assignments -------------------------------------------------
 
-    const loadData = useCallback(async (pg: number, srch: string, status: string) => {
+    const loadData = useCallback(async (pg: number, srch: string, status: string, sb: string, sd: string) => {
         setLoading(true);
         const res = await getCareAssignments({
             search: srch || undefined,
             status: status || undefined,
+            sortBy: sb,
+            sortDirection: sd,
             pageIndex: pg,
             pageSize: PAGE_SIZE,
         });
@@ -91,8 +95,8 @@ export default function CareAssignmentTab() {
     }, []);
 
     useEffect(() => {
-        loadData(pageIndex, search, filterStatus);
-    }, [loadData, pageIndex, filterStatus]);
+        loadData(pageIndex, search, filterStatus, sortBy, sortDirection);
+    }, [loadData, pageIndex, filterStatus, sortBy, sortDirection]);
 
     // Debounce search input
     function handleSearchChange(value: string) {
@@ -100,8 +104,23 @@ export default function CareAssignmentTab() {
         setPageIndex(0);
         if (searchTimer.current) clearTimeout(searchTimer.current);
         searchTimer.current = setTimeout(() => {
-            loadData(0, value, filterStatus);
+            loadData(0, value, filterStatus, sortBy, sortDirection);
         }, 380);
+    }
+
+    function handleSort(column: string) {
+        if (sortBy === column) {
+            setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
+        } else {
+            setSortBy(column);
+            setSortDirection('desc');
+        }
+        setPageIndex(0);
+    }
+
+    function sortIcon(column: string) {
+        if (sortBy !== column) return <span style={{ opacity: 0.3, marginLeft: 4 }}>↕</span>;
+        return <span style={{ marginLeft: 4 }}>{sortDirection === 'asc' ? '↑' : '↓'}</span>;
     }
 
     // ---- Hospital-first dropdown loading ---------------------------------
@@ -173,7 +192,7 @@ export default function CareAssignmentTab() {
         if (res.success) {
             setModalOpen(false);
             setToast({ message: 'Patient successfully assigned to doctor.', type: 'success' });
-            loadData(pageIndex, search, filterStatus);
+            loadData(pageIndex, search, filterStatus, sortBy, sortDirection);
         } else {
             setModalError(res.message ?? 'Failed to create assignment.');
         }
@@ -185,7 +204,7 @@ export default function CareAssignmentTab() {
         const res = await endCareAssignment(id);
         if (res.success) {
             setToast({ message: 'Assignment ended.', type: 'success' });
-            loadData(pageIndex, search, filterStatus);
+            loadData(pageIndex, search, filterStatus, sortBy, sortDirection);
         } else {
             setToast({ message: res.message ?? 'Failed to end assignment.', type: 'error' });
         }
@@ -268,12 +287,24 @@ export default function CareAssignmentTab() {
                         <table className="ca-table">
                             <thead>
                                 <tr>
-                                    <th>Doctor</th>
-                                    <th>Patient</th>
-                                    <th>Hospital</th>
-                                    <th>Status</th>
-                                    <th>Assigned</th>
-                                    <th>Ended</th>
+                                    <th onClick={() => handleSort('doctor')} style={{ cursor: 'pointer' }}>
+                                        Doctor{sortIcon('doctor')}
+                                    </th>
+                                    <th onClick={() => handleSort('patient')} style={{ cursor: 'pointer' }}>
+                                        Patient{sortIcon('patient')}
+                                    </th>
+                                    <th onClick={() => handleSort('hospital')} style={{ cursor: 'pointer' }}>
+                                        Hospital{sortIcon('hospital')}
+                                    </th>
+                                    <th onClick={() => handleSort('status')} style={{ cursor: 'pointer' }}>
+                                        Status{sortIcon('status')}
+                                    </th>
+                                    <th onClick={() => handleSort('assignedAt')} style={{ cursor: 'pointer' }}>
+                                        Assigned{sortIcon('assignedAt')}
+                                    </th>
+                                    <th onClick={() => handleSort('endedAt')} style={{ cursor: 'pointer' }}>
+                                        Ended{sortIcon('endedAt')}
+                                    </th>
                                     <th>Assigned By</th>
                                     <th></th>
                                 </tr>

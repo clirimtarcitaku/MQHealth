@@ -199,43 +199,41 @@ export default function KpisView() {
             {/* KPI cards */}
             {kpis ? (
                 <div className="kpis-cards-container">
-                    <div className="kpi-card">
-                        <div className="kpi-card-title">Last Heart Rate</div>
-                        <div className="kpi-value">
-                            {kpis.lastHeartRateBpm != null ? `${kpis.lastHeartRateBpm} BPM` : "No data"}
+                    {kpis.lastHeartRateBpm != null && (
+                        <div className="kpi-card">
+                            <div className="kpi-card-title">Last Heart Rate</div>
+                            <div className="kpi-value">{kpis.lastHeartRateBpm} BPM</div>
+                            <div className="kpi-timestamp">{formatKpiDate(kpis.lastHeartRateReadingAt)}</div>
                         </div>
-                        <div className="kpi-timestamp">{formatKpiDate(kpis.lastHeartRateReadingAt)}</div>
-                    </div>
+                    )}
 
-                    <div className="kpi-card">
-                        <div className="kpi-card-title">Avg Heart Rate</div>
-                        <div className="kpi-value">
-                            {kpis.averageHeartRateBpm != null
-                                ? <>{fmtNum(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: '0.65em', opacity: 0.7 }}>BPM</span></>
-                                : '\u2014'}
+                    {kpis.averageHeartRateBpm != null && (
+                        <div className="kpi-card">
+                            <div className="kpi-card-title">Avg Heart Rate</div>
+                            <div className="kpi-value">
+                                {fmtNum(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: '0.65em', opacity: 0.7 }}>BPM</span>
+                            </div>
+                            <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
                         </div>
-                        <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
-                    </div>
+                    )}
 
-                    <div className="kpi-card">
-                        <div className="kpi-card-title">Last Temperature</div>
-                        <div className="kpi-value">
-                            {kpis.lastBodyTemperatureCelsius != null
-                                ? `${kpis.lastBodyTemperatureCelsius.toFixed(2)} \u00B0C`
-                                : "No data"}
+                    {kpis.lastBodyTemperatureCelsius != null && (
+                        <div className="kpi-card">
+                            <div className="kpi-card-title">Last Temperature</div>
+                            <div className="kpi-value">{kpis.lastBodyTemperatureCelsius.toFixed(2)} \u00B0C</div>
+                            <div className="kpi-timestamp">{formatKpiDate(kpis.lastTemperatureReadingAt)}</div>
                         </div>
-                        <div className="kpi-timestamp">{formatKpiDate(kpis.lastTemperatureReadingAt)}</div>
-                    </div>
+                    )}
 
-                    <div className="kpi-card">
-                        <div className="kpi-card-title">Avg Temperature</div>
-                        <div className="kpi-value">
-                            {kpis.averageBodyTemperatureCelsius != null
-                                ? <>{fmtNum(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: '0.65em', opacity: 0.7 }}>&deg;C</span></>
-                                : '\u2014'}
+                    {kpis.averageBodyTemperatureCelsius != null && (
+                        <div className="kpi-card">
+                            <div className="kpi-card-title">Avg Temperature</div>
+                            <div className="kpi-value">
+                                {fmtNum(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: '0.65em', opacity: 0.7 }}>&deg;C</span>
+                            </div>
+                            <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
                         </div>
-                        <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
-                    </div>
+                    )}
 
                     <div className="kpi-card info-card">
                         <div className="kpi-card-title">Total Readings</div>

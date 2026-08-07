@@ -33,6 +33,11 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
         );
     }
 
+    const hasHeartRate = kpis.averageHeartRateBpm != null;
+    const hasTemperature = kpis.averageBodyTemperatureCelsius != null;
+    const hasLastHeartRate = kpis.lastHeartRateBpm != null;
+    const hasLastTemperature = kpis.lastBodyTemperatureCelsius != null;
+
     return (
         <div>
             {/* Live state — only when single patient selected */}
@@ -74,61 +79,62 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
             {/* Aggregate KPIs */}
             <div className="doctor-kpis-grid">
                 {/* Heart rate average */}
-                <div className="doctor-kpi-card">
-                    <div className="doctor-kpi-icon">&#128147;</div>
-                    <div className="doctor-kpi-label">Avg Heart Rate</div>
-                    <div className="doctor-kpi-value">
-                        {kpis.averageHeartRateBpm != null
-                            ? <>{fmt(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: 16 }}>BPM</span></>
-                            : '\u2014'}
-                    </div>
-                    {(kpis.minHeartRateBpm != null || kpis.maxHeartRateBpm != null) && (
-                        <div className="doctor-kpi-range">
-                            <span>Min {kpis.minHeartRateBpm ?? "—"}</span>
-                            <span>Max {kpis.maxHeartRateBpm ?? "—"}</span>
+                {hasHeartRate && (
+                    <div className="doctor-kpi-card">
+                        <div className="doctor-kpi-icon">&#128147;</div>
+                        <div className="doctor-kpi-label">Avg Heart Rate</div>
+                        <div className="doctor-kpi-value">
+                            {fmt(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: 16 }}>BPM</span>
                         </div>
-                    )}
-                </div>
+                        {(kpis.minHeartRateBpm != null || kpis.maxHeartRateBpm != null) && (
+                            <div className="doctor-kpi-range">
+                                <span>Min {kpis.minHeartRateBpm ?? "—"}</span>
+                                <span>Max {kpis.maxHeartRateBpm ?? "—"}</span>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Temperature average */}
-                <div className="doctor-kpi-card">
-                    <div className="doctor-kpi-icon">&#129668;</div>
-                    <div className="doctor-kpi-label">Avg Temperature</div>
-                    <div className="doctor-kpi-value">
-                        {kpis.averageBodyTemperatureCelsius != null
-                            ? <>{fmt(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span></>
-                            : '\u2014'}
-                    </div>
-                    {(kpis.minBodyTemperatureCelsius != null || kpis.maxBodyTemperatureCelsius != null) && (
-                        <div className="doctor-kpi-range">
-                            <span>Min {fmt(kpis.minBodyTemperatureCelsius)}</span>
-                            <span>Max {fmt(kpis.maxBodyTemperatureCelsius)}</span>
+                {hasTemperature && (
+                    <div className="doctor-kpi-card">
+                        <div className="doctor-kpi-icon">&#129668;</div>
+                        <div className="doctor-kpi-label">Avg Temperature</div>
+                        <div className="doctor-kpi-value">
+                            {fmt(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span>
                         </div>
-                    )}
-                </div>
+                        {(kpis.minBodyTemperatureCelsius != null || kpis.maxBodyTemperatureCelsius != null) && (
+                            <div className="doctor-kpi-range">
+                                <span>Min {fmt(kpis.minBodyTemperatureCelsius)}</span>
+                                <span>Max {fmt(kpis.maxBodyTemperatureCelsius)}</span>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Last heart rate */}
-                <div className="doctor-kpi-card highlight">
-                    <div className="doctor-kpi-icon">&#128337;</div>
-                    <div className="doctor-kpi-label">Last Heart Rate</div>
-                    <div className="doctor-kpi-value">
-                        {kpis.lastHeartRateBpm ?? "—"}
-                        {kpis.lastHeartRateBpm != null && <span style={{ fontSize: 16 }}> BPM</span>}
+                {hasLastHeartRate && (
+                    <div className="doctor-kpi-card highlight">
+                        <div className="doctor-kpi-icon">&#128337;</div>
+                        <div className="doctor-kpi-label">Last Heart Rate</div>
+                        <div className="doctor-kpi-value">
+                            {kpis.lastHeartRateBpm} <span style={{ fontSize: 16 }}> BPM</span>
+                        </div>
+                        <div className="doctor-kpi-sub">{fmtDate(kpis.lastHeartRateReadingAt)}</div>
                     </div>
-                    <div className="doctor-kpi-sub">{fmtDate(kpis.lastHeartRateReadingAt)}</div>
-                </div>
+                )}
 
                 {/* Last temperature */}
-                <div className="doctor-kpi-card highlight">
-                    <div className="doctor-kpi-icon">&#128197;</div>
-                    <div className="doctor-kpi-label">Last Temperature</div>
-                    <div className="doctor-kpi-value">
-                        {kpis.lastBodyTemperatureCelsius != null
-                            ? <>{fmt(kpis.lastBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span></>
-                            : "—"}
+                {hasLastTemperature && (
+                    <div className="doctor-kpi-card highlight">
+                        <div className="doctor-kpi-icon">&#128197;</div>
+                        <div className="doctor-kpi-label">Last Temperature</div>
+                        <div className="doctor-kpi-value">
+                            {fmt(kpis.lastBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span>
+                        </div>
+                        <div className="doctor-kpi-sub">{fmtDate(kpis.lastTemperatureReadingAt)}</div>
                     </div>
-                    <div className="doctor-kpi-sub">{fmtDate(kpis.lastTemperatureReadingAt)}</div>
-                </div>
+                )}
 
                 {/* Total readings */}
                 <div className="doctor-kpi-card">

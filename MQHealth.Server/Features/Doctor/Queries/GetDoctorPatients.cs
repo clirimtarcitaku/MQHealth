@@ -59,10 +59,9 @@ public class GetDoctorPatients
             if (request.HospitalId.HasValue)
                 query = query.Where(x => x.HospitalId == request.HospitalId.Value);
 
-            var patients = await query
+            var assignments = await query
                 .Include(x => x.PatientProfile).ThenInclude(p => p.User)
                 .Include(x => x.Hospital)
-                .OrderBy(x => x.PatientProfile.User.LastName)
                 .Select(x => new DoctorPatientDto
                 {
                     PatientProfileId = x.PatientProfileId,
@@ -75,6 +74,12 @@ public class GetDoctorPatients
                     AssignedAt = x.AssignedAt
                 })
                 .ToListAsync(cancellationToken);
+
+            var patients = assignments
+                .GroupBy(x => (x.PatientProfileId, x.HospitalId))
+                .Select(g => g.OrderByDescending(x => x.AssignedAt).First())
+                .OrderBy(x => x.FullName)
+                .ToList();
 
             return Result<List<DoctorPatientDto>>.Success(patients);
         }
