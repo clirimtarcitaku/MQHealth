@@ -16,7 +16,7 @@ export default function MetricsTab({
     return (
         <div className="metrics-tab-container">
             {/* Sub-tab Navigation */}
-            <div className="subtab-navigation">
+            <div className="subtab-navigation scrollable-tabs">
                 <button
                     className={`subtab-button ${activeSubTab === "all" ? "active" : ""}`}
                     onClick={() => setActiveSubTab("all")}

@@ -202,7 +202,7 @@ export default function KpisView() {
                     {kpis.lastHeartRateBpm != null && (
                         <div className="kpi-card">
                             <div className="kpi-card-title">Last Heart Rate</div>
-                            <div className="kpi-value">{kpis.lastHeartRateBpm} BPM</div>
+                            <div className="kpi-value">{kpis.lastHeartRateBpm} <span className="kpi-unit">BPM</span></div>
                             <div className="kpi-timestamp">{formatKpiDate(kpis.lastHeartRateReadingAt)}</div>
                         </div>
                     )}
@@ -211,7 +211,7 @@ export default function KpisView() {
                         <div className="kpi-card">
                             <div className="kpi-card-title">Avg Heart Rate</div>
                             <div className="kpi-value">
-                                {fmtNum(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: '0.65em', opacity: 0.7 }}>BPM</span>
+                                {fmtNum(kpis.averageHeartRateBpm, 0)} <span className="kpi-unit">BPM</span>
                             </div>
                             <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
                         </div>
@@ -220,7 +220,7 @@ export default function KpisView() {
                     {kpis.lastBodyTemperatureCelsius != null && (
                         <div className="kpi-card">
                             <div className="kpi-card-title">Last Temperature</div>
-                            <div className="kpi-value">{kpis.lastBodyTemperatureCelsius.toFixed(2)} \u00B0C</div>
+                            <div className="kpi-value">{kpis.lastBodyTemperatureCelsius.toFixed(2)} <span className="kpi-unit">&deg;C</span></div>
                             <div className="kpi-timestamp">{formatKpiDate(kpis.lastTemperatureReadingAt)}</div>
                         </div>
                     )}
@@ -229,7 +229,7 @@ export default function KpisView() {
                         <div className="kpi-card">
                             <div className="kpi-card-title">Avg Temperature</div>
                             <div className="kpi-value">
-                                {fmtNum(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: '0.65em', opacity: 0.7 }}>&deg;C</span>
+                                {fmtNum(kpis.averageBodyTemperatureCelsius)} <span className="kpi-unit">&deg;C</span>
                             </div>
                             <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
                         </div>

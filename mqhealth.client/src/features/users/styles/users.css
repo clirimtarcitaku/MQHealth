@@ -372,7 +372,13 @@
 
 @media (max-width: 600px) {
     .filters-panel {
-        grid-template-columns: 1fr;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-group {
+        width: 100%;
+        min-width: 0;
     }
 
     .filter-actions {

@@ -402,6 +402,7 @@ export default function CareAssignmentTab() {
                                 <select
                                     className="ca-select"
                                     value={form.doctorProfileId}
+                                    disabled={loadingPeople}
                                     onChange={e => setForm(f => ({ ...f, doctorProfileId: e.target.value }))}
                                 >
                                     <option value="">Select a doctor…</option>
@@ -418,6 +419,7 @@ export default function CareAssignmentTab() {
                                 <select
                                     className="ca-select"
                                     value={form.patientProfileId}
+                                    disabled={loadingPeople}
                                     onChange={e => setForm(f => ({ ...f, patientProfileId: e.target.value }))}
                                 >
                                     <option value="">Select a patient…</option>

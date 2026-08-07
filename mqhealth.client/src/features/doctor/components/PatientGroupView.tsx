@@ -294,7 +294,7 @@ export default function PatientGroupView({ activeOnly }: Props) {
             </div>
 
             {/* Sub-tabs */}
-            <div className="doctor-subtabs">
+            <div className="doctor-subtabs scrollable-tabs">
                 <button
                     type="button"
                     className={`doctor-subtab-btn${subTab === "kpis" ? " active" : ""}`}

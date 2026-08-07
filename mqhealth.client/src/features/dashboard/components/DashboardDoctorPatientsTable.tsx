@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getCareAssignments } from "../../admin/services/careAssignmentService";
+import type { CareAssignmentDto } from "../../admin/types/careAssignment.types";
+import DashboardPagination from "./DashboardPagination";
+
+type SortDirection = "asc" | "desc";
+type StatusFilter = "" | "Active" | "Ended";
+
+interface DashboardDoctorPatientsTableProps {
+    doctorProfileId: string;
+    onToast: (message: string, type: "success" | "error") => void;
+}
+
+const PAGE_SIZE = 10;
+
+function formatDate(iso?: string) {
+    if (!iso) return "—";
+    return new Date(iso).toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    });
+}
+
+export default function DashboardDoctorPatientsTable({
+    doctorProfileId,
+    onToast,
+}: DashboardDoctorPatientsTableProps) {
+    const [items, setItems] = useState<CareAssignmentDto[]>([]);
+    const [totalCount, setTotalCount] = useState(0);
+    const [loading, setLoading] = useState(true);
+
+    const [pageIndex, setPageIndex] = useState(0);
+    const [status, setStatus] = useState<StatusFilter>("");
+    const [sortBy, setSortBy] = useState("assignedAt");
+    const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+
+    const latestRequestId = useRef(0);
+
+    const loadData = useCallback(
+        async (pg: number, statusFilter: StatusFilter, sb: string, sd: SortDirection) => {
+            const requestId = latestRequestId.current + 1;
+            latestRequestId.current = requestId;
+            setLoading(true);
+
+            const res = await getCareAssignments({
+                doctorProfileId,
+                status: statusFilter || undefined,
+                sortBy: sb,
+                sortDirection: sd,
+                pageIndex: pg,
+                pageSize: PAGE_SIZE,
+            });
+
+            if (latestRequestId.current !== requestId) return;
+
+            if (res.success && res.data) {
+                setItems(res.data.items);
+                setTotalCount(res.data.totalCount);
+            } else {
+                onToast(res.message ?? "Failed to load assigned patients.", "error");
+            }
+
+            setLoading(false);
+        },
+        [doctorProfileId, onToast]
+    );
+
+    useEffect(() => {
+        loadData(pageIndex, status, sortBy, sortDirection);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loadData, pageIndex, status, sortBy, sortDirection]);
+
+    function handleSort(column: string) {
+        if (sortBy === column) {
+            setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
+        } else {
+            setSortBy(column);
+            setSortDirection("desc");
+        }
+        setPageIndex(0);
+    }
+
+    function sortIcon(column: string) {
+        if (sortBy !== column) {
+            return <span style={{ opacity: 0.3, marginLeft: 4 }}>↕</span>;
+        }
+        return (
+            <span style={{ marginLeft: 4 }}>
+                {sortDirection === "asc" ? "↑" : "↓"}
+            </span>
+        );
+    }
+
+    const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+
+    return (
+        <div className="dash-panel">
+            <div className="dash-controls">
+                <div className="dash-filter-group">
+                    <span className="dash-filter-label">Status</span>
+                    <select
+                        className="dash-select"
+                        value={status}
+                        onChange={(e) => {
+                            setStatus(e.target.value as StatusFilter);
+                            setPageIndex(0);
+                        }}
+                    >
+                        <option value="">All Statuses</option>
+                        <option value="Active">Active</option>
+                        <option value="Ended">Ended</option>
+                    </select>
+                </div>
+            </div>
+
+            {loading ? (
+                <div className="dash-loading">Loading assignments…</div>
+            ) : items.length === 0 ? (
+                <div className="dash-empty">
+                    <div className="dash-empty-icon">🩺</div>
+                    <p>No assignments found</p>
+                    <small>This doctor has no recorded patient assignments.</small>
+                </div>
+            ) : (
+                <>
+                    <div className="dash-table-wrap">
+                        <table className="dash-table">
+                            <thead>
+                                <tr>
+                                    <th onClick={() => handleSort("patient")}>
+                                        Patient{sortIcon("patient")}
+                                    </th>
+                                    <th onClick={() => handleSort("hospital")}>
+                                        Hospital{sortIcon("hospital")}
+                                    </th>
+                                    <th onClick={() => handleSort("status")}>
+                                        Status{sortIcon("status")}
+                                    </th>
+                                    <th onClick={() => handleSort("assignedAt")}>
+                                        Assigned{sortIcon("assignedAt")}
+                                    </th>
+                                    <th onClick={() => handleSort("endedAt")}>
+                                        Ended{sortIcon("endedAt")}
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {items.map((row) => (
+                                    <tr key={row.id}>
+                                        <td>
+                                            <div className="dash-person-cell">
+                                                <span className="dash-person-name">
+                                                    {row.patientFullName}
+                                                </span>
+                                                {row.patientMrn && (
+                                                    <span className="dash-person-sub">
+                                                        MRN: {row.patientMrn}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td>{row.hospitalName}</td>
+                                        <td>
+                                            <span
+                                                className={`dash-badge ${row.status === "Active" ? "dash-badge-active" : "dash-badge-ended"}`}
+                                            >
+                                                <span className="dash-badge-dot" />
+                                                {row.status}
+                                            </span>
+                                        </td>
+                                        <td>{formatDate(row.assignedAt)}</td>
+                                        <td>{formatDate(row.endedAt)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {totalPages > 1 && (
+                        <DashboardPagination
+                            pageIndex={pageIndex}
+                            totalPages={totalPages}
+                            totalCount={totalCount}
+                            pageSize={PAGE_SIZE}
+                            onPageChange={setPageIndex}
+                        />
+                    )}
+                </>
+            )}
+        </div>
+    );
+}

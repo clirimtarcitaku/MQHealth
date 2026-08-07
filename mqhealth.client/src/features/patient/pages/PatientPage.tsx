@@ -100,7 +100,7 @@ export default function PatientPage({ onLogout }: PatientPageProps) {
             <main className="patient-main">
                 <div className="patient-card">
                     {/* Tab Navigation */}
-                    <div className="patient-tabs">
+                    <div className="patient-tabs scrollable-tabs">
                         <button
                             className={`patient-tab-btn${activeTab === "metrics" ? " active" : ""}`}
                             onClick={() => setActiveTab("metrics")}

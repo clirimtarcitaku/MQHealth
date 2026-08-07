@@ -2,6 +2,7 @@ import {
     useCallback,
     useState,
 } from "react";
+import { Route, Routes, useNavigate } from "react-router-dom";
 import Toast from "../../../shared/components/Toast";
 import HospitalDetailsPanel from "./HospitalDetailsPanel";
 import HospitalsTable from "./HospitalsTable";
@@ -10,8 +11,7 @@ import "../../users/styles/users.css";
 import "../styles/hospitals.css";
 
 export default function HospitalControlTab() {
-    const [selectedHospitalId, setSelectedHospitalId] =
-        useState<string | null>(null);
+    const navigate = useNavigate();
 
     const [toast, setToast] = useState<{
         message: string | null;
@@ -44,31 +44,37 @@ export default function HospitalControlTab() {
                 }
             />
 
-            {!selectedHospitalId ? (
-                <>
-                    <div className="section-header">
-                        <div>
-                            <h3>Hospital Control</h3>
+            <Routes>
+                <Route
+                    index
+                    element={
+                        <>
+                            <div className="section-header">
+                                <div>
+                                    <h3>Hospital Control</h3>
 
-                            <p>
-                                Manage hospitals. Click a hospital to view
-                                configuration and rooms.
-                            </p>
-                        </div>
-                    </div>
+                                    <p>
+                                        Manage hospitals. Click a hospital to view
+                                        configuration and rooms.
+                                    </p>
+                                </div>
+                            </div>
 
-                    <HospitalsTable
-                        onHospitalSelected={setSelectedHospitalId}
-                        onToast={showToast}
-                    />
-                </>
-            ) : (
-                <HospitalDetailsPanel
-                    hospitalId={selectedHospitalId}
-                    onBack={() => setSelectedHospitalId(null)}
-                    onToast={showToast}
+                            <HospitalsTable
+                                onHospitalSelected={(hospitalId) =>
+                                    navigate(`/admin/hospitals/${hospitalId}`)
+                                }
+                                onToast={showToast}
+                            />
+                        </>
+                    }
                 />
-            )}
+
+                <Route
+                    path=":hospitalId/*"
+                    element={<HospitalDetailsPanel onToast={showToast} />}
+                />
+            </Routes>
         </div>
     );
 }

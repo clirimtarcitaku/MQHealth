@@ -168,6 +168,7 @@
 
 .ca-table {
     width: 100%;
+    min-width: 760px;
     border-collapse: collapse;
     font-size: 14px;
 }

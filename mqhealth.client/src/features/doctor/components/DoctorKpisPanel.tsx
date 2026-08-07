@@ -57,7 +57,7 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                                 <div className="doctor-kpi-icon">&#10084;&#65039;</div>
                                 <div className="doctor-kpi-label">Live Heart Rate</div>
                                 <div className="doctor-kpi-value live-value">
-                                    {kpis.liveHeartRateBpm} <span style={{ fontSize: 16 }}>BPM</span>
+                                    {kpis.liveHeartRateBpm} <span className="kpi-unit">BPM</span>
                                 </div>
                                 <div className="doctor-kpi-sub">Current reading</div>
                             </div>
@@ -67,7 +67,7 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                                 <div className="doctor-kpi-icon">&#127777;&#65039;</div>
                                 <div className="doctor-kpi-label">Live Temperature</div>
                                 <div className="doctor-kpi-value live-value">
-                                    {fmt(kpis.liveBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span>
+                                    {fmt(kpis.liveBodyTemperatureCelsius)} <span className="kpi-unit">&deg;C</span>
                                 </div>
                                 <div className="doctor-kpi-sub">Current reading</div>
                             </div>
@@ -84,7 +84,7 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                         <div className="doctor-kpi-icon">&#128147;</div>
                         <div className="doctor-kpi-label">Avg Heart Rate</div>
                         <div className="doctor-kpi-value">
-                            {fmt(kpis.averageHeartRateBpm, 0)} <span style={{ fontSize: 16 }}>BPM</span>
+                            {fmt(kpis.averageHeartRateBpm, 0)} <span className="kpi-unit">BPM</span>
                         </div>
                         {(kpis.minHeartRateBpm != null || kpis.maxHeartRateBpm != null) && (
                             <div className="doctor-kpi-range">
@@ -101,7 +101,7 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                         <div className="doctor-kpi-icon">&#129668;</div>
                         <div className="doctor-kpi-label">Avg Temperature</div>
                         <div className="doctor-kpi-value">
-                            {fmt(kpis.averageBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span>
+                            {fmt(kpis.averageBodyTemperatureCelsius)} <span className="kpi-unit">&deg;C</span>
                         </div>
                         {(kpis.minBodyTemperatureCelsius != null || kpis.maxBodyTemperatureCelsius != null) && (
                             <div className="doctor-kpi-range">
@@ -118,7 +118,7 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                         <div className="doctor-kpi-icon">&#128337;</div>
                         <div className="doctor-kpi-label">Last Heart Rate</div>
                         <div className="doctor-kpi-value">
-                            {kpis.lastHeartRateBpm} <span style={{ fontSize: 16 }}> BPM</span>
+                            {kpis.lastHeartRateBpm} <span className="kpi-unit">BPM</span>
                         </div>
                         <div className="doctor-kpi-sub">{fmtDate(kpis.lastHeartRateReadingAt)}</div>
                     </div>
@@ -130,7 +130,7 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                         <div className="doctor-kpi-icon">&#128197;</div>
                         <div className="doctor-kpi-label">Last Temperature</div>
                         <div className="doctor-kpi-value">
-                            {fmt(kpis.lastBodyTemperatureCelsius)} <span style={{ fontSize: 16 }}>&deg;C</span>
+                            {fmt(kpis.lastBodyTemperatureCelsius)} <span className="kpi-unit">&deg;C</span>
                         </div>
                         <div className="doctor-kpi-sub">{fmtDate(kpis.lastTemperatureReadingAt)}</div>
                     </div>

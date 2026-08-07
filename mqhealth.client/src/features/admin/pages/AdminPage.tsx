@@ -1,9 +1,11 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AdminTabs from "../components/AdminTabs";
 import HospitalControlTab from "../../hospitals/components/HospitalControlTab";
 import DeviceControlTab from "../../devices/components/DeviceControlTab";
 import UserControlTab from "../components/UserControlTab";
 import CareAssignmentTab from "../components/CareAssignmentTab";
+import DashboardTab from "../../dashboard/components/DashboardTab";
 import ProfileModal from "../../profile/components/ProfileModal";
 import {
     getMyProfile,
@@ -13,14 +15,13 @@ import type { Profile } from "../../profile/types/profile.types";
 
 import "../styles/admin.css";
 
-type AdminMainTab = "users" | "hospitals" | "devices" | "care" | "dashboard" | "settings";
-
 interface AdminPageProps {
     onLogout: () => void;
 }
 
 export default function AdminPage({ onLogout }: AdminPageProps) {
-    const [activeTab, setActiveTab] = useState<AdminMainTab>("users");
+    const location = useLocation();
+
     const [profileOpen, setProfileOpen] = useState(false);
     const [profileModalOpen, setProfileModalOpen] = useState(false);
     const [profile, setProfile] = useState<Profile | null>(null);
@@ -43,6 +44,11 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
     useEffect(() => {
         loadHeaderProfile();
     }, []);
+
+    // Close the profile dropdown whenever the admin navigates to a new route.
+    useEffect(() => {
+        setProfileOpen(false);
+    }, [location.pathname]);
 
     return (
         <div className="admin-shell">
@@ -124,39 +130,44 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                 </div>
 
                 <section className="admin-card">
-                    <AdminTabs
-                        activeTab={activeTab}
-                        onTabChange={setActiveTab}
-                    />
+                    <AdminTabs />
 
                     <div className="admin-content">
-                        {activeTab === "users" && <UserControlTab />}
+                        <Routes>
+                            <Route path="/admin/users" element={<UserControlTab />} />
 
-                        {activeTab === "hospitals" && <HospitalControlTab />}
+                            <Route
+                                path="/admin/hospitals/*"
+                                element={<HospitalControlTab />}
+                            />
 
-                        {activeTab === "devices" && <DeviceControlTab />}
+                            <Route path="/admin/devices" element={<DeviceControlTab />} />
 
-                        {activeTab === 'care' && <CareAssignmentTab />}
+                            <Route path="/admin/care" element={<CareAssignmentTab />} />
 
-                        {activeTab === 'dashboard' && (
-                            <div className="empty-state">
-                                <h3>Dashboard</h3>
+                            <Route
+                                path="/admin/dashboard/*"
+                                element={<DashboardTab />}
+                            />
 
-                                <p>
-                                    Dashboard statistics will be added here later.
-                                </p>
-                            </div>
-                        )}
+                            <Route
+                                path="/admin/settings"
+                                element={
+                                    <div className="empty-state">
+                                        <h3>Settings</h3>
 
-                        {activeTab === "settings" && (
-                            <div className="empty-state">
-                                <h3>Settings</h3>
+                                        <p>
+                                            Admin settings will be added here later.
+                                        </p>
+                                    </div>
+                                }
+                            />
 
-                                <p>
-                                    Admin settings will be added here later.
-                                </p>
-                            </div>
-                        )}
+                            <Route
+                                path="*"
+                                element={<Navigate to="/admin/users" replace />}
+                            />
+                        </Routes>
                     </div>
                 </section>
             </main>

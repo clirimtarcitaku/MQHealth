@@ -350,7 +350,7 @@
     left: 0;
     min-width: 100%;
     width: max-content;
-    max-width: 320px;
+    max-width: min(320px, calc(100vw - 32px));
     z-index: 100;
     background: white;
     border: 1px solid #dbe5ea;

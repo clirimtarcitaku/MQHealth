@@ -3,6 +3,14 @@ import {
     useEffect,
     useState,
 } from "react";
+import {
+    Navigate,
+    Route,
+    Routes,
+    useLocation,
+    useNavigate,
+    useParams,
+} from "react-router-dom";
 import RoomsTable from "../../rooms/components/RoomsTable";
 import { getHospitalById } from "../services/hospitalService";
 import type { HospitalDetail } from "../types/hospital.types";
@@ -13,8 +21,6 @@ type HospitalDetailsTab = "configuration" | "rooms";
 type EditMode = "details" | "configuration";
 
 interface HospitalDetailsPanelProps {
-    hospitalId: string;
-    onBack: () => void;
     onToast: (message: string, type: "success" | "error") => void;
 }
 
@@ -23,20 +29,27 @@ function formatDate(value: string) {
 }
 
 export default function HospitalDetailsPanel({
-    hospitalId,
-    onBack,
     onToast,
 }: HospitalDetailsPanelProps) {
+    const { hospitalId } = useParams<{ hospitalId: string }>();
+    const navigate = useNavigate();
+    const location = useLocation();
+
     const [hospital, setHospital] =
         useState<HospitalDetail | null>(null);
-
-    const [activeTab, setActiveTab] =
-        useState<HospitalDetailsTab>("configuration");
 
     const [loading, setLoading] = useState(false);
     const [editMode, setEditMode] = useState<EditMode | null>(null);
 
+    const activeTab: HospitalDetailsTab = location.pathname.endsWith("/rooms")
+        ? "rooms"
+        : "configuration";
+
     const loadHospital = useCallback(async () => {
+        if (!hospitalId) {
+            return;
+        }
+
         setLoading(true);
 
         try {
@@ -53,6 +66,10 @@ export default function HospitalDetailsPanel({
         loadHospital();
     }, [loadHospital]);
 
+    function onBack() {
+        navigate("/admin/hospitals");
+    }
+
     function handleTabClick(tab: HospitalDetailsTab) {
         if (!hospital?.isActive) {
             onToast(
@@ -62,7 +79,7 @@ export default function HospitalDetailsPanel({
             return;
         }
 
-        setActiveTab(tab);
+        navigate(`/admin/hospitals/${hospitalId}/${tab}`);
     }
 
     if (loading && !hospital) {
@@ -208,25 +225,36 @@ export default function HospitalDetailsPanel({
                         </p>
                     </div>
                 ) : (
-                    <>
-                        {activeTab === "configuration" && (
-                            <HospitalConfigurationView
-                                hospital={hospital}
-                                onEdit={() => setEditMode("configuration")}
-                            />
-                        )}
+                    <Routes>
+                        <Route
+                            index
+                            element={<Navigate to="configuration" replace />}
+                        />
 
-                        {activeTab === "rooms" && (
-                            <RoomsTable
-                                hospital={{
-                                    id: hospital.id,
-                                    name: hospital.name,
-                                    isActive: hospital.isActive,
-                                }}
-                                onToast={onToast}
-                            />
-                        )}
-                    </>
+                        <Route
+                            path="configuration"
+                            element={
+                                <HospitalConfigurationView
+                                    hospital={hospital}
+                                    onEdit={() => setEditMode("configuration")}
+                                />
+                            }
+                        />
+
+                        <Route
+                            path="rooms"
+                            element={
+                                <RoomsTable
+                                    hospital={{
+                                        id: hospital.id,
+                                        name: hospital.name,
+                                        isActive: hospital.isActive,
+                                    }}
+                                    onToast={onToast}
+                                />
+                            }
+                        />
+                    </Routes>
                 )}
             </div>
 
