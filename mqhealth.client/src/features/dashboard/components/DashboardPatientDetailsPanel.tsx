@@ -4,6 +4,7 @@ import { getDashboardPatientById } from "../services/dashboardService";
 import type { DashboardPatient } from "../types/dashboard.types";
 import DashboardHospitalChips from "./DashboardHospitalChips";
 import DashboardPatientCareAssignmentsTable from "./DashboardPatientCareAssignmentsTable";
+import DashboardPatientDeviceAssignment from "./DashboardPatientDeviceAssignment";
 
 interface DashboardPatientDetailsPanelProps {
     onToast: (message: string, type: "success" | "error") => void;
@@ -132,6 +133,12 @@ export default function DashboardPatientDetailsPanel({
                     onToast={onToast}
                 />
             </div>
+
+            <DashboardPatientDeviceAssignment
+                patientProfileId={patient.id}
+                membershipHospitals={patient.membershipHospitals}
+                onToast={onToast}
+            />
         </div>
     );
 }

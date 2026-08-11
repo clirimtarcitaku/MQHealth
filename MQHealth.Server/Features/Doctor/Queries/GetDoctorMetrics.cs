@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
@@ -47,7 +48,10 @@ public class GetDoctorMetrics
                     "Doctor profile not found.");
             }
 
-            // Resolve assigned patient IDs
+            // Resolve the doctor's care-assignment windows. A metric is only
+            // visible to this doctor if it was measured while a care
+            // assignment covering that patient/hospital was in effect —
+            // never the patient's full history.
             var assignmentQuery = _context.CareAssignments
                 .AsNoTracking()
                 .Where(x => x.DoctorProfileId == doctorProfile.Id);
@@ -61,12 +65,12 @@ public class GetDoctorMetrics
             if (request.PatientProfileId.HasValue)
                 assignmentQuery = assignmentQuery.Where(x => x.PatientProfileId == request.PatientProfileId.Value);
 
-            var assignedPatientIds = await assignmentQuery
-                .Select(x => x.PatientProfileId)
-                .Distinct()
+            var windows = await assignmentQuery
+                .Select(a => new CareAssignmentWindow(
+                    a.PatientProfileId, a.HospitalId, a.AssignedAt, a.EndedAt))
                 .ToListAsync(cancellationToken);
 
-            if (assignedPatientIds.Count == 0)
+            if (windows.Count == 0)
             {
                 return Result<PaginatedPatientHealthMetricsDto>.Success(
                     new PaginatedPatientHealthMetricsDto
@@ -80,9 +84,16 @@ public class GetDoctorMetrics
                     });
             }
 
+            // Flat "in window A OR in window B OR ..." predicate instead of
+            // a correlated EXISTS subquery against the assignments table —
+            // the window list is small (this doctor's own assignments), so
+            // this is cheaper for the much larger metrics table to evaluate.
+            var windowPredicate =
+                CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>(windows);
+
             var metricsQuery = _context.PatientHealthMetrics
                 .AsNoTracking()
-                .Where(x => assignedPatientIds.Contains(x.PatientProfileId));
+                .Where(windowPredicate);
 
             if (request.DateFromUtc.HasValue)
             {

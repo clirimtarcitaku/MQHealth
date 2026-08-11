@@ -68,10 +68,18 @@ export interface GetDevicesParams {
     search?: string;
     deviceTypes?: DeviceTypeEnum[];
     isActive?: boolean;
+    unassignedOnly?: boolean;
     sortBy?: string;
     sortDirection?: "asc" | "desc";
     pageIndex?: number;
     pageSize?: number;
+}
+
+export interface AssignablePatient {
+    profileId: string;
+    userId: string;
+    fullName: string;
+    extra?: string | null;
 }
 
 export interface DeviceMutationResponse<TData> {

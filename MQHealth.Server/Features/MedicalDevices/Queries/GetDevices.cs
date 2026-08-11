@@ -18,6 +18,7 @@ public class GetDevices
         public DeviceType[]? DeviceTypes { get; set; }
         public bool? IsActive { get; set; }
         public Guid? PatientProfileId { get; set; }
+        public bool? UnassignedOnly { get; set; }
         public string? SortBy { get; set; }
         public string? SortDirection { get; set; }
         public int PageIndex { get; set; }
@@ -71,6 +72,11 @@ public class GetDevices
             if (request.PatientProfileId.HasValue && request.PatientProfileId != Guid.Empty)
             {
                 query = query.Where(x => x.PatientProfileId == request.PatientProfileId);
+            }
+
+            if (request.UnassignedOnly == true)
+            {
+                query = query.Where(x => x.PatientProfileId == null);
             }
 
             // Get total count before sorting and paging

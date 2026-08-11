@@ -29,6 +29,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
         [FromQuery] string? search,
         [FromQuery] DeviceType[]? deviceTypes,
         [FromQuery] bool? isActive,
+        [FromQuery] bool? unassignedOnly,
         [FromQuery] string? sortBy,
         [FromQuery] string? sortDirection,
         [FromQuery] int pageIndex = 0,
@@ -40,6 +41,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             Search = search,
             DeviceTypes = deviceTypes,
             IsActive = isActive,
+            UnassignedOnly = unassignedOnly,
             SortBy = sortBy,
             SortDirection = sortDirection,
             PageIndex = pageIndex,
@@ -171,6 +173,56 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             SortDirection = sortDirection,
             PageIndex = pageIndex,
             PageSize = pageSize
+        });
+
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Assign a device to a patient in this hospital
+    /// </summary>
+    [HttpPatch("{deviceId:guid}/assign-patient")]
+    public async Task<IActionResult> AssignPatient(
+        [FromRoute] Guid hospitalId,
+        [FromRoute] Guid deviceId,
+        [FromBody] AssignDevicePatient.Command command)
+    {
+        command.Id = deviceId;
+        command.HospitalId = hospitalId;
+
+        var result = await _mediator.Send(command);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Unassign a device from its currently assigned patient
+    /// </summary>
+    [HttpPatch("{deviceId:guid}/unassign-patient")]
+    public async Task<IActionResult> UnassignPatient(
+        [FromRoute] Guid hospitalId,
+        [FromRoute] Guid deviceId)
+    {
+        var result = await _mediator.Send(new UnassignDevicePatient.Command
+        {
+            Id = deviceId,
+            HospitalId = hospitalId
+        });
+
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Get patients in this hospital that a device can be assigned to
+    /// </summary>
+    [HttpGet("assignable-patients")]
+    public async Task<IActionResult> GetAssignablePatients(
+        [FromRoute] Guid hospitalId,
+        [FromQuery] string? search)
+    {
+        var result = await _mediator.Send(new GetHospitalPatientsForAssignment.Query
+        {
+            HospitalId = hospitalId,
+            Search = search
         });
 
         return Ok(result);

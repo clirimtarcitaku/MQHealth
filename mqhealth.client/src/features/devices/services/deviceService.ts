@@ -6,6 +6,7 @@ import {
     unwrapApiResponse,
 } from "../../../api/apiResponse";
 import type {
+    AssignablePatient,
     CreateDeviceRequest,
     DeviceMutationResponse,
     GetDevicesParams,
@@ -36,6 +37,7 @@ function buildDeviceParams(params?: GetDevicesParams): URLSearchParams {
     appendParam(searchParams, "search", params?.search);
     appendParam(searchParams, "deviceTypes", params?.deviceTypes);
     appendParam(searchParams, "isActive", params?.isActive);
+    appendParam(searchParams, "unassignedOnly", params?.unassignedOnly);
     appendParam(searchParams, "sortBy", params?.sortBy ?? "createdAt");
     appendParam(searchParams, "sortDirection", params?.sortDirection ?? "desc");
     appendParam(searchParams, "pageIndex", params?.pageIndex ?? 0);
@@ -197,6 +199,92 @@ export async function deactivateDevice(
         return {
             success: false,
             message: getApiError(error).message ?? "Failed to deactivate device.",
+        };
+    }
+}
+
+export async function getDevicesByPatientId(
+    hospitalId: string,
+    patientId: string,
+    params?: { sortBy?: string; sortDirection?: "asc" | "desc"; pageIndex?: number; pageSize?: number }
+): Promise<PaginatedMedicalDevices> {
+    const searchParams = new URLSearchParams();
+    appendParam(searchParams, "sortBy", params?.sortBy ?? "createdAt");
+    appendParam(searchParams, "sortDirection", params?.sortDirection ?? "desc");
+    appendParam(searchParams, "pageIndex", params?.pageIndex ?? 0);
+    appendParam(searchParams, "pageSize", params?.pageSize ?? 100);
+
+    const response = await api.get<unknown>(
+        `${deviceBaseUrl(hospitalId)}/patient/${patientId}`,
+        { params: searchParams }
+    );
+
+    return unwrapApiResponse<PaginatedMedicalDevices>(response.data);
+}
+
+export async function getAssignablePatients(
+    hospitalId: string,
+    search?: string
+): Promise<AssignablePatient[]> {
+    const searchParams = new URLSearchParams();
+    appendParam(searchParams, "search", search);
+
+    const response = await api.get<unknown>(
+        `${deviceBaseUrl(hospitalId)}/assignable-patients`,
+        { params: searchParams }
+    );
+
+    return unwrapApiResponse<AssignablePatient[]>(response.data);
+}
+
+export async function assignDevicePatient(
+    hospitalId: string,
+    deviceId: string,
+    patientProfileId: string
+): Promise<DeviceMutationResponse<null>> {
+    try {
+        const response = await api.patch<unknown>(
+            `${deviceBaseUrl(hospitalId)}/${deviceId}/assign-patient`,
+            { patientProfileId }
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return failedMutation(response.data, "Failed to assign device to patient.");
+        }
+
+        return {
+            success: true,
+            message: "Device assigned to patient successfully.",
+        };
+    } catch (error) {
+        return {
+            success: false,
+            message: getApiError(error).message ?? "Failed to assign device to patient.",
+        };
+    }
+}
+
+export async function unassignDevicePatient(
+    hospitalId: string,
+    deviceId: string
+): Promise<DeviceMutationResponse<null>> {
+    try {
+        const response = await api.patch<unknown>(
+            `${deviceBaseUrl(hospitalId)}/${deviceId}/unassign-patient`
+        );
+
+        if (isFailedApiResult(response.data)) {
+            return failedMutation(response.data, "Failed to unassign device from patient.");
+        }
+
+        return {
+            success: true,
+            message: "Device unassigned from patient successfully.",
+        };
+    } catch (error) {
+        return {
+            success: false,
+            message: getApiError(error).message ?? "Failed to unassign device from patient.",
         };
     }
 }

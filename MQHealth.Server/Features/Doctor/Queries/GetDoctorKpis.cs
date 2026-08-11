@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
@@ -86,12 +87,23 @@ public class GetDoctorKpis
                 request.DateToUtc,
                 DateTimeKind.Utc);
 
+            var windows = await assignmentQuery
+                .Select(a => new CareAssignmentWindow(
+                    a.PatientProfileId, a.HospitalId, a.AssignedAt, a.EndedAt))
+                .ToListAsync(cancellationToken);
+
+            // A metric only counts toward this doctor's KPIs if it falls
+            // within a care-assignment window the doctor actually had with
+            // that patient — never the patient's full history. Built as a
+            // flat OR predicate over the (small) window list instead of a
+            // correlated EXISTS subquery against the assignments table.
+            var windowPredicate =
+                CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>(windows);
+
             var metrics = await _context.PatientHealthMetrics
                 .AsNoTracking()
-                .Where(x =>
-                    assignedPatientIds.Contains(x.PatientProfileId) &&
-                    x.MeasuredAtUtc >= dateFrom &&
-                    x.MeasuredAtUtc <= dateTo)
+                .Where(m => m.MeasuredAtUtc >= dateFrom && m.MeasuredAtUtc <= dateTo)
+                .Where(windowPredicate)
                 .ToListAsync(cancellationToken);
 
             var heartRateValues = metrics
@@ -118,20 +130,40 @@ public class GetDoctorKpis
 
             if (assignedPatientIds.Count == 1)
             {
-                var liveState = await _context.PatientHealthStates
+                // "Live" is always as-of now, so only surface it if the
+                // doctor currently has an unended, active assignment
+                // covering this patient — an ended/future assignment must
+                // never leak present-day data. Checked as a plain, cheap
+                // lookup against the small assignments table rather than a
+                // subquery correlated against PatientHealthStates.
+                var currentlyActiveHospitalIds = await _context.CareAssignments
                     .AsNoTracking()
-                    .Where(x =>
-                        x.PatientProfileId == assignedPatientIds[0])
-                    .OrderByDescending(x => x.MeasuredAtUtc)
-                    .FirstOrDefaultAsync(cancellationToken);
+                    .Where(a =>
+                        a.DoctorProfileId == doctorProfile.Id &&
+                        a.PatientProfileId == assignedPatientIds[0] &&
+                        a.Status == CareAssignmentStatus.Active &&
+                        a.EndedAt == null)
+                    .Select(a => a.HospitalId)
+                    .ToListAsync(cancellationToken);
 
-                if (liveState != null)
+                if (currentlyActiveHospitalIds.Count > 0)
                 {
-                    liveHeartRate = liveState.HeartRateBpm;
+                    var liveState = await _context.PatientHealthStates
+                        .AsNoTracking()
+                        .Where(x =>
+                            x.PatientProfileId == assignedPatientIds[0] &&
+                            currentlyActiveHospitalIds.Contains(x.HospitalId))
+                        .OrderByDescending(x => x.MeasuredAtUtc)
+                        .FirstOrDefaultAsync(cancellationToken);
 
-                    liveTemperature = liveState.BodyTemperatureCelsius;
+                    if (liveState != null)
+                    {
+                        liveHeartRate = liveState.HeartRateBpm;
 
-                    liveMeasuredAt = liveState.MeasuredAtUtc;
+                        liveTemperature = liveState.BodyTemperatureCelsius;
+
+                        liveMeasuredAt = liveState.MeasuredAtUtc;
+                    }
                 }
             }
 

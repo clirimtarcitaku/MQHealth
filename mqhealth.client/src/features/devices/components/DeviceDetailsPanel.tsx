@@ -7,6 +7,7 @@ import {
 import type { MedicalDeviceDetail } from "../types/device.types";
 import { deviceTypeToString } from "../types/device.types";
 import DeviceFormModal from "./DeviceFormModal";
+import AssignPatientModal from "./AssignPatientModal";
 
 interface DeviceDetailsPanelProps {
     hospitalId: string;
@@ -29,6 +30,7 @@ export default function DeviceDetailsPanel({
     const [loading, setLoading] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
+    const [assignOpen, setAssignOpen] = useState(false);
 
     const loadDevice = useCallback(async () => {
         setLoading(true);
@@ -120,6 +122,21 @@ export default function DeviceDetailsPanel({
                 />
             )}
 
+            {assignOpen && (
+                <AssignPatientModal
+                    open={assignOpen}
+                    hospitalId={hospitalId}
+                    device={device}
+                    onClose={() => setAssignOpen(false)}
+                    onSaved={(message) => {
+                        setAssignOpen(false);
+                        onToast(message, "success");
+                        void loadDevice();
+                    }}
+                    onError={(message) => onToast(message, "error")}
+                />
+            )}
+
             <div className="device-details-topbar">
                 <button
                     type="button"
@@ -145,6 +162,14 @@ export default function DeviceDetailsPanel({
                             : device.isActive
                                 ? "Deactivate"
                                 : "Activate"}
+                    </button>
+
+                    <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => setAssignOpen(true)}
+                    >
+                        Assign Patient
                     </button>
 
                     <button
