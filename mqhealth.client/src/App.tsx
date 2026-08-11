@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import LoginPage from "./features/auth/pages/LoginPage";
-import RegisterPage from "./features/auth/pages/RegisterPage";
+import ActivatePage from "./features/auth/pages/ActivatePage";
 import AdminPage from "./features/admin/pages/AdminPage";
 import CompleteProfilePage from "./features/onboarding/pages/CompleteProfilePage";
 import DoctorPage from "./features/doctor/pages/DoctorPage";
@@ -12,7 +12,7 @@ import "./App.css";
 type AppPage =
     | "checking"
     | "login"
-    | "register"
+    | "activate"
     | "admin"
     | "doctor"
     | "patient"
@@ -28,6 +28,8 @@ function App() {
     const [currentRole, setCurrentRole] = useState(
         normalizeRole(localStorage.getItem("role"))
     );
+
+    const [activationEmail, setActivationEmail] = useState("");
 
     const handleLogout = useCallback(() => {
         localStorage.clear();
@@ -95,6 +97,11 @@ function App() {
 
     const handleLoginSuccess = async (role?: string) => {
         await routeAuthenticatedUser(role);
+    };
+
+    const handleNeedsActivation = (email: string) => {
+        setActivationEmail(email);
+        setPage("activate");
     };
 
     const handleProfileCompleted = () => {
@@ -176,14 +183,16 @@ function App() {
             <div className="content-panel">
                 {page === "login" && (
                     <LoginPage
-                        onRegisterClick={() => setPage("register")}
                         onLoginSuccess={handleLoginSuccess}
+                        onNeedsActivation={handleNeedsActivation}
                     />
                 )}
 
-                {page === "register" && (
-                    <RegisterPage
-                        onLoginClick={() => setPage("login")}
+                {page === "activate" && (
+                    <ActivatePage
+                        email={activationEmail}
+                        onActivated={handleLoginSuccess}
+                        onBackToLogin={() => setPage("login")}
                     />
                 )}
             </div>

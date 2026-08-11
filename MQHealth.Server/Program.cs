@@ -81,7 +81,7 @@ builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(
-        typeof(Register).Assembly);
+        typeof(Login).Assembly);
 });
 
 //mapper

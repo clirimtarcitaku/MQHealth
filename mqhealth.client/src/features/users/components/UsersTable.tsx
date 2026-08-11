@@ -9,6 +9,7 @@ import {
     getAllUsers,
     updateUserStatus,
 } from "../services/usersService";
+import CreateUserModal from "./CreateUserModal";
 import type {
     User,
     UserRoleFilterValue,
@@ -186,6 +187,7 @@ export default function UsersTable() {
     const [loading, setLoading] = useState(true);
     const [actionLoadingUserId, setActionLoadingUserId] =
         useState<string | null>(null);
+    const [showCreateUserModal, setShowCreateUserModal] = useState(false);
 
     const [toastMessage, setToastMessage] = useState<string | null>(null);
     const [toastType, setToastType] =
@@ -428,6 +430,12 @@ export default function UsersTable() {
         };
     }, [loadUsers]);
 
+    function handleUserCreated() {
+        setShowCreateUserModal(false);
+        showToast("User created successfully.", "success");
+        loadUsers();
+    }
+
     return (
         <div>
             <Toast
@@ -435,6 +443,22 @@ export default function UsersTable() {
                 type={toastType}
                 onClose={() => setToastMessage(null)}
             />
+
+            <CreateUserModal
+                open={showCreateUserModal}
+                onClose={() => setShowCreateUserModal(false)}
+                onCreated={handleUserCreated}
+            />
+
+            <div className="table-header-actions">
+                <button
+                    type="button"
+                    className="primary-button small-button"
+                    onClick={() => setShowCreateUserModal(true)}
+                >
+                    Create user
+                </button>
+            </div>
 
             <div className="filters-panel">
                 <div className="filter-group filter-search">

@@ -11,9 +11,19 @@ public class AuthController(IMediator mediator)
 {
     private readonly IMediator _mediator = mediator;
 
-    [HttpPost("register")]
-    public async Task<IActionResult> Register(
-        [FromBody] Register.Command command)
+    [HttpPost("check-email")]
+    public async Task<IActionResult> CheckEmail(
+        [FromBody] CheckEmail.Command command)
+    {
+        var result =
+            await _mediator.Send(command);
+
+        return Ok(result);
+    }
+
+    [HttpPost("activate")]
+    public async Task<IActionResult> Activate(
+        [FromBody] Activate.Command command)
     {
         var result =
             await _mediator.Send(command);

@@ -86,24 +86,13 @@ public class Login
                     "Invalid credentials.");
             }
 
-            var roleName = user.Role.ToString();
+            var authDto =
+                await AuthResultFactory.BuildAsync(
+                    _userManager,
+                    _jwtService,
+                    user);
 
-            var roles =
-                (await _userManager.GetRolesAsync(user)).ToList();
-
-            if (!roles.Contains(roleName))
-            {
-                roles.Add(roleName);
-            }
-
-            var token =
-                _jwtService.GenerateTokenAsync(user, roles);
-
-            return Result<AuthDto>.Success(new AuthDto
-            {
-                Token = token,
-                Role = roleName
-            });
+            return Result<AuthDto>.Success(authDto);
         }
     }
 }
