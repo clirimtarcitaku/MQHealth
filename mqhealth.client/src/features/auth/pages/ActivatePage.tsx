@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { activateAccount } from "../services/authService";
+import { useAuthStore } from "../store/authStore";
 
 interface ActivatePageProps {
     email: string;
@@ -46,8 +47,7 @@ export default function ActivatePage({
             if (result.success && result.token) {
                 const normalizedRole = result.role?.trim() ?? "";
 
-                localStorage.setItem("token", result.token);
-                localStorage.setItem("role", normalizedRole);
+                useAuthStore.getState().setAuth(result.token, normalizedRole);
 
                 await onActivated(normalizedRole);
             }

@@ -36,12 +36,15 @@ public class JwtService(IConfiguration configuration) : IJwtService
                 key,
                 SecurityAlgorithms.HmacSha256);
 
+        var expireMinutes =
+            jwtSettings.GetValue<int?>("ExpireMinutes") ?? 60;
+
         var token =
             new JwtSecurityToken(
                 issuer: jwtSettings["Issuer"],
                 audience: jwtSettings["Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(1),
+                expires: DateTime.UtcNow.AddMinutes(expireMinutes),
                 signingCredentials: credentials
             );
 

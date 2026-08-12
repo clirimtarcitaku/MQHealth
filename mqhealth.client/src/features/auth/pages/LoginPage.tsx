@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { checkEmail, login } from "../services/authService";
+import { useAuthStore } from "../store/authStore";
 
 interface LoginPageProps {
     onLoginSuccess: (role?: string) => Promise<void> | void;
@@ -68,8 +69,7 @@ export default function LoginPage({
             if (result.success && result.token) {
                 const normalizedRole = result.role?.trim() ?? "";
 
-                localStorage.setItem("token", result.token);
-                localStorage.setItem("role", normalizedRole);
+                useAuthStore.getState().setAuth(result.token, normalizedRole);
 
                 await onLoginSuccess(normalizedRole);
             }

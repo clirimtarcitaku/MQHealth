@@ -42,11 +42,13 @@ public class Activate
 
     public class CommandHandler(
         UserManager<User> userManager,
-        IJwtService jwtService)
+        IJwtService jwtService,
+        IRefreshTokenService refreshTokenService)
         : IRequestHandler<Command, Result<AuthDto>>
     {
         private readonly UserManager<User> _userManager = userManager;
         private readonly IJwtService _jwtService = jwtService;
+        private readonly IRefreshTokenService _refreshTokenService = refreshTokenService;
 
         public async Task<Result<AuthDto>> Handle(
             Command request,
@@ -102,6 +104,7 @@ public class Activate
                 await AuthResultFactory.BuildAsync(
                     _userManager,
                     _jwtService,
+                    _refreshTokenService,
                     user);
 
             return Result<AuthDto>.Success(authDto);

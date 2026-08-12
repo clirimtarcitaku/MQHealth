@@ -22,7 +22,8 @@ builder.Services.AddCors(options =>
         policy
             .WithOrigins("https://localhost:62744")
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 
@@ -76,6 +77,7 @@ builder.Services.AddAuthentication(options =>
         };
 });
 builder.Services.AddScoped<IJwtService, JwtService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 
 //mediatr
 builder.Services.AddMediatR(cfg =>

@@ -10,6 +10,7 @@ public static class AuthResultFactory
     public static async Task<AuthDto> BuildAsync(
         UserManager<User> userManager,
         IJwtService jwtService,
+        IRefreshTokenService refreshTokenService,
         User user)
     {
         var roleName = user.Role.ToString();
@@ -25,10 +26,14 @@ public static class AuthResultFactory
         var token =
             jwtService.GenerateTokenAsync(user, roles);
 
+        var refreshToken =
+            await refreshTokenService.GenerateAsync(user);
+
         return new AuthDto
         {
             Token = token,
-            Role = roleName
+            Role = roleName,
+            RefreshToken = refreshToken
         };
     }
 }

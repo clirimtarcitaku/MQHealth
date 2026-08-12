@@ -1,4 +1,4 @@
-import api from "../../../api/axios";
+import api, { publicApi, refreshAccessToken } from "../../../api/axios";
 import {
     getApiError,
     getMessageFromPayload,
@@ -97,6 +97,32 @@ export async function activateAccount(
             code: apiError.code,
             errors: apiError.errors,
         };
+    }
+}
+
+export async function refreshSession(): Promise<AuthResponse> {
+    const refreshed = await refreshAccessToken();
+
+    if (refreshed) {
+        return {
+            success: true,
+            message: "Session restored.",
+            token: refreshed.token,
+            role: refreshed.role || undefined,
+        };
+    }
+
+    return {
+        success: false,
+        message: "Session expired. Please log in again.",
+    };
+}
+
+export async function logout(): Promise<void> {
+    try {
+        await publicApi.post("/auth/logout");
+    } catch {
+        // Best-effort: local session state is cleared by the caller regardless.
     }
 }
 
