@@ -6,8 +6,8 @@ import {
     unwrapApiResponse,
 } from "../../../api/apiResponse";
 import type {
+    DoctorCareAssignment,
     DoctorKpis,
-    DoctorPatient,
     PaginatedDoctorMetrics,
 } from "../types/doctor-dashboard.types";
 import type { ApiResult } from "../../../api/apiResponse";
@@ -54,31 +54,22 @@ async function get<T>(url: string): Promise<ServiceResult<T>> {
 
 // ---- API calls ----------------------------------------------------------
 
-export async function getDoctorPatients(
-    activeOnly: boolean,
-    hospitalId?: string
-): Promise<ServiceResult<DoctorPatient[]>> {
-    const qs = buildParams({ activeOnly, hospitalId });
-    return get<DoctorPatient[]>(`/doctor/dashboard/patients?${qs}`);
+export async function getDoctorCareAssignments(
+    activeOnly: boolean
+): Promise<ServiceResult<DoctorCareAssignment[]>> {
+    const qs = buildParams({ activeOnly });
+    return get<DoctorCareAssignment[]>(`/doctor/dashboard/care-assignments?${qs}`);
 }
 
 export async function getDoctorKpis(params: {
-    activeOnly: boolean;
-    dateFromUtc: string;
-    dateToUtc: string;
-    patientProfileId?: string;
-    hospitalId?: string;
+    careAssignmentId: string;
 }): Promise<ServiceResult<DoctorKpis>> {
     const qs = buildParams(params as Record<string, string | number | boolean | undefined | null>);
     return get<DoctorKpis>(`/doctor/dashboard/kpis?${qs}`);
 }
 
 export async function getDoctorMetrics(params: {
-    activeOnly: boolean;
-    dateFromUtc?: string;
-    dateToUtc?: string;
-    patientProfileId?: string;
-    hospitalId?: string;
+    careAssignmentId: string;
     sortBy?: string;
     sortDirection?: string;
     pageIndex?: number;

@@ -3,7 +3,6 @@ import type { DoctorMetricRow, PaginatedDoctorMetrics } from "../types/doctor-da
 interface Props {
     data?: PaginatedDoctorMetrics;
     isLoading: boolean;
-    showPatientColumn: boolean;
     sortBy: string;
     sortDirection: "asc" | "desc";
     onSort: (col: string) => void;
@@ -25,7 +24,6 @@ function MetricBadge({ value, unit, className }: { value?: number | null; unit: 
 export default function DoctorMetricsTable({
     data,
     isLoading,
-    showPatientColumn,
     sortBy,
     sortDirection,
     onSort,
@@ -39,7 +37,7 @@ export default function DoctorMetricsTable({
         return (
             <div className="doctor-empty">
                 <strong>No metrics found</strong>
-                Try adjusting your filters or date range.
+                No readings were captured during this care assignment.
             </div>
         );
     }
@@ -54,9 +52,6 @@ export default function DoctorMetricsTable({
                 <table className="doctor-table">
                     <thead>
                         <tr>
-                            {showPatientColumn && (
-                                <th>Patient</th>
-                            )}
                             <th onClick={() => onSort("measuredat")} style={{ cursor: "pointer" }}>
                                 Measured At
                                 {sortBy === "measuredat"
@@ -81,11 +76,6 @@ export default function DoctorMetricsTable({
                     <tbody>
                         {items.map((row: DoctorMetricRow) => (
                             <tr key={row.id}>
-                                {showPatientColumn && (
-                                    <td style={{ fontWeight: 600 }}>
-                                        {row.patientFullName ?? "—"}
-                                    </td>
-                                )}
                                 <td style={{ color: "#64748b" }}>{fmtDate(row.measuredAtUtc)}</td>
                                 <td>
                                     <MetricBadge value={row.heartRateBpm} unit="BPM" className="badge-hr" />

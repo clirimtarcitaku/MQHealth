@@ -8,12 +8,13 @@ using MQHealth.Server.Infrastructure.Persistance;
 namespace MQHealth.Server.Features.Doctor.Queries;
 
 /// <summary>
-/// Returns patients assigned to the requesting doctor.
-/// Used to populate the patient filter dropdown on the doctor dashboard.
+/// Returns the requesting doctor's own care assignments (their full patient
+/// roster, including past/ended assignments) for the top-level "patients"
+/// table on the doctor dashboard.
 /// </summary>
-public class GetDoctorPatients
+public class GetDoctorCareAssignments
 {
-    public class Query : IRequest<Result<List<DoctorPatientDto>>>
+    public class Query : IRequest<Result<List<CareAssignmentDto>>>
     {
         public Guid CurrentUserId { get; set; }
 
@@ -21,19 +22,14 @@ public class GetDoctorPatients
         /// If true, only return Active assignments; if false return all (including Ended).
         /// </summary>
         public bool ActiveOnly { get; set; } = true;
-
-        /// <summary>
-        /// Optional: filter by hospital
-        /// </summary>
-        public Guid? HospitalId { get; set; }
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, Result<List<DoctorPatientDto>>>
+        : IRequestHandler<Query, Result<List<CareAssignmentDto>>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<Result<List<DoctorPatientDto>>> Handle(
+        public async Task<Result<List<CareAssignmentDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
@@ -44,7 +40,7 @@ public class GetDoctorPatients
 
             if (doctorProfile == null)
             {
-                return Result<List<DoctorPatientDto>>.Failure(
+                return Result<List<CareAssignmentDto>>.Failure(
                     ApiErrorCode.NotFound,
                     "Doctor profile not found.");
             }
@@ -56,32 +52,36 @@ public class GetDoctorPatients
             if (request.ActiveOnly)
                 query = query.Where(x => x.Status == CareAssignmentStatus.Active);
 
-            if (request.HospitalId.HasValue)
-                query = query.Where(x => x.HospitalId == request.HospitalId.Value);
-
             var assignments = await query
                 .Include(x => x.PatientProfile).ThenInclude(p => p.User)
                 .Include(x => x.Hospital)
-                .Select(x => new DoctorPatientDto
+                .Include(x => x.DoctorProfile).ThenInclude(d => d.User)
+                .Include(x => x.AssignedByUser)
+                .OrderByDescending(x => x.Status == CareAssignmentStatus.Active)
+                .ThenByDescending(x => x.AssignedAt)
+                .Select(x => new CareAssignmentDto
                 {
+                    Id = x.Id,
+                    DoctorProfileId = x.DoctorProfileId,
+                    DoctorFullName = (x.DoctorProfile.User.FirstName + " " + x.DoctorProfile.User.LastName).Trim(),
+                    DoctorSpecialty = x.DoctorProfile.Specialty,
                     PatientProfileId = x.PatientProfileId,
-                    UserId = x.PatientProfile.UserId,
-                    FullName = (x.PatientProfile.User.FirstName + " " + x.PatientProfile.User.LastName).Trim(),
-                    Mrn = x.PatientProfile.Mrn,
+                    PatientFullName = (x.PatientProfile.User.FirstName + " " + x.PatientProfile.User.LastName).Trim(),
+                    PatientMrn = x.PatientProfile.Mrn,
                     HospitalId = x.HospitalId,
                     HospitalName = x.Hospital.Name,
-                    AssignmentStatus = x.Status.ToString(),
-                    AssignedAt = x.AssignedAt
+                    Status = x.Status.ToString(),
+                    AssignedAt = x.AssignedAt,
+                    EndedAt = x.EndedAt,
+                    Notes = x.Notes,
+                    AssignedByUserId = x.AssignedByUserId,
+                    AssignedByFullName = x.AssignedByUser != null
+                        ? (x.AssignedByUser.FirstName + " " + x.AssignedByUser.LastName).Trim()
+                        : null
                 })
                 .ToListAsync(cancellationToken);
 
-            var patients = assignments
-                .GroupBy(x => (x.PatientProfileId, x.HospitalId))
-                .Select(g => g.OrderByDescending(x => x.AssignedAt).First())
-                .OrderBy(x => x.FullName)
-                .ToList();
-
-            return Result<List<DoctorPatientDto>>.Success(patients);
+            return Result<List<CareAssignmentDto>>.Success(assignments);
         }
     }
 }

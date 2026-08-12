@@ -1,5 +1,5 @@
 import { useState } from "react";
-import PatientGroupView from "./PatientGroupView";
+import CareAssignmentsView from "./CareAssignmentsView";
 
 type MainTab = "current" | "all";
 
@@ -27,8 +27,8 @@ export default function DoctorDashboard() {
             </div>
 
             {/* Content — key forces full remount on tab switch */}
-            {tab === "current" && <PatientGroupView key="current" activeOnly={true} />}
-            {tab === "all"     && <PatientGroupView key="all"     activeOnly={false} />}
+            {tab === "current" && <CareAssignmentsView key="current" activeOnly={true} />}
+            {tab === "all"     && <CareAssignmentsView key="all"     activeOnly={false} />}
         </div>
     );
 }

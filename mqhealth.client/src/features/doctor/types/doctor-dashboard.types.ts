@@ -1,14 +1,16 @@
-// ---- Patients (filter dropdown) ----------------------------------------
+// ---- Care assignments (top-level patient roster table) ------------------
 
-export interface DoctorPatient {
+export interface DoctorCareAssignment {
+    id: string;
     patientProfileId: string;
-    userId: string;
-    fullName: string;
-    mrn?: string;
+    patientFullName: string;
+    patientMrn?: string;
     hospitalId: string;
     hospitalName: string;
-    assignmentStatus: string;
+    status: string;
     assignedAt: string;
+    endedAt?: string;
+    notes?: string;
 }
 
 // ---- KPIs ---------------------------------------------------------------
@@ -24,7 +26,7 @@ export interface DoctorKpis {
     lastHeartRateReadingAt?: string;
     lastBodyTemperatureCelsius?: number;
     lastTemperatureReadingAt?: string;
-    // live state — only populated when a single patient is selected
+    // live state — only populated when the assignment is currently active
     liveHeartRateBpm?: number;
     liveBodyTemperatureCelsius?: number;
     liveMeasuredAt?: string;
@@ -43,8 +45,6 @@ export interface DoctorMetricRow {
     measuredAtUtc: string;
     heartRateBpm?: number;
     bodyTemperatureCelsius?: number;
-    patientProfileId?: string;
-    patientFullName?: string;
 }
 
 export interface PaginatedDoctorMetrics {
@@ -54,16 +54,4 @@ export interface PaginatedDoctorMetrics {
     pageSize: number;
     hasNextPage: boolean;
     hasPreviousPage: boolean;
-}
-
-// ---- Shared filter state ------------------------------------------------
-
-export type DatePreset = "today" | "yesterday" | "last7" | "last30" | "custom";
-
-export interface DoctorFilters {
-    patientProfileId?: string;
-    hospitalId?: string;
-    preset: DatePreset;
-    customFrom: string;
-    customTo: string;
 }

@@ -7,18 +7,18 @@ using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Features.Doctor.Queries;
+
+/// <summary>
+/// Returns aggregate KPIs for the data captured during one specific care
+/// assignment between the requesting doctor and a patient.
+/// </summary>
 public class GetDoctorKpis
 {
     public class Query : IRequest<Result<DoctorKpisDto>>
     {
         public Guid CurrentUserId { get; set; }
-        public bool ActiveOnly { get; set; } = true;
-        public Guid? PatientProfileId { get; set; }
-        public Guid? HospitalId { get; set; }
-        public DateTime DateFromUtc { get; set; }
-        public DateTime DateToUtc { get; set; }
+        public Guid CareAssignmentId { get; set; }
     }
-
 
     public class QueryHandler(AppDbContext context)
         : IRequestHandler<Query, Result<DoctorKpisDto>>
@@ -42,67 +42,34 @@ public class GetDoctorKpis
                     "Doctor profile not found.");
             }
 
-            var assignmentQuery = _context.CareAssignments
+            var assignment = await _context.CareAssignments
                 .AsNoTracking()
-                .Where(x =>
-                    x.DoctorProfileId == doctorProfile.Id);
+                .FirstOrDefaultAsync(
+                    x => x.Id == request.CareAssignmentId && x.DoctorProfileId == doctorProfile.Id,
+                    cancellationToken);
 
-            if (request.ActiveOnly)
+            if (assignment == null)
             {
-                assignmentQuery = assignmentQuery
-                    .Where(x => x.Status == CareAssignmentStatus.Active);
+                return Result<DoctorKpisDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Care assignment not found.");
             }
 
-            if (request.HospitalId.HasValue)
-            {
-                assignmentQuery = assignmentQuery
-                    .Where(x => x.HospitalId == request.HospitalId.Value);
-            }
+            var dateFrom = DateTime.SpecifyKind(assignment.AssignedAt, DateTimeKind.Utc);
+            var dateTo = assignment.EndedAt.HasValue
+                ? DateTime.SpecifyKind(assignment.EndedAt.Value, DateTimeKind.Utc)
+                : DateTime.UtcNow;
 
-            if (request.PatientProfileId.HasValue)
-            {
-                assignmentQuery = assignmentQuery
-                    .Where(x =>
-                        x.PatientProfileId == request.PatientProfileId.Value);
-            }
+            var window = new CareAssignmentWindow(
+                assignment.PatientProfileId, assignment.HospitalId, assignment.AssignedAt, assignment.EndedAt);
 
-            var assignedPatientIds = await assignmentQuery
-                .Select(x => x.PatientProfileId)
-                .Distinct()
-                .ToListAsync(cancellationToken);
-
-            if (assignedPatientIds.Count == 0)
-            {
-                return Result<DoctorKpisDto>.Success(new DoctorKpisDto
-                {
-                    DateRangeFrom = request.DateFromUtc,
-                    DateRangeTo = request.DateToUtc
-                });
-            }
-
-            var dateFrom = DateTime.SpecifyKind(
-                request.DateFromUtc,
-                DateTimeKind.Utc);
-            var dateTo = DateTime.SpecifyKind(
-                request.DateToUtc,
-                DateTimeKind.Utc);
-
-            var windows = await assignmentQuery
-                .Select(a => new CareAssignmentWindow(
-                    a.PatientProfileId, a.HospitalId, a.AssignedAt, a.EndedAt))
-                .ToListAsync(cancellationToken);
-
-            // A metric only counts toward this doctor's KPIs if it falls
-            // within a care-assignment window the doctor actually had with
-            // that patient — never the patient's full history. Built as a
-            // flat OR predicate over the (small) window list instead of a
-            // correlated EXISTS subquery against the assignments table.
+            // A metric only counts toward this assignment's KPIs if it falls
+            // within its window — never the patient's full history.
             var windowPredicate =
-                CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>(windows);
+                CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>([window]);
 
             var metrics = await _context.PatientHealthMetrics
                 .AsNoTracking()
-                .Where(m => m.MeasuredAtUtc >= dateFrom && m.MeasuredAtUtc <= dateTo)
                 .Where(windowPredicate)
                 .ToListAsync(cancellationToken);
 
@@ -128,42 +95,28 @@ public class GetDoctorKpis
 
             DateTime? liveMeasuredAt = null;
 
-            if (assignedPatientIds.Count == 1)
+            // "Live" is always as-of now, so only surface it if THIS
+            // assignment is currently active and unended — an ended
+            // assignment must never leak present-day data, even if the
+            // doctor happens to have a newer, different active assignment
+            // with the same patient.
+            if (assignment.Status == CareAssignmentStatus.Active && assignment.EndedAt == null)
             {
-                // "Live" is always as-of now, so only surface it if the
-                // doctor currently has an unended, active assignment
-                // covering this patient — an ended/future assignment must
-                // never leak present-day data. Checked as a plain, cheap
-                // lookup against the small assignments table rather than a
-                // subquery correlated against PatientHealthStates.
-                var currentlyActiveHospitalIds = await _context.CareAssignments
+                var liveState = await _context.PatientHealthStates
                     .AsNoTracking()
-                    .Where(a =>
-                        a.DoctorProfileId == doctorProfile.Id &&
-                        a.PatientProfileId == assignedPatientIds[0] &&
-                        a.Status == CareAssignmentStatus.Active &&
-                        a.EndedAt == null)
-                    .Select(a => a.HospitalId)
-                    .ToListAsync(cancellationToken);
+                    .Where(x =>
+                        x.PatientProfileId == assignment.PatientProfileId &&
+                        x.HospitalId == assignment.HospitalId)
+                    .OrderByDescending(x => x.MeasuredAtUtc)
+                    .FirstOrDefaultAsync(cancellationToken);
 
-                if (currentlyActiveHospitalIds.Count > 0)
+                if (liveState != null)
                 {
-                    var liveState = await _context.PatientHealthStates
-                        .AsNoTracking()
-                        .Where(x =>
-                            x.PatientProfileId == assignedPatientIds[0] &&
-                            currentlyActiveHospitalIds.Contains(x.HospitalId))
-                        .OrderByDescending(x => x.MeasuredAtUtc)
-                        .FirstOrDefaultAsync(cancellationToken);
+                    liveHeartRate = liveState.HeartRateBpm;
 
-                    if (liveState != null)
-                    {
-                        liveHeartRate = liveState.HeartRateBpm;
+                    liveTemperature = liveState.BodyTemperatureCelsius;
 
-                        liveTemperature = liveState.BodyTemperatureCelsius;
-
-                        liveMeasuredAt = liveState.MeasuredAtUtc;
-                    }
+                    liveMeasuredAt = liveState.MeasuredAtUtc;
                 }
             }
 
@@ -195,11 +148,10 @@ public class GetDoctorKpis
                 LiveBodyTemperatureCelsius = liveTemperature,
                 LiveMeasuredAt = liveMeasuredAt,
                 TotalReadingsCount = metrics.Count,
-                PatientCount = assignedPatientIds.Count,
-                DateRangeFrom = request.DateFromUtc,
-                DateRangeTo = request.DateToUtc
+                PatientCount = 1,
+                DateRangeFrom = dateFrom,
+                DateRangeTo = dateTo
             };
-
 
             return Result<DoctorKpisDto>.Success(result);
         }

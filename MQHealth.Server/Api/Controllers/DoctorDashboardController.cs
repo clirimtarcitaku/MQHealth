@@ -18,67 +18,50 @@ public class DoctorDashboardController(IMediator mediator) : ControllerBase
     private readonly IMediator _mediator = mediator;
 
     /// <summary>
-    /// Get patients assigned to the doctor (for filter dropdowns).
+    /// Get the doctor's own care assignments (their full patient roster).
     /// activeOnly=true → current patients tab; false → all patients tab.
     /// </summary>
-    [HttpGet("patients")]
-    public async Task<IActionResult> GetPatients(
-        [FromQuery] bool activeOnly = true,
-        [FromQuery] Guid? hospitalId = null)
+    [HttpGet("care-assignments")]
+    public async Task<IActionResult> GetCareAssignments(
+        [FromQuery] bool activeOnly = true)
     {
         var userId = GetCurrentUserId();
-        if (userId == null) return Ok(Result<List<DoctorPatientDto>>.Failure(ApiErrorCode.Unauthorized, "Unauthorized."));
+        if (userId == null) return Ok(Result<List<CareAssignmentDto>>.Failure(ApiErrorCode.Unauthorized, "Unauthorized."));
 
-        var result = await _mediator.Send(new GetDoctorPatients.Query
+        var result = await _mediator.Send(new GetDoctorCareAssignments.Query
         {
             CurrentUserId = userId.Value,
-            ActiveOnly = activeOnly,
-            HospitalId = hospitalId
+            ActiveOnly = activeOnly
         });
 
         return Ok(result);
     }
 
     /// <summary>
-    /// Get aggregate KPIs for the doctor's assigned patients.
+    /// Get KPIs for the data captured during one specific care assignment.
     /// </summary>
     [HttpGet("kpis")]
     public async Task<IActionResult> GetKpis(
-        [FromQuery] bool activeOnly,
-        [FromQuery] DateTime dateFromUtc,
-        [FromQuery] DateTime dateToUtc,
-        [FromQuery] Guid? patientProfileId = null,
-        [FromQuery] Guid? hospitalId = null)
+        [FromQuery] Guid careAssignmentId)
     {
         var userId = GetCurrentUserId();
         if (userId == null) return Ok(Result<DoctorKpisDto>.Failure(ApiErrorCode.Unauthorized, "Unauthorized."));
 
-        if (dateFromUtc == default || dateToUtc == default)
-            return Ok(Result<DoctorKpisDto>.Failure(ApiErrorCode.BadRequest, "Date range is required."));
-
         var result = await _mediator.Send(new GetDoctorKpis.Query
         {
             CurrentUserId = userId.Value,
-            ActiveOnly = activeOnly,
-            PatientProfileId = patientProfileId,
-            HospitalId = hospitalId,
-            DateFromUtc = dateFromUtc,
-            DateToUtc = dateToUtc
+            CareAssignmentId = careAssignmentId
         });
 
         return Ok(result);
     }
 
     /// <summary>
-    /// Get paginated health metrics for the doctor's assigned patients.
+    /// Get paginated health metrics captured during one specific care assignment.
     /// </summary>
     [HttpGet("metrics")]
     public async Task<IActionResult> GetMetrics(
-        [FromQuery] bool activeOnly,
-        [FromQuery] Guid? patientProfileId = null,
-        [FromQuery] Guid? hospitalId = null,
-        [FromQuery] DateTime? dateFromUtc = null,
-        [FromQuery] DateTime? dateToUtc = null,
+        [FromQuery] Guid careAssignmentId,
         [FromQuery] string? sortBy = null,
         [FromQuery] string? sortDirection = null,
         [FromQuery] int pageIndex = 0,
@@ -90,11 +73,7 @@ public class DoctorDashboardController(IMediator mediator) : ControllerBase
         var result = await _mediator.Send(new GetDoctorMetrics.Query
         {
             CurrentUserId = userId.Value,
-            ActiveOnly = activeOnly,
-            PatientProfileId = patientProfileId,
-            HospitalId = hospitalId,
-            DateFromUtc = dateFromUtc,
-            DateToUtc = dateToUtc,
+            CareAssignmentId = careAssignmentId,
             SortBy = sortBy,
             SortDirection = sortDirection,
             PageIndex = pageIndex,

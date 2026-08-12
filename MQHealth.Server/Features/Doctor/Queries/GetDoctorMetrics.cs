@@ -3,24 +3,20 @@ using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
 using MQHealth.Server.Domain.Entities;
-using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Features.Doctor.Queries;
 
 /// <summary>
-/// Returns paginated health metrics for the doctor's assigned patients.
+/// Returns paginated health metrics captured during one specific care
+/// assignment between the requesting doctor and a patient.
 /// </summary>
 public class GetDoctorMetrics
 {
     public class Query : IRequest<Result<PaginatedPatientHealthMetricsDto>>
     {
         public Guid CurrentUserId { get; set; }
-        public bool ActiveOnly { get; set; } = true;
-        public Guid? PatientProfileId { get; set; }
-        public Guid? HospitalId { get; set; }
-        public DateTime? DateFromUtc { get; set; }
-        public DateTime? DateToUtc { get; set; }
+        public Guid CareAssignmentId { get; set; }
         public string? SortBy { get; set; }
         public string? SortDirection { get; set; }
         public int PageIndex { get; set; } = 0;
@@ -48,64 +44,30 @@ public class GetDoctorMetrics
                     "Doctor profile not found.");
             }
 
-            // Resolve the doctor's care-assignment windows. A metric is only
-            // visible to this doctor if it was measured while a care
-            // assignment covering that patient/hospital was in effect —
-            // never the patient's full history.
-            var assignmentQuery = _context.CareAssignments
+            var assignment = await _context.CareAssignments
                 .AsNoTracking()
-                .Where(x => x.DoctorProfileId == doctorProfile.Id);
+                .Where(x =>
+                    x.Id == request.CareAssignmentId &&
+                    x.DoctorProfileId == doctorProfile.Id)
+                .Select(x => new CareAssignmentWindow(x.PatientProfileId, x.HospitalId, x.AssignedAt, x.EndedAt))
+                .FirstOrDefaultAsync(cancellationToken);
 
-            if (request.ActiveOnly)
-                assignmentQuery = assignmentQuery.Where(x => x.Status == CareAssignmentStatus.Active);
-
-            if (request.HospitalId.HasValue)
-                assignmentQuery = assignmentQuery.Where(x => x.HospitalId == request.HospitalId.Value);
-
-            if (request.PatientProfileId.HasValue)
-                assignmentQuery = assignmentQuery.Where(x => x.PatientProfileId == request.PatientProfileId.Value);
-
-            var windows = await assignmentQuery
-                .Select(a => new CareAssignmentWindow(
-                    a.PatientProfileId, a.HospitalId, a.AssignedAt, a.EndedAt))
-                .ToListAsync(cancellationToken);
-
-            if (windows.Count == 0)
+            if (assignment == default)
             {
-                return Result<PaginatedPatientHealthMetricsDto>.Success(
-                    new PaginatedPatientHealthMetricsDto
-                    {
-                        Items = [],
-                        TotalCount = 0,
-                        PageIndex = request.PageIndex,
-                        PageSize = request.PageSize,
-                        HasNextPage = false,
-                        HasPreviousPage = false
-                    });
+                return Result<PaginatedPatientHealthMetricsDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Care assignment not found.");
             }
 
-            // Flat "in window A OR in window B OR ..." predicate instead of
-            // a correlated EXISTS subquery against the assignments table —
-            // the window list is small (this doctor's own assignments), so
-            // this is cheaper for the much larger metrics table to evaluate.
+            // A metric is only visible for this assignment if it was
+            // measured while the assignment was in effect — never the
+            // patient's full history.
             var windowPredicate =
-                CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>(windows);
+                CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>([assignment]);
 
             var metricsQuery = _context.PatientHealthMetrics
                 .AsNoTracking()
                 .Where(windowPredicate);
-
-            if (request.DateFromUtc.HasValue)
-            {
-                var from = DateTime.SpecifyKind(request.DateFromUtc.Value, DateTimeKind.Utc);
-                metricsQuery = metricsQuery.Where(x => x.MeasuredAtUtc >= from);
-            }
-
-            if (request.DateToUtc.HasValue)
-            {
-                var to = DateTime.SpecifyKind(request.DateToUtc.Value, DateTimeKind.Utc);
-                metricsQuery = metricsQuery.Where(x => x.MeasuredAtUtc <= to);
-            }
 
             var totalCount = await metricsQuery.CountAsync(cancellationToken);
 
