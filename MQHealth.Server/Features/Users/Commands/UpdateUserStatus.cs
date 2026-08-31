@@ -185,9 +185,6 @@ public class UpdateUserStatus
                     "User does not have a primary hospital membership.");
             }
 
-            membership.Status = status;
-            membership.Role = user.Role;
-
             if (status == UserStatus.Approved)
             {
                 membership.ApprovedAt = DateTime.UtcNow;

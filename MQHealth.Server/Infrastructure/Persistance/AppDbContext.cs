@@ -16,6 +16,10 @@ public class AppDbContext(
     public DbSet<PatientProfile> PatientProfiles => Set<PatientProfile>();
     public DbSet<CareAssignment> CareAssignments => Set<CareAssignment>();
     public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<MedicalDevice> MedicalDevices => Set<MedicalDevice>();
+    public DbSet<PatientHealthMetric> PatientHealthMetrics => Set<PatientHealthMetric>();
+    public DbSet<PatientHealthState> PatientHealthStates => Set<PatientHealthState>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

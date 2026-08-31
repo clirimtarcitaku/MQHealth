@@ -12,6 +12,7 @@ public class PatientProfileConfig : IEntityTypeConfiguration<PatientProfile>
 
         builder.HasKey(x => x.Id);
 
+
         builder.Property(x => x.Id)
             .HasColumnName("id");
 
@@ -51,10 +52,12 @@ public class PatientProfileConfig : IEntityTypeConfiguration<PatientProfile>
         builder.Property(x => x.UpdatedAt)
             .HasColumnName("updated_at");
 
+
         builder.HasOne(x => x.User)
             .WithOne()
             .HasForeignKey<PatientProfile>(x => x.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
 
         builder.HasIndex(x => x.UserId)
             .IsUnique();
@@ -62,5 +65,7 @@ public class PatientProfileConfig : IEntityTypeConfiguration<PatientProfile>
         builder.HasIndex(x => x.Mrn);
 
         builder.HasIndex(x => x.Csn);
+
+        builder.HasIndex(x => x.IsCompleted);
     }
 }

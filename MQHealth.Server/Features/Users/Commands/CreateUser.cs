@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -8,16 +8,15 @@ using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
-namespace MQHealth.Server.Features.Auth.Commands;
+namespace MQHealth.Server.Features.Users.Commands;
 
-public class Register
+public class CreateUser
 {
     public class Command : IRequest<Result<MessageDto>>
     {
         public required string FirstName { get; set; }
         public required string LastName { get; set; }
         public required string Email { get; set; }
-        public required string Password { get; set; }
         public string? HomeAddress { get; set; }
         public required UserRole Role { get; set; }
         public required Guid HospitalId { get; set; }
@@ -45,12 +44,6 @@ public class Register
                 .EmailAddress()
                     .WithMessage("Invalid email format.");
 
-            RuleFor(x => x.Password)
-                .NotEmpty()
-                    .WithMessage("Password is required.")
-                .MinimumLength(8)
-                    .WithMessage("Password must be at least 8 characters long.");
-
             RuleFor(x => x.HomeAddress)
                 .MaximumLength(250)
                     .WithMessage("Address cannot exceed 250 characters.")
@@ -62,7 +55,7 @@ public class Register
 
             RuleFor(x => x.Role)
                 .NotEqual(UserRole.Admin)
-                    .WithMessage("Admin registration is not allowed.");
+                    .WithMessage("Admin accounts cannot be created this way.");
 
             RuleFor(x => x.HospitalId)
                 .NotEmpty()
@@ -137,7 +130,7 @@ public class Register
             };
 
             var createUserResult =
-                await _userManager.CreateAsync(user, request.Password);
+                await _userManager.CreateAsync(user);
 
             if (!createUserResult.Succeeded)
             {
@@ -154,8 +147,6 @@ public class Register
                 Id = Guid.NewGuid(),
                 UserId = user.Id,
                 HospitalId = hospital.Id,
-                Role = request.Role,
-                Status = UserStatus.Pending,
                 IsPrimary = true,
                 RequestedAt = now,
                 ApprovedAt = null,
@@ -169,7 +160,7 @@ public class Register
 
             return Result<MessageDto>.Success(new MessageDto
             {
-                Message = "Registration request submitted successfully. Await admin approval."
+                Message = "User created successfully. Approve them to grant access."
             });
         }
     }

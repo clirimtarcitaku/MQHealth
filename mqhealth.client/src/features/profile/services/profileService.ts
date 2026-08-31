@@ -1,4 +1,5 @@
 import api, { API_ORIGIN } from "../../../api/axios";
+import { useAuthStore } from "../../auth/store/authStore";
 import {
     getApiError,
     getMessageFromPayload,
@@ -43,7 +44,7 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
 }
 
 export function getCurrentUserIdFromToken(): string | null {
-    const token = localStorage.getItem("token");
+    const token = useAuthStore.getState().token;
 
     if (!token) {
         return null;

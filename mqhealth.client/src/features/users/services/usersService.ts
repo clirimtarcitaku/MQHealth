@@ -12,6 +12,10 @@ import type {
     UserApprovalResponse,
     UserStatusFilterValue,
 } from "../types/user.types";
+import type {
+    CreateUserRequest,
+    CreateUserResponse,
+} from "../types/createUser.types";
 
 function dateTimeLocalToUtc(value?: string): string | undefined {
     if (!value) {
@@ -59,6 +63,40 @@ function buildParams(params?: GetUsersParams): URLSearchParams {
     searchParams.append("pageSize", String(params?.pageSize ?? 10));
 
     return searchParams;
+}
+
+export async function createUser(
+    request: CreateUserRequest
+): Promise<CreateUserResponse> {
+    try {
+        const response = await api.post<unknown>("/user", request);
+
+        if (isFailedApiResult(response.data)) {
+            return {
+                success: false,
+                message: getMessageFromPayload(
+                    response.data,
+                    "Failed to create user."
+                ),
+            };
+        }
+
+        const result = unwrapApiResponse<{ message?: string }>(response.data);
+
+        return {
+            success: true,
+            message:
+                result?.message ||
+                "User created successfully.",
+        };
+    } catch (error) {
+        const apiError = getApiError(error);
+
+        return {
+            success: false,
+            message: apiError.message,
+        };
+    }
 }
 
 export async function getAllUsers(

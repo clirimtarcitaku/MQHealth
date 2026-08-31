@@ -14,19 +14,14 @@ interface AuthState {
 
 export const useAuthStore =
     create<AuthState>((set) => ({
-        token: localStorage.getItem("token"),
-        role: localStorage.getItem("role"),
+        token: null,
+        role: null,
 
         setAuth: (token, role) => {
-            localStorage.setItem("token", token);
-            localStorage.setItem("role", role);
-
             set({ token, role });
         },
 
         logout: () => {
-            localStorage.clear();
-
             set({
                 token: null,
                 role: null,

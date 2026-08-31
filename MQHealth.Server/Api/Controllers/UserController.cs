@@ -11,10 +11,20 @@ namespace MQHealth.Server.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = nameof(UserRole.Admin))]
 public class UserController(IMediator mediator) : ControllerBase
 {
     private readonly IMediator _mediator = mediator;
+
+    [HttpPost]
+    public async Task<IActionResult> CreateUser(
+        [FromBody] CreateUser.Command command)
+    {
+        var result =
+            await _mediator.Send(command);
+
+        return Ok(result);
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetAllUsers(

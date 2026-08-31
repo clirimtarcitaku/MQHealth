@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using MQHealth.Server.Application.Mapping;
 using MQHealth.Server.Domain.Entities;
@@ -10,6 +9,7 @@ using MQHealth.Server.Infrastructure.Authentication;
 using MQHealth.Server.Infrastructure.Authentication.Implementation;
 using MQHealth.Server.Infrastructure.Persistance;
 using System.Text;
+using MQHealth.Server.Infrastructure.Mqtt;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,7 +22,8 @@ builder.Services.AddCors(options =>
         policy
             .WithOrigins("https://localhost:62744")
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 
@@ -76,19 +77,27 @@ builder.Services.AddAuthentication(options =>
         };
 });
 builder.Services.AddScoped<IJwtService, JwtService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 
 //mediatr
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(
-        typeof(Register).Assembly);
+        typeof(Login).Assembly);
 });
 
 //mapper
 builder.Services.AddAutoMapper(cfg =>
 {
     cfg.AddProfile<HospitalMappingProfile>();
+    cfg.AddProfile<MedicalDeviceMappingProfile>();
 });
+
+//mqtt
+builder.Services.Configure<MqttOptions>(
+    builder.Configuration.GetSection("Mqtt"));
+
+builder.Services.AddHostedService<MqttTelemetryBackgroundService>();
 
 var app = builder.Build();
 

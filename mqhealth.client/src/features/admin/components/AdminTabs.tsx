@@ -1,44 +1,41 @@
-type AdminMainTab = "users" | "hospitals" | "dashboard" | "settings";
+import { NavLink } from "react-router-dom";
 
-interface AdminTabsProps {
-    activeTab: AdminMainTab;
-    onTabChange: (tab: AdminMainTab) => void;
-}
+const tabs: Array<{ path: string; label: string }> = [
+    {
+        path: "/admin/users",
+        label: "User Control",
+    },
+    {
+        path: "/admin/hospitals",
+        label: "Hospitals",
+    },
+    {
+        path: "/admin/devices",
+        label: "Devices",
+    },
+    {
+        path: "/admin/care",
+        label: "Care Assignments",
+    },
+    {
+        path: "/admin/dashboard",
+        label: "Dashboard",
+    },
+];
 
-export default function AdminTabs({
-    activeTab,
-    onTabChange,
-}: AdminTabsProps) {
-    const tabs: Array<{ id: AdminMainTab; label: string }> = [
-        {
-            id: "users",
-            label: "User Control",
-        },
-        {
-            id: "hospitals",
-            label: "Hospitals",
-        },
-        {
-            id: "dashboard",
-            label: "Dashboard",
-        },
-        {
-            id: "settings",
-            label: "Settings",
-        },
-    ];
-
+export default function AdminTabs() {
     return (
-        <div className="tabs">
+        <div className="tabs scrollable-tabs">
             {tabs.map((tab) => (
-                <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => onTabChange(tab.id)}
-                    className={`tab-button ${activeTab === tab.id ? "active" : ""}`}
+                <NavLink
+                    key={tab.path}
+                    to={tab.path}
+                    className={({ isActive }) =>
+                        `tab-button ${isActive ? "active" : ""}`
+                    }
                 >
                     {tab.label}
-                </button>
+                </NavLink>
             ))}
         </div>
     );

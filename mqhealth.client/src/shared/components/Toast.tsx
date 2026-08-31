@@ -1,11 +1,11 @@
-import { useEffect } from "react";
+ï»¿import { useEffect } from "react";
 
 import "../styles/toast.css";
 
 interface ToastProps {
     message: string | null;
     type: "success" | "error";
-    onClose: () => void;
+    onClose?: () => void;
     duration?: number;
 }
 
@@ -16,12 +16,10 @@ export default function Toast({
     duration = 3500,
 }: ToastProps) {
     useEffect(() => {
-        if (!message) {
-            return;
-        }
+        if (!message) return;
 
         const timeoutId = window.setTimeout(() => {
-            onClose();
+            onClose?.();
         }, duration);
 
         return () => {
@@ -29,9 +27,7 @@ export default function Toast({
         };
     }, [message, duration, onClose]);
 
-    if (!message) {
-        return null;
-    }
+    if (!message) return null;
 
     return (
         <div className={`toast toast-${type}`}>
@@ -41,9 +37,11 @@ export default function Toast({
                 type="button"
                 className="toast-close"
                 onClick={onClose}
+                aria-label="Dismiss"
             >
-                ×
+                &times;
             </button>
         </div>
     );
 }
+

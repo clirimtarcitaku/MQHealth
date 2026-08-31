@@ -1,0 +1,17 @@
+/* ========================================================
+   Shared KPI value/unit typography
+   ========================================================
+   A stat value ("72", "36.70") is followed by its unit
+   ("BPM", "°C") inside the same value element. The unit is
+   always rendered smaller and slightly muted relative to the
+   value, proportionally (em-based) so it looks consistent
+   across cards with different base font sizes (patient's
+   .kpi-value is 2rem, doctor's .doctor-kpi-value is 28px).
+
+   Usage:
+   <div className="kpi-value">72 <span className="kpi-unit">BPM</span></div>
+   ======================================================== */
+.kpi-unit {
+    font-size: 0.65em;
+    opacity: 0.7;
+}

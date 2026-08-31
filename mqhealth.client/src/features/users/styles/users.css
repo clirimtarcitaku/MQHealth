@@ -1,19 +1,25 @@
+.table-header-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 14px;
+}
+
 .filters-panel {
-    display: grid;
-    grid-template-columns: minmax(240px, 1.4fr) minmax(170px, 1fr) minmax(170px, 1fr) minmax(190px, 1fr) minmax(190px, 1fr) minmax(270px, auto);
-    gap: 14px;
-    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
     margin-bottom: 20px;
-    padding: 18px;
+    padding: 16px;
     border: 1px solid #e5eef2;
     border-radius: 18px;
     background: #f8fafc;
-    overflow: visible;
 }
 
 .filter-group {
     position: relative;
-    min-width: 0;
+    min-width: 150px;
+    flex: 0 1 auto;
 }
 
     .filter-group label {
@@ -28,7 +34,7 @@
     display: flex;
     gap: 10px;
     align-items: center;
-    justify-content: flex-end;
+    flex: 0 1 auto;
     min-width: 0;
 }
 
@@ -360,23 +366,25 @@
 
 @media (max-width: 1500px) {
     .filters-panel {
-        grid-template-columns: repeat(3, minmax(220px, 1fr));
-    }
-
-    .filter-actions {
-        justify-content: flex-start;
+        gap: 10px;
     }
 }
 
 @media (max-width: 900px) {
     .filters-panel {
-        grid-template-columns: repeat(2, minmax(220px, 1fr));
+        gap: 8px;
     }
 }
 
 @media (max-width: 600px) {
     .filters-panel {
-        grid-template-columns: 1fr;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-group {
+        width: 100%;
+        min-width: 0;
     }
 
     .filter-actions {

@@ -1,0 +1,39 @@
+/* ========================================================
+   Shared responsive foundation
+   ========================================================
+   This app has no build-time token system (plain CSS per
+   feature folder, no PostCSS custom-media). Breakpoints are
+   literal px values repeated per file - this comment documents
+   the convention already dominant across the codebase so new
+   CSS doesn't have to re-guess it:
+
+     ≤600px   - phone
+     ≤900px   - tablet / where page shells collapse to a single
+                column and topbars switch to a compact layout
+     ≤1200px  - small laptop / where wide multi-column grids
+                (filter bars, KPI grids) drop to 2 columns
+
+   Values outside this set (e.g. 640px, 700px, 768px, 1000px,
+   1500px) exist in a few files for content-specific grid
+   reflows - that's fine, they don't need to match this list.
+   ======================================================== */
+
+/* ---- Scrollable tab bars ----------------------------------
+   Utility for horizontal nav/sub-tab strips that must not wrap
+   or get clipped on narrow screens. Add this class alongside a
+   tab bar's own class (e.g. className="tabs scrollable-tabs").
+   Does not set display:flex itself - the tab bar's own rule
+   already does, so this layers on regardless of CSS import
+   order. Mirrors the working pattern already used by
+   hospitals.css's .details-tabs (overflow-x:auto + nowrap
+   children). ------------------------------------------------ */
+.scrollable-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+.scrollable-tabs > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+}

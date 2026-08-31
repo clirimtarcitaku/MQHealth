@@ -1,22 +1,34 @@
 import { useCallback, useEffect, useState } from "react";
 import LoginPage from "./features/auth/pages/LoginPage";
-import RegisterPage from "./features/auth/pages/RegisterPage";
+import ActivatePage from "./features/auth/pages/ActivatePage";
 import AdminPage from "./features/admin/pages/AdminPage";
 import CompleteProfilePage from "./features/onboarding/pages/CompleteProfilePage";
 import DoctorPage from "./features/doctor/pages/DoctorPage";
 import PatientPage from "./features/patient/pages/PatientPage";
 import { getOnboardingStatus } from "./features/onboarding/services/onboardingService";
+import { useAuthStore } from "./features/auth/store/authStore";
+import {
+    logout as logoutRequest,
+    refreshSession,
+} from "./features/auth/services/authService";
 
 import "./App.css";
 
 type AppPage =
     | "checking"
     | "login"
-    | "register"
+    | "activate"
     | "admin"
     | "doctor"
     | "patient"
     | "complete-profile";
+
+const AUTHENTICATED_PAGES: AppPage[] = [
+    "admin",
+    "doctor",
+    "patient",
+    "complete-profile",
+];
 
 function normalizeRole(role?: string | null) {
     return role?.trim().toLowerCase() ?? "";
@@ -24,13 +36,14 @@ function normalizeRole(role?: string | null) {
 
 function App() {
     const [page, setPage] = useState<AppPage>("checking");
+    const [currentRole, setCurrentRole] = useState("");
+    const [activationEmail, setActivationEmail] = useState("");
 
-    const [currentRole, setCurrentRole] = useState(
-        normalizeRole(localStorage.getItem("role"))
-    );
+    const token = useAuthStore((state) => state.token);
 
     const handleLogout = useCallback(() => {
-        localStorage.clear();
+        void logoutRequest();
+        useAuthStore.getState().logout();
         setCurrentRole("");
         setPage("login");
     }, []);
@@ -82,19 +95,42 @@ function App() {
     );
 
     useEffect(() => {
-        const token = localStorage.getItem("token");
-        const storedRole = localStorage.getItem("role");
+        let cancelled = false;
 
-        if (!token || !storedRole) {
-            setPage("login");
-            return;
-        }
+        (async () => {
+            const result = await refreshSession();
 
-        routeAuthenticatedUser(storedRole);
+            if (cancelled) {
+                return;
+            }
+
+            if (!result.success || !result.token) {
+                setPage("login");
+                return;
+            }
+
+            await routeAuthenticatedUser(result.role);
+        })();
+
+        return () => {
+            cancelled = true;
+        };
     }, [routeAuthenticatedUser]);
+
+    useEffect(() => {
+        if (token === null && AUTHENTICATED_PAGES.includes(page)) {
+            setCurrentRole("");
+            setPage("login");
+        }
+    }, [token, page]);
 
     const handleLoginSuccess = async (role?: string) => {
         await routeAuthenticatedUser(role);
+    };
+
+    const handleNeedsActivation = (email: string) => {
+        setActivationEmail(email);
+        setPage("activate");
     };
 
     const handleProfileCompleted = () => {
@@ -176,14 +212,16 @@ function App() {
             <div className="content-panel">
                 {page === "login" && (
                     <LoginPage
-                        onRegisterClick={() => setPage("register")}
                         onLoginSuccess={handleLoginSuccess}
+                        onNeedsActivation={handleNeedsActivation}
                     />
                 )}
 
-                {page === "register" && (
-                    <RegisterPage
-                        onLoginClick={() => setPage("login")}
+                {page === "activate" && (
+                    <ActivatePage
+                        email={activationEmail}
+                        onActivated={handleLoginSuccess}
+                        onBackToLogin={() => setPage("login")}
                     />
                 )}
             </div>

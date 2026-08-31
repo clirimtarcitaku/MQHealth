@@ -1,12 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import {
-    createRoom,
-    updateRoom,
-} from "../services/roomService";
+import { createRoom, updateRoom } from "../services/roomService";
 import type {
     CreateRoomRequest,
     Room,
+    UpdateRoomRequest,
 } from "../types/room.types";
 
 interface RoomFormModalProps {
@@ -14,12 +12,11 @@ interface RoomFormModalProps {
     hospitalId: string;
     room?: Room | null;
     onClose: () => void;
-    onSaved: (message: string) => void;
+    onSaved: (message: string, room?: Room) => void;
     onError: (message: string) => void;
 }
 
 interface RoomFormState {
-    patientProfileId: string;
     roomNumber: string;
     floorNumber: string;
     department: string;
@@ -28,47 +25,28 @@ interface RoomFormState {
     isActive: boolean;
 }
 
-const emptyForm: RoomFormState = {
-    patientProfileId: "",
-    roomNumber: "",
-    floorNumber: "",
-    department: "",
-    roomType: "",
-    capacity: "1",
-    isActive: true,
-};
-
 function emptyToNull(value: string): string | null {
     const trimmed = value.trim();
     return trimmed ? trimmed : null;
 }
 
-function optionalNumber(value: string): number | null {
-    if (!value.trim()) {
-        return null;
-    }
-
-    const parsed = Number(value);
-
-    if (Number.isNaN(parsed)) {
-        return null;
-    }
-
-    return parsed;
-}
-
 function getInitialForm(room?: Room | null): RoomFormState {
     if (!room) {
-        return emptyForm;
+        return {
+            roomNumber: "",
+            floorNumber: "",
+            department: "",
+            roomType: "",
+            capacity: "1",
+            isActive: true,
+        };
     }
-
     return {
-        patientProfileId: room.patientProfileId ?? "",
         roomNumber: room.roomNumber,
-        floorNumber: room.floorNumber?.toString() ?? "",
+        floorNumber: room.floorNumber != null ? String(room.floorNumber) : "",
         department: room.department ?? "",
         roomType: room.roomType ?? "",
-        capacity: room.capacity.toString(),
+        capacity: String(room.capacity),
         isActive: room.isActive,
     };
 }
@@ -81,34 +59,15 @@ export default function RoomFormModal({
     onSaved,
     onError,
 }: RoomFormModalProps) {
-    const [form, setForm] = useState<RoomFormState>(() =>
-        getInitialForm(room)
-    );
-
+    const [form, setForm] = useState<RoomFormState>(() => getInitialForm(room));
     const [saving, setSaving] = useState(false);
-
     const isEdit = Boolean(room);
 
     function updateField<K extends keyof RoomFormState>(
         key: K,
         value: RoomFormState[K]
     ) {
-        setForm((current) => ({
-            ...current,
-            [key]: value,
-        }));
-    }
-
-    function buildRequest(): CreateRoomRequest {
-        return {
-            patientProfileId: emptyToNull(form.patientProfileId),
-            roomNumber: form.roomNumber.trim(),
-            floorNumber: optionalNumber(form.floorNumber),
-            department: emptyToNull(form.department),
-            roomType: emptyToNull(form.roomType),
-            capacity: Number(form.capacity),
-            isActive: form.isActive,
-        };
+        setForm((current) => ({ ...current, [key]: value }));
     }
 
     async function handleSubmit(event: FormEvent) {
@@ -119,168 +78,160 @@ export default function RoomFormModal({
             return;
         }
 
-        const capacity = Number(form.capacity);
-
-        if (Number.isNaN(capacity) || capacity <= 0) {
-            onError("Room capacity must be greater than zero.");
+        const capacityParsed = parseInt(form.capacity, 10);
+        if (isNaN(capacityParsed) || capacityParsed < 1) {
+            onError("Capacity must be a positive number.");
             return;
         }
+
+        const floorParsed = form.floorNumber.trim()
+            ? parseInt(form.floorNumber, 10)
+            : null;
+
+        const payload: CreateRoomRequest = {
+            roomNumber: form.roomNumber.trim(),
+            floorNumber: floorParsed,
+            department: emptyToNull(form.department),
+            roomType: emptyToNull(form.roomType),
+            capacity: capacityParsed,
+            isActive: form.isActive,
+        };
 
         setSaving(true);
+        try {
+            const result =
+                isEdit && room
+                    ? await updateRoom(hospitalId, room.id, payload as UpdateRoomRequest)
+                    : await createRoom(hospitalId, payload);
 
-        const request = buildRequest();
-
-        const result =
-            isEdit && room
-                ? await updateRoom(hospitalId, room.id, request)
-                : await createRoom(hospitalId, request);
-
-        setSaving(false);
-
-        if (!result.success) {
-            onError(result.message);
-            return;
+            if (result.success) {
+                onSaved(result.message, result.data);
+            } else {
+                onError(result.message);
+            }
+        } catch {
+            onError("An unexpected error occurred.");
+        } finally {
+            setSaving(false);
         }
-
-        onSaved(result.message);
     }
 
-    if (!open) {
-        return null;
-    }
+    if (!open) return null;
 
     return (
-        <div className="entity-modal-backdrop">
-            <div className="entity-modal">
-                <div className="entity-modal-header">
-                    <div>
-                        <h2>{isEdit ? "Edit Room" : "Create Room"}</h2>
-
-                        <p>
-                            Manage room number, department, capacity, and patient assignment.
-                        </p>
-                    </div>
-
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header">
+                    <h2 className="modal-title">
+                        {isEdit ? "Edit Room" : "Add Room"}
+                    </h2>
                     <button
                         type="button"
-                        className="modal-close-button"
+                        className="modal-close-btn"
                         onClick={onClose}
-                        disabled={saving}
+                        aria-label="Close"
                     >
-                        ×
+                        &times;
                     </button>
                 </div>
 
-                <form
-                    className="entity-modal-body"
-                    onSubmit={handleSubmit}
-                >
-                    <div className="form-grid two-columns">
-                        <label>
-                            Room Number
-                            <input
-                                type="text"
-                                value={form.roomNumber}
-                                onChange={(event) =>
-                                    updateField("roomNumber", event.target.value)
-                                }
-                                required
-                            />
-                        </label>
+                <form onSubmit={handleSubmit} className="modal-form">
+                    <div className="form-group">
+                        <label className="form-label">Room Number *</label>
+                        <input
+                            type="text"
+                            className="input-field"
+                            value={form.roomNumber}
+                            onChange={(e) => updateField("roomNumber", e.target.value)}
+                            placeholder="e.g. 101"
+                            disabled={saving}
+                            required
+                        />
+                    </div>
 
-                        <label>
-                            Floor Number
-                            <input
-                                type="number"
-                                value={form.floorNumber}
-                                onChange={(event) =>
-                                    updateField("floorNumber", event.target.value)
-                                }
-                            />
-                        </label>
+                    <div className="form-group">
+                        <label className="form-label">Floor Number</label>
+                        <input
+                            type="number"
+                            className="input-field"
+                            value={form.floorNumber}
+                            onChange={(e) => updateField("floorNumber", e.target.value)}
+                            placeholder="e.g. 1"
+                            disabled={saving}
+                            min={0}
+                        />
+                    </div>
 
-                        <label>
-                            Department
-                            <input
-                                type="text"
-                                value={form.department}
-                                onChange={(event) =>
-                                    updateField("department", event.target.value)
-                                }
-                            />
-                        </label>
+                    <div className="form-group">
+                        <label className="form-label">Department</label>
+                        <input
+                            type="text"
+                            className="input-field"
+                            value={form.department}
+                            onChange={(e) => updateField("department", e.target.value)}
+                            placeholder="e.g. Cardiology"
+                            disabled={saving}
+                        />
+                    </div>
 
-                        <label>
-                            Room Type
-                            <input
-                                type="text"
-                                value={form.roomType}
-                                onChange={(event) =>
-                                    updateField("roomType", event.target.value)
-                                }
-                            />
-                        </label>
+                    <div className="form-group">
+                        <label className="form-label">Room Type</label>
+                        <input
+                            type="text"
+                            className="input-field"
+                            value={form.roomType}
+                            onChange={(e) => updateField("roomType", e.target.value)}
+                            placeholder="e.g. ICU, General"
+                            disabled={saving}
+                        />
+                    </div>
 
-                        <label>
-                            Capacity
-                            <input
-                                type="number"
-                                min="1"
-                                value={form.capacity}
-                                onChange={(event) =>
-                                    updateField("capacity", event.target.value)
-                                }
-                                required
-                            />
-                        </label>
+                    <div className="form-group">
+                        <label className="form-label">Capacity *</label>
+                        <input
+                            type="number"
+                            className="input-field"
+                            value={form.capacity}
+                            onChange={(e) => updateField("capacity", e.target.value)}
+                            min={1}
+                            disabled={saving}
+                            required
+                        />
+                    </div>
 
-                        <label>
-                            Patient Profile Id
+                    <div className="form-group form-group-checkbox">
+                        <label className="checkbox-label">
                             <input
-                                type="text"
-                                value={form.patientProfileId}
-                                placeholder="Optional"
-                                onChange={(event) =>
-                                    updateField(
-                                        "patientProfileId",
-                                        event.target.value
-                                    )
+                                type="checkbox"
+                                checked={form.isActive}
+                                onChange={(e) =>
+                                    updateField("isActive", e.target.checked)
                                 }
+                                disabled={saving}
                             />
+                            Active
                         </label>
                     </div>
 
-                    <label className="checkbox-row">
-                        <input
-                            type="checkbox"
-                            checked={form.isActive}
-                            onChange={(event) =>
-                                updateField("isActive", event.target.checked)
-                            }
-                        />
-                        Active room
-                    </label>
-
-                    <div className="entity-modal-actions">
+                    <div className="modal-footer">
                         <button
                             type="button"
-                            className="secondary-button"
+                            className="btn-secondary"
                             onClick={onClose}
                             disabled={saving}
                         >
                             Cancel
                         </button>
-
                         <button
                             type="submit"
-                            className="primary-button"
+                            className="btn-primary"
                             disabled={saving}
                         >
                             {saving
                                 ? "Saving..."
                                 : isEdit
-                                    ? "Update Room"
-                                    : "Create Room"}
+                                ? "Save Changes"
+                                : "Create Room"}
                         </button>
                     </div>
                 </form>
