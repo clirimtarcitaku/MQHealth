@@ -33,7 +33,7 @@ interface ToastState {
 // ---- Helpers --------------------------------------------------------------
 
 function formatDate(iso: string | undefined): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     return new Date(iso).toLocaleDateString(undefined, {
         year: 'numeric',
         month: 'short',
@@ -163,7 +163,7 @@ export default function CareAssignmentTab() {
         setModalOpen(false);
     }
 
-    // When hospital changes in the form — reload doctors/patients
+    // When hospital changes in the form - reload doctors/patients
     async function handleHospitalChange(hospitalId: string) {
         setForm(f => ({ ...f, hospitalId, doctorProfileId: '', patientProfileId: '' }));
         await loadDoctorsAndPatients(hospitalId);
@@ -225,7 +225,7 @@ export default function CareAssignmentTab() {
                 <div className="ca-stat-card">
                     <div className="ca-stat-icon green">🔗</div>
                     <div className="ca-stat-body">
-                        <p>{data?.totalCount ?? '—'}</p>
+                        <p>{data?.totalCount ?? '-'}</p>
                         <small>Total Assignments</small>
                     </div>
                 </div>
@@ -391,7 +391,7 @@ export default function CareAssignmentTab() {
                                     <option value="">Select a hospital…</option>
                                     {hospitals.map(h => (
                                         <option key={h.id} value={h.id}>
-                                            {h.name}{h.city ? ` — ${h.city}` : ''}
+                                            {h.name}{h.city ? ` - ${h.city}` : ''}
                                         </option>
                                     ))}
                                 </select>
@@ -408,7 +408,7 @@ export default function CareAssignmentTab() {
                                     <option value="">Select a doctor…</option>
                                     {doctors.map(d => (
                                         <option key={d.profileId} value={d.profileId}>
-                                            {d.fullName}{d.extra ? ` — ${d.extra}` : ''}
+                                            {d.fullName}{d.extra ? ` - ${d.extra}` : ''}
                                         </option>
                                     ))}
                                 </select>
@@ -508,7 +508,7 @@ function AssignmentRow({ row, onEnd }: AssignmentRowProps) {
             </td>
             <td>{formatDate(row.assignedAt)}</td>
             <td>{formatDate(row.endedAt)}</td>
-            <td>{row.assignedByFullName ?? '—'}</td>
+            <td>{row.assignedByFullName ?? '-'}</td>
             <td>
                 {row.status === 'Active' && (
                     confirming ? (

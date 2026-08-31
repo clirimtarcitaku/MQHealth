@@ -60,7 +60,7 @@ public class GetDoctorMetrics
             }
 
             // A metric is only visible for this assignment if it was
-            // measured while the assignment was in effect — never the
+            // measured while the assignment was in effect - never the
             // patient's full history.
             var windowPredicate =
                 CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>([assignment]);

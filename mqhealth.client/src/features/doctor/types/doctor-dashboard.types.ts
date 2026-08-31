@@ -26,7 +26,7 @@ export interface DoctorKpis {
     lastHeartRateReadingAt?: string;
     lastBodyTemperatureCelsius?: number;
     lastTemperatureReadingAt?: string;
-    // live state — only populated when the assignment is currently active
+    // live state - only populated when the assignment is currently active
     liveHeartRateBpm?: number;
     liveBodyTemperatureCelsius?: number;
     liveMeasuredAt?: string;

@@ -275,7 +275,7 @@ export default function AssignPatientModal({
                                                     {patient.fullName}
                                                 </strong>
                                             </td>
-                                            <td>{patient.extra ?? "—"}</td>
+                                            <td>{patient.extra ?? "-"}</td>
                                         </tr>
                                     ))}
                                 </tbody>

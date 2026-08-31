@@ -26,7 +26,7 @@ export default function DoctorDashboard() {
                 </button>
             </div>
 
-            {/* Content — key forces full remount on tab switch */}
+            {/* Content - key forces full remount on tab switch */}
             {tab === "current" && <CareAssignmentsView key="current" activeOnly={true} />}
             {tab === "all"     && <CareAssignmentsView key="all"     activeOnly={false} />}
         </div>

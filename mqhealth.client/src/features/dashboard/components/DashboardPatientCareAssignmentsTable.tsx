@@ -14,7 +14,7 @@ interface DashboardPatientCareAssignmentsTableProps {
 const PAGE_SIZE = 10;
 
 function formatDate(iso?: string) {
-    if (!iso) return "—";
+    if (!iso) return "-";
     return new Date(iso).toLocaleDateString(undefined, {
         year: "numeric",
         month: "short",
@@ -174,7 +174,7 @@ export default function DashboardPatientCareAssignmentsTable({
                                         <td>{formatDate(row.assignedAt)}</td>
                                         <td>{formatDate(row.endedAt)}</td>
                                         <td className="dash-notes-cell">
-                                            {row.notes ?? "—"}
+                                            {row.notes ?? "-"}
                                         </td>
                                     </tr>
                                 ))}

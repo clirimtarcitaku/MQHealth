@@ -64,7 +64,7 @@ public class GetDoctorKpis
                 assignment.PatientProfileId, assignment.HospitalId, assignment.AssignedAt, assignment.EndedAt);
 
             // A metric only counts toward this assignment's KPIs if it falls
-            // within its window — never the patient's full history.
+            // within its window - never the patient's full history.
             var windowPredicate =
                 CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>([window]);
 
@@ -96,7 +96,7 @@ public class GetDoctorKpis
             DateTime? liveMeasuredAt = null;
 
             // "Live" is always as-of now, so only surface it if THIS
-            // assignment is currently active and unended — an ended
+            // assignment is currently active and unended - an ended
             // assignment must never leak present-day data, even if the
             // doctor happens to have a newer, different active assignment
             // with the same patient.

@@ -23,7 +23,7 @@ interface DashboardPatientsTableProps {
 const PAGE_SIZE = 15;
 
 function formatDob(value?: string) {
-    if (!value) return "—";
+    if (!value) return "-";
     return new Date(value).toLocaleDateString();
 }
 
@@ -139,19 +139,19 @@ export default function DashboardPatientsTable({
                     {
                         icon: "🧑‍🤝‍🧑",
                         label: "Total Patients",
-                        value: summary?.totalPatients ?? "—",
+                        value: summary?.totalPatients ?? "-",
                         tone: "blue",
                     },
                     {
                         icon: "✅",
                         label: "With Active Doctor",
-                        value: summary?.patientsWithActiveDoctor ?? "—",
+                        value: summary?.patientsWithActiveDoctor ?? "-",
                         tone: "green",
                     },
                     {
                         icon: "🔗",
                         label: "Active Care Assignments",
-                        value: summary?.totalActiveAssignments ?? "—",
+                        value: summary?.totalActiveAssignments ?? "-",
                         tone: "amber",
                     },
                 ]}
@@ -242,9 +242,9 @@ export default function DashboardPatientsTable({
                                                 )}
                                             </div>
                                         </td>
-                                        <td>{patient.mrn ?? "—"}</td>
+                                        <td>{patient.mrn ?? "-"}</td>
                                         <td>{formatDob(patient.dateOfBirth)}</td>
-                                        <td>{patient.gender ?? "—"}</td>
+                                        <td>{patient.gender ?? "-"}</td>
                                         <td>
                                             <span className="dash-count-primary">
                                                 {patient.activeDoctorCount}

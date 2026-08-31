@@ -151,19 +151,6 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                             />
 
                             <Route
-                                path="/admin/settings"
-                                element={
-                                    <div className="empty-state">
-                                        <h3>Settings</h3>
-
-                                        <p>
-                                            Admin settings will be added here later.
-                                        </p>
-                                    </div>
-                                }
-                            />
-
-                            <Route
                                 path="*"
                                 element={<Navigate to="/admin/users" replace />}
                             />

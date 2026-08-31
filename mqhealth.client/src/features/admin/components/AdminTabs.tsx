@@ -21,10 +21,6 @@ const tabs: Array<{ path: string; label: string }> = [
         path: "/admin/dashboard",
         label: "Dashboard",
     },
-    {
-        path: "/admin/settings",
-        label: "Settings",
-    },
 ];
 
 export default function AdminTabs() {

@@ -134,19 +134,19 @@ export default function DashboardDoctorsTable({
                     {
                         icon: "🩺",
                         label: "Total Doctors",
-                        value: summary?.totalDoctors ?? "—",
+                        value: summary?.totalDoctors ?? "-",
                         tone: "blue",
                     },
                     {
                         icon: "✅",
                         label: "With Active Patients",
-                        value: summary?.doctorsWithActivePatients ?? "—",
+                        value: summary?.doctorsWithActivePatients ?? "-",
                         tone: "green",
                     },
                     {
                         icon: "🔗",
                         label: "Active Care Assignments",
-                        value: summary?.totalActiveAssignments ?? "—",
+                        value: summary?.totalActiveAssignments ?? "-",
                         tone: "amber",
                     },
                 ]}
@@ -233,7 +233,7 @@ export default function DashboardDoctorsTable({
                                                 )}
                                             </div>
                                         </td>
-                                        <td>{doctor.specialty ?? "—"}</td>
+                                        <td>{doctor.specialty ?? "-"}</td>
                                         <td>
                                             <span className="dash-count-primary">
                                                 {doctor.activePatientCount}

@@ -7,7 +7,7 @@ interface Props {
 }
 
 function fmtDate(s?: string): string {
-    if (!s) return "—";
+    if (!s) return "-";
     return new Date(s).toLocaleDateString(undefined, {
         month: "short", day: "numeric", year: "numeric",
     });

@@ -7,12 +7,12 @@ interface Props {
 }
 
 function fmt(v?: number | null, decimals = 1): string {
-    if (v == null) return "—";
+    if (v == null) return "-";
     return Number(v).toFixed(decimals);
 }
 
 function fmtDate(s?: string | null): string {
-    if (!s) return "—";
+    if (!s) return "-";
     return new Date(s).toLocaleString(undefined, {
         month: "short", day: "numeric",
         hour: "2-digit", minute: "2-digit",
@@ -40,7 +40,7 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
 
     return (
         <div>
-            {/* Live state — only when single patient selected */}
+            {/* Live state - only when single patient selected */}
             {singlePatient && (kpis.liveHeartRateBpm != null || kpis.liveBodyTemperatureCelsius != null) && (
                 <>
                     <div style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
@@ -88,8 +88,8 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                         </div>
                         {(kpis.minHeartRateBpm != null || kpis.maxHeartRateBpm != null) && (
                             <div className="doctor-kpi-range">
-                                <span>Min {kpis.minHeartRateBpm ?? "—"}</span>
-                                <span>Max {kpis.maxHeartRateBpm ?? "—"}</span>
+                                <span>Min {kpis.minHeartRateBpm ?? "-"}</span>
+                                <span>Max {kpis.maxHeartRateBpm ?? "-"}</span>
                             </div>
                         )}
                     </div>
@@ -144,7 +144,7 @@ export default function DoctorKpisPanel({ kpis, singlePatient, isLoading }: Prop
                     <div className="doctor-kpi-sub">In selected range</div>
                 </div>
 
-                {/* Patient count — only when showing multiple */}
+                {/* Patient count - only when showing multiple */}
                 {!singlePatient && (
                     <div className="doctor-kpi-card">
                         <div className="doctor-kpi-icon">&#128104;&#8205;&#9877;&#65039;</div>

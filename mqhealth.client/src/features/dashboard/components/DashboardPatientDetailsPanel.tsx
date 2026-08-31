@@ -11,7 +11,7 @@ interface DashboardPatientDetailsPanelProps {
 }
 
 function formatDob(value?: string) {
-    if (!value) return "—";
+    if (!value) return "-";
     return new Date(value).toLocaleDateString();
 }
 
@@ -82,12 +82,12 @@ export default function DashboardPatientDetailsPanel({
             <div className="dash-detail-header-card">
                 <div>
                     <h2>{patient.fullName}</h2>
-                    <p>MRN: {patient.mrn ?? "—"} · CSN: {patient.csn ?? "—"}</p>
+                    <p>MRN: {patient.mrn ?? "-"} · CSN: {patient.csn ?? "-"}</p>
                 </div>
 
                 <div className="dash-detail-meta">
                     <span>
-                        <strong>Email:</strong> {patient.email ?? "—"}
+                        <strong>Email:</strong> {patient.email ?? "-"}
                     </span>
 
                     <span>
@@ -95,7 +95,7 @@ export default function DashboardPatientDetailsPanel({
                     </span>
 
                     <span>
-                        <strong>Gender:</strong> {patient.gender ?? "—"}
+                        <strong>Gender:</strong> {patient.gender ?? "-"}
                     </span>
 
                     <span>

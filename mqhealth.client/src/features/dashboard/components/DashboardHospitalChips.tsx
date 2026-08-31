@@ -8,7 +8,7 @@ export default function DashboardHospitalChips({
     hospitals,
 }: DashboardHospitalChipsProps) {
     if (hospitals.length === 0) {
-        return <span className="dash-person-sub">—</span>;
+        return <span className="dash-person-sub">-</span>;
     }
 
     return (

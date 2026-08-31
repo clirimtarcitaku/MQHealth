@@ -126,25 +126,25 @@ export default function DashboardHospitalsTable({
                     {
                         icon: "🏥",
                         label: "Total Hospitals",
-                        value: summary?.totalHospitals ?? "—",
+                        value: summary?.totalHospitals ?? "-",
                         tone: "blue",
                     },
                     {
                         icon: "✅",
                         label: "Active Hospitals",
-                        value: summary?.activeHospitals ?? "—",
+                        value: summary?.activeHospitals ?? "-",
                         tone: "green",
                     },
                     {
                         icon: "🛏️",
                         label: "Total Rooms",
-                        value: summary?.totalRooms ?? "—",
+                        value: summary?.totalRooms ?? "-",
                         tone: "slate",
                     },
                     {
                         icon: "🔗",
                         label: "Active Care Assignments",
-                        value: summary?.totalActiveCareAssignments ?? "—",
+                        value: summary?.totalActiveCareAssignments ?? "-",
                         tone: "amber",
                     },
                 ]}
@@ -228,7 +228,7 @@ export default function DashboardHospitalsTable({
                                         <td>
                                             {[hospital.city, hospital.country]
                                                 .filter(Boolean)
-                                                .join(", ") || "—"}
+                                                .join(", ") || "-"}
                                         </td>
                                         <td>
                                             <span

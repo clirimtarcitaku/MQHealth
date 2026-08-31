@@ -393,7 +393,7 @@ export default function DevicesTable({
                             <option value="" disabled>
                                 {hospitalsLoading
                                     ? "Loading hospitals..."
-                                    : "— Choose a hospital —"}
+                                    : "- Choose a hospital -"}
                             </option>
 
                             {hospitals.map((hospital) => (
@@ -435,7 +435,7 @@ export default function DevicesTable({
                 <div>
                     <h3>
                         {selectedHospital
-                            ? `Devices — ${selectedHospital.name}`
+                            ? `Devices - ${selectedHospital.name}`
                             : "Medical Devices"}
                     </h3>
 
@@ -653,7 +653,7 @@ export default function DevicesTable({
                                             </strong>
                                         </td>
 
-                                        <td>{device.name ?? "—"}</td>
+                                        <td>{device.name ?? "-"}</td>
 
                                         <td>
                                             {deviceTypeToString(

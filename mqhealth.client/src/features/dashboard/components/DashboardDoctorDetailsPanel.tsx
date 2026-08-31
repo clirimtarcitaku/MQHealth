@@ -81,11 +81,11 @@ export default function DashboardDoctorDetailsPanel({
 
                 <div className="dash-detail-meta">
                     <span>
-                        <strong>Email:</strong> {doctor.email ?? "—"}
+                        <strong>Email:</strong> {doctor.email ?? "-"}
                     </span>
 
                     <span>
-                        <strong>License:</strong> {doctor.licenseNumber ?? "—"}
+                        <strong>License:</strong> {doctor.licenseNumber ?? "-"}
                     </span>
 
                     <span>

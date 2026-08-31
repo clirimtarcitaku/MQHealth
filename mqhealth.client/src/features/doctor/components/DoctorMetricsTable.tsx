@@ -17,7 +17,7 @@ function fmtDate(s: string): string {
 }
 
 function MetricBadge({ value, unit, className }: { value?: number | null; unit: string; className: string }) {
-    if (value == null) return <span className="badge badge-none">—</span>;
+    if (value == null) return <span className="badge badge-none">-</span>;
     return <span className={`badge ${className}`}>{Number(value).toFixed(unit === "°C" ? 2 : 0)} {unit}</span>;
 }
 
