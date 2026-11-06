@@ -10,8 +10,10 @@ namespace MQHealth.Server.Features.MedicalDevices.Queries;
 
 public class GetDevicesByPatientId
 {
-    public class Query : IRequest<Result<PaginatedMedicalDevicesDto>>
+    public class Query : IRequest<Result<PagedResult<MedicalDeviceDto>>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => PatientId;
+
         public Guid HospitalId { get; set; }
         public Guid PatientId { get; set; }
         public string? SortBy { get; set; }
@@ -21,12 +23,12 @@ public class GetDevicesByPatientId
     }
 
     public class QueryHandler(AppDbContext dbContext, IMapper mapper)
-        : IRequestHandler<Query, Result<PaginatedMedicalDevicesDto>>
+        : IRequestHandler<Query, Result<PagedResult<MedicalDeviceDto>>>
     {
         private readonly AppDbContext _dbContext = dbContext;
         private readonly IMapper _mapper = mapper;
 
-        public async Task<Result<PaginatedMedicalDevicesDto>> Handle(
+        public async Task<Result<PagedResult<MedicalDeviceDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
@@ -36,7 +38,7 @@ public class GetDevicesByPatientId
 
             if (!hospitalExists)
             {
-                return Result<PaginatedMedicalDevicesDto>.Failure(
+                return Result<PagedResult<MedicalDeviceDto>>.Failure(
                                     ApiErrorCode.NotFound,
                                     "Hospital not found or is inactive.");
             }
@@ -47,7 +49,7 @@ public class GetDevicesByPatientId
 
             if (!patientExists)
             {
-                return Result<PaginatedMedicalDevicesDto>.Failure(
+                return Result<PagedResult<MedicalDeviceDto>>.Failure(
                                     ApiErrorCode.NotFound,
                                     "Patient not found or is inactive.");
             }
@@ -85,20 +87,16 @@ public class GetDevicesByPatientId
                 .ProjectTo<MedicalDeviceDto>(_mapper.ConfigurationProvider)
                 .ToListAsync(cancellationToken);
 
-            var hasNextPage = (pageIndex + 1) * pageSize < totalCount;
-            var hasPreviousPage = pageIndex > 0;
 
-            var result = new PaginatedMedicalDevicesDto
+            var result = new PagedResult<MedicalDeviceDto>
             {
                 Items = devices,
                 TotalCount = totalCount,
                 PageIndex = pageIndex,
-                PageSize = pageSize,
-                HasNextPage = hasNextPage,
-                HasPreviousPage = hasPreviousPage
+                PageSize = pageSize
             };
 
-            return Result<PaginatedMedicalDevicesDto>.Success(result);
+            return Result<PagedResult<MedicalDeviceDto>>.Success(result);
         }
     }
 }

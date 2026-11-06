@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -91,7 +91,7 @@ public class CreateRoom
             var roomExists = await _dbContext.Rooms
                 .AnyAsync(
                     x => x.HospitalId == request.HospitalId &&
-                         x.RoomNumber == roomNumber,
+                         x.RoomNumber.ToLower() == roomNumber.ToLower(),
                     cancellationToken);
 
             if (roomExists)
@@ -103,16 +103,17 @@ public class CreateRoom
 
             if (request.PatientProfileId.HasValue)
             {
-                var patientExists = await _dbContext.PatientProfiles
+                var patientInHospital = await _dbContext.PatientProfiles
                     .AnyAsync(
-                        x => x.Id == request.PatientProfileId.Value,
+                        x => x.Id == request.PatientProfileId.Value &&
+                             x.User.HospitalMemberships.Any(m => m.HospitalId == request.HospitalId),
                         cancellationToken);
 
-                if (!patientExists)
+                if (!patientInHospital)
                 {
                     return Result<RoomDto>.Failure(
                         ApiErrorCode.NotFound,
-                        "Patient profile not found.");
+                        "Patient not found in this hospital.");
                 }
             }
 

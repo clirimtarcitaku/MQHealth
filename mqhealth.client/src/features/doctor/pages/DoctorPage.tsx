@@ -1,61 +1,80 @@
-import { useEffect, useState } from "react";
-import { getMyProfile, getProfilePictureSrc } from "../../profile/services/profileService";
-import type { Profile } from "../../profile/types/profile.types";
+import { useState } from "react";
+import { getProfilePictureSrc } from "../../profile/services/profileService";
+import { useMyProfile, useSetMyProfile } from "../../profile/services/profileQueries";
+import { doctorVitalsKey } from "../services/doctorQueries";
+import { useLiveInvalidation } from "../../../shared/realtime/useLiveInvalidation";
 import DoctorDashboard from "../components/DoctorDashboard";
-import "../styles/doctor-dashboard.css";
+import ThemeToggle from "../../../shared/components/ThemeToggle";
+import LiveIndicator from "../../../shared/components/LiveIndicator";
+import ProfileModal from "../../profile/components/ProfileModal";
+import doctorDashboardStyles from "../styles/doctor-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(doctorDashboardStyles);
 
 interface DoctorPageProps {
     onLogout: () => void;
 }
 
 export default function DoctorPage({ onLogout }: DoctorPageProps) {
-    const [profile, setProfile] = useState<Profile | null>(null);
+    const profile = useMyProfile().data ?? null;
+    const setProfile = useSetMyProfile();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [profileModalOpen, setProfileModalOpen] = useState(false);
 
     const picSrc = getProfilePictureSrc(profile);
 
-    useEffect(() => {
-        getMyProfile().then((res) => {
-            if (res.success && res.profile) setProfile(res.profile);
-        });
-    }, []);
+    // The server only sends readings of patients this doctor is assigned to.
+    useLiveInvalidation((reading) => [doctorVitalsKey(reading.patientProfileId, reading.hospitalId)]);
 
     return (
-        <div className="doctor-shell">
+        <div className={cx("doctor-shell")}>
             {/* Top bar */}
-            <header className="doctor-topbar">
-                <div className="doctor-brand">
-                    <div className="doctor-logo">MQ</div>
-                    <div className="doctor-brand-text">
+            <header className={cx("doctor-topbar")}>
+                <div className={cx("doctor-brand")}>
+                    <div className={cx("doctor-logo")}>MQ</div>
+                    <div className={cx("doctor-brand-text")}>
                         <h1>MQ Health</h1>
                         <p>Doctor Dashboard</p>
                     </div>
                 </div>
 
-                <div className="doctor-topbar-right">
-                    <div className="doctor-profile-wrapper">
+                <div className={cx("doctor-topbar-right")}>
+                    <LiveIndicator />
+                    <div className={cx("doctor-profile-wrapper")}>
                         <button
                             type="button"
-                            className="doctor-profile-btn"
+                            className={cx("doctor-profile-btn")}
                             onClick={() => setMenuOpen((o) => !o)}
                         >
-                            <div className="doctor-avatar">
+                            <div className={cx("doctor-avatar")}>
                                 {picSrc
                                     ? <img src={picSrc} alt="Profile" />
                                     : <span>{profile?.firstName?.[0] ?? "D"}</span>}
                             </div>
-                            <div className="doctor-profile-text">
+                            <div className={cx("doctor-profile-text")}>
                                 <span>{profile ? `Dr. ${profile.firstName} ${profile.lastName}` : "Doctor"}</span>
                                 <small>{profile?.role ?? "Doctor"}</small>
                             </div>
-                            <span className="doctor-profile-arrow">{menuOpen ? "▲" : "▼"}</span>
+                            <span className={cx("doctor-profile-arrow")}>{menuOpen ? "▲" : "▼"}</span>
                         </button>
 
                         {menuOpen && (
-                            <div className="doctor-profile-dropdown">
+                            <div className={cx("doctor-profile-dropdown")}>
                                 <button
                                     type="button"
-                                    className="doctor-dropdown-item danger"
+                                    className={cx("doctor-dropdown-item")}
+                                    onClick={() => {
+                                        setMenuOpen(false);
+                                        setProfileModalOpen(true);
+                                    }}
+                                >
+                                    Profile
+                                </button>
+                                <ThemeToggle className={cx("doctor-dropdown-item")} />
+                                <button
+                                    type="button"
+                                    className={cx("doctor-dropdown-item danger")}
                                     onClick={onLogout}
                                 >
                                     Logout
@@ -67,25 +86,28 @@ export default function DoctorPage({ onLogout }: DoctorPageProps) {
             </header>
 
             {/* Hero */}
-            <div className="doctor-hero">
-                <div className="doctor-hero-text">
+            <div className={cx("doctor-hero")}>
+                <div className={cx("doctor-hero-text")}>
                     <h2>
                         {profile
                             ? `Welcome, Dr. ${profile.firstName} ${profile.lastName}`
                             : "Doctor Dashboard"}
                     </h2>
-                    <p>Monitor your patients&apos; health in real time &mdash; KPIs, readings, and live state at a glance.</p>
-                </div>
-                <div className="doctor-hero-badge">
-                    <span className="doctor-hero-badge-dot" />
-                    Live monitoring active
+                    <p>Monitor your patients&apos; health &mdash; KPIs, readings, and latest state at a glance.</p>
                 </div>
             </div>
 
             {/* Main content */}
-            <main className="doctor-main">
+            <main className={cx("doctor-main")}>
                 <DoctorDashboard />
             </main>
+
+            <ProfileModal
+                open={profileModalOpen}
+                role="doctor"
+                onClose={() => setProfileModalOpen(false)}
+                onProfileUpdated={setProfile}
+            />
         </div>
     );
 }

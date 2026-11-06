@@ -17,6 +17,12 @@ import type { HospitalDetail } from "../types/hospital.types";
 import HospitalConfigurationView from "./HospitalConfigurationView";
 import HospitalFormModal from "./HospitalFormModal";
 
+import hospitalsStyles from "../styles/hospitals.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles, usersStyles);
+
 type HospitalDetailsTab = "configuration" | "rooms";
 type EditMode = "details" | "configuration";
 
@@ -84,32 +90,32 @@ export default function HospitalDetailsPanel({
 
     if (loading && !hospital) {
         return (
-            <div className="hospital-details-panel">
+            <div className={cx("hospital-details-panel")}>
                 <button
                     type="button"
-                    className="secondary-button"
+                    className={cx("secondary-button")}
                     onClick={onBack}
                 >
                     ← Back to hospitals
                 </button>
 
-                <p className="loading-text">Loading hospital details...</p>
+                <p className={cx("loading-text")}>Loading hospital details...</p>
             </div>
         );
     }
 
     if (!hospital) {
         return (
-            <div className="hospital-details-panel">
+            <div className={cx("hospital-details-panel")}>
                 <button
                     type="button"
-                    className="secondary-button"
+                    className={cx("secondary-button")}
                     onClick={onBack}
                 >
                     ← Back to hospitals
                 </button>
 
-                <div className="empty-state">
+                <div className={cx("empty-state")}>
                     <h3>Hospital not found</h3>
                     <p>Could not load selected hospital.</p>
                 </div>
@@ -120,11 +126,11 @@ export default function HospitalDetailsPanel({
     const tabsDisabled = !hospital.isActive;
 
     return (
-        <div className="hospital-details-panel">
-            <div className="hospital-details-topbar">
+        <div className={cx("hospital-details-panel")}>
+            <div className={cx("hospital-details-topbar")}>
                 <button
                     type="button"
-                    className="secondary-button"
+                    className={cx("secondary-button")}
                     onClick={onBack}
                 >
                     ← Back to hospitals
@@ -132,14 +138,14 @@ export default function HospitalDetailsPanel({
 
                 <button
                     type="button"
-                    className="primary-button"
+                    className={cx("primary-button")}
                     onClick={() => setEditMode("details")}
                 >
                     Edit Hospital Details
                 </button>
             </div>
 
-            <div className="hospital-details-header-card">
+            <div className={cx("hospital-details-header-card")}>
                 <div>
                     <h2>{hospital.name}</h2>
 
@@ -148,7 +154,7 @@ export default function HospitalDetailsPanel({
                     </p>
                 </div>
 
-                <div className="hospital-details-meta">
+                <div className={cx("hospital-details-meta")}>
                     <span>
                         <strong>Code:</strong> {hospital.code}
                     </span>
@@ -160,8 +166,8 @@ export default function HospitalDetailsPanel({
                     <span>
                         <strong>Status:</strong>{" "}
                         <span
-                            className={`badge ${hospital.isActive ? "success" : "danger"
-                                }`}
+                            className={cx(`badge ${hospital.isActive ? "success" : "danger"
+                                }`)}
                         >
                             {hospital.isActive ? "Active" : "Inactive"}
                         </span>
@@ -175,18 +181,18 @@ export default function HospitalDetailsPanel({
             </div>
 
             {!hospital.isActive && (
-                <div className="inactive-warning">
+                <div className={cx("inactive-warning")}>
                     This hospital is inactive. Configuration and rooms are
                     locked until the hospital is activated. You can still edit
                     hospital details to activate it again.
                 </div>
             )}
 
-            <div className="details-tabs">
+            <div className={cx("details-tabs")}>
                 <button
                     type="button"
-                    className={`details-tab-button ${activeTab === "configuration" ? "active" : ""
-                        }`}
+                    className={cx(`details-tab-button ${activeTab === "configuration" ? "active" : ""
+                        }`)}
                     onClick={() => handleTabClick("configuration")}
                     disabled={tabsDisabled}
                     title={
@@ -200,8 +206,8 @@ export default function HospitalDetailsPanel({
 
                 <button
                     type="button"
-                    className={`details-tab-button ${activeTab === "rooms" ? "active" : ""
-                        }`}
+                    className={cx(`details-tab-button ${activeTab === "rooms" ? "active" : ""
+                        }`)}
                     onClick={() => handleTabClick("rooms")}
                     disabled={tabsDisabled}
                     title={
@@ -214,9 +220,9 @@ export default function HospitalDetailsPanel({
                 </button>
             </div>
 
-            <div className="details-tab-content">
+            <div className={cx("details-tab-content")}>
                 {tabsDisabled ? (
-                    <div className="empty-state">
+                    <div className={cx("empty-state")}>
                         <h3>Hospital is inactive</h3>
 
                         <p>

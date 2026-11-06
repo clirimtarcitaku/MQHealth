@@ -3,14 +3,17 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Features.MedicalDevices.Commands;
 
 public class AssignDevicePatient
 {
-    public class Command : IRequest<Result<MessageDto>>
+    public class Command : IRequest<Result<MessageDto>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => Id;
+
         public Guid Id { get; set; }
         public Guid HospitalId { get; set; }
         public Guid PatientProfileId { get; set; }
@@ -65,10 +68,30 @@ public class AssignDevicePatient
                                     "Device not found in this hospital.");
             }
 
-            // Verify patient exists and belongs to this hospital
+            if (!device.IsActive)
+            {
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.Conflict,
+                    "Activate the device before assigning it to a patient.");
+            }
+
+            if (device.PatientProfileId == request.PatientProfileId)
+            {
+                return Result<MessageDto>.Success(new MessageDto { Message = "Device is already assigned to this patient." });
+            }
+
+            if (device.PatientProfileId.HasValue)
+            {
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.Conflict,
+                    "This device is assigned to another patient. Unassign it first.");
+            }
+
+            // Verify patient exists, is approved and belongs to this hospital
             var patientBelongsToHospital = await _dbContext.PatientProfiles
                 .AnyAsync(x =>
                     x.Id == request.PatientProfileId &&
+                    x.User.Status == UserStatus.Approved &&
                     x.User.HospitalMemberships.Any(m => m.HospitalId == request.HospitalId),
                     cancellationToken);
 
@@ -82,7 +105,6 @@ public class AssignDevicePatient
             device.PatientProfileId = request.PatientProfileId;
             device.UpdatedAt = DateTime.UtcNow;
 
-            _dbContext.MedicalDevices.Update(device);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             return Result<MessageDto>.Success(new MessageDto { Message = "Device assigned to patient successfully." });

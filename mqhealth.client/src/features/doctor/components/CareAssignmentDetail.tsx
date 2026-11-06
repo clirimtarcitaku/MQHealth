@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
-import type { DoctorCareAssignment, DoctorKpis, PaginatedDoctorMetrics } from "../types/doctor-dashboard.types";
-import { getDoctorKpis, getDoctorMetrics } from "../services/doctorDashboardService";
+import { useState } from "react";
+import type { DoctorCareAssignment } from "../types/doctor-dashboard.types";
+import { useDoctorKpis, useDoctorMetrics } from "../services/doctorQueries";
+import QueryErrorToast from "../../../shared/components/QueryErrorToast";
 import DoctorKpisPanel from "./DoctorKpisPanel";
 import DoctorMetricsTable from "./DoctorMetricsTable";
-import Toast from "../../../shared/components/Toast";
+
+import doctorDashboardStyles from "../styles/doctor-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(doctorDashboardStyles);
 
 type SubTab = "kpis" | "table";
 
@@ -22,54 +27,21 @@ function fmtDate(s?: string): string {
 export default function CareAssignmentDetail({ assignment, onBack }: Props) {
     const [subTab, setSubTab] = useState<SubTab>("kpis");
 
-    const [kpis, setKpis] = useState<DoctorKpis | null>(null);
-    const [metrics, setMetrics] = useState<PaginatedDoctorMetrics | null>(null);
-
-    const [loadingKpis, setLoadingKpis] = useState(false);
-    const [loadingMetrics, setLoadingMetrics] = useState(false);
     const [pageIndex, setPageIndex] = useState(0);
     const [sortBy, setSortBy] = useState("measuredat");
     const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-    const [toastMsg, setToastMsg] = useState("");
+    const kpisQuery = useDoctorKpis(assignment);
+    const metricsQuery = useDoctorMetrics(assignment, {
+        sortBy,
+        sortDirection: sortDir,
+        pageIndex,
+        pageSize: 20,
+    });
 
-    const showError = useCallback((msg: string) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(""), 4000);
-    }, []);
-
-    const loadKpis = useCallback(async () => {
-        setLoadingKpis(true);
-        const res = await getDoctorKpis({ careAssignmentId: assignment.id });
-        setLoadingKpis(false);
-        if (res.success && res.data) setKpis(res.data);
-        else showError(res.message ?? "Failed to load KPIs.");
-    }, [assignment.id, showError]);
-
-    const loadMetrics = useCallback(async (page: number, sb: string, sd: string) => {
-        setLoadingMetrics(true);
-        const res = await getDoctorMetrics({
-            careAssignmentId: assignment.id,
-            sortBy: sb,
-            sortDirection: sd,
-            pageIndex: page,
-            pageSize: 20,
-        });
-        setLoadingMetrics(false);
-        if (res.success && res.data) setMetrics(res.data);
-        else showError(res.message ?? "Failed to load metrics.");
-    }, [assignment.id, showError]);
-
-    useEffect(() => {
-        loadKpis();
-        loadMetrics(0, sortBy, sortDir);
-        setPageIndex(0);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [assignment.id]);
-
-    useEffect(() => {
-        loadMetrics(pageIndex, sortBy, sortDir);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [pageIndex, sortBy, sortDir]);
+    const kpis = kpisQuery.data ?? null;
+    const metrics = metricsQuery.data ?? null;
+    const loadingKpis = kpisQuery.isFetching;
+    const loadingMetrics = metricsQuery.isFetching;
 
     function handleSort(col: string) {
         if (col === sortBy) {
@@ -82,28 +54,28 @@ export default function CareAssignmentDetail({ assignment, onBack }: Props) {
     }
 
     return (
-        <div className="doctor-card">
-            <div className="doctor-detail-header">
-                <button type="button" className="doctor-back-btn" onClick={onBack}>
+        <div className={cx("doctor-card")}>
+            <div className={cx("doctor-detail-header")}>
+                <button type="button" className={cx("doctor-back-btn")} onClick={onBack}>
                     &larr; Back to patients
                 </button>
 
-                <div className="doctor-detail-title-row">
+                <div className={cx("doctor-detail-title-row")}>
                     <h3>
                         {assignment.patientFullName}
                         {assignment.patientMrn && (
-                            <span className="doctor-detail-mrn"> ({assignment.patientMrn})</span>
+                            <span className={cx("doctor-detail-mrn")}> ({assignment.patientMrn})</span>
                         )}
                     </h3>
                     <span
-                        className={`doctor-badge ${assignment.status === "Active" ? "doctor-badge-active" : "doctor-badge-ended"}`}
+                        className={cx(`doctor-badge ${assignment.status === "Active" ? "doctor-badge-active" : "doctor-badge-ended"}`)}
                     >
-                        <span className="doctor-badge-dot" />
+                        <span className={cx("doctor-badge-dot")} />
                         {assignment.status}
                     </span>
                 </div>
 
-                <div className="doctor-detail-meta">
+                <div className={cx("doctor-detail-meta")}>
                     <span>{assignment.hospitalName}</span>
                     <span>&middot;</span>
                     <span>Assigned {fmtDate(assignment.assignedAt)}</span>
@@ -116,22 +88,22 @@ export default function CareAssignmentDetail({ assignment, onBack }: Props) {
                 </div>
 
                 {assignment.notes && (
-                    <p className="doctor-detail-notes">{assignment.notes}</p>
+                    <p className={cx("doctor-detail-notes")}>{assignment.notes}</p>
                 )}
             </div>
 
             {/* Sub-tabs */}
-            <div className="doctor-subtabs scrollable-tabs">
+            <div className={cx("doctor-subtabs scrollable-tabs")}>
                 <button
                     type="button"
-                    className={`doctor-subtab-btn${subTab === "kpis" ? " active" : ""}`}
+                    className={cx(`doctor-subtab-btn${subTab === "kpis" ? " active" : ""}`)}
                     onClick={() => setSubTab("kpis")}
                 >
                     KPIs
                 </button>
                 <button
                     type="button"
-                    className={`doctor-subtab-btn${subTab === "table" ? " active" : ""}`}
+                    className={cx(`doctor-subtab-btn${subTab === "table" ? " active" : ""}`)}
                     onClick={() => setSubTab("table")}
                 >
                     Readings Table
@@ -139,7 +111,7 @@ export default function CareAssignmentDetail({ assignment, onBack }: Props) {
             </div>
 
             {/* Content */}
-            <div className="doctor-tab-body">
+            <div className={cx("doctor-tab-body")}>
                 {subTab === "kpis" && kpis && (
                     <DoctorKpisPanel
                         kpis={kpis}
@@ -148,10 +120,10 @@ export default function CareAssignmentDetail({ assignment, onBack }: Props) {
                     />
                 )}
                 {subTab === "kpis" && loadingKpis && (
-                    <div className="doctor-empty">Loading KPIs...</div>
+                    <div className={cx("doctor-empty")}>Loading KPIs...</div>
                 )}
                 {subTab === "kpis" && !kpis && !loadingKpis && (
-                    <div className="doctor-empty">No data available for this care assignment.</div>
+                    <div className={cx("doctor-empty")}>No data available for this care assignment.</div>
                 )}
                 {subTab === "table" && (
                     <DoctorMetricsTable
@@ -165,7 +137,7 @@ export default function CareAssignmentDetail({ assignment, onBack }: Props) {
                 )}
             </div>
 
-            {toastMsg && <Toast message={toastMsg} type="error" />}
+            <QueryErrorToast error={kpisQuery.error ?? metricsQuery.error} />
         </div>
     );
 }

@@ -3,8 +3,10 @@ import Toast from "../../../shared/components/Toast";
 import DeviceDetailsPanel from "./DeviceDetailsPanel";
 import DevicesTable from "./DevicesTable";
 
-import "../../hospitals/styles/hospitals.css";
-import "../styles/devices.css";
+import devicesStyles from "../styles/devices.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(devicesStyles);
 
 export default function DeviceControlTab() {
     const [selectedHospitalId, setSelectedHospitalId] = useState<string>("");
@@ -28,7 +30,7 @@ export default function DeviceControlTab() {
     );
 
     return (
-        <div className="device-control-tab">
+        <div className={cx("device-control-tab")}>
             <Toast
                 message={toast.message}
                 type={toast.type}

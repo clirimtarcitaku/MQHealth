@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -12,14 +13,20 @@ namespace MQHealth.Server.Features.Users.Commands;
 
 public class CreateUser
 {
-    public class Command : IRequest<Result<MessageDto>>
+    public class Command : IRequest<Result<MessageDto>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => null;
+
         public required string FirstName { get; set; }
         public required string LastName { get; set; }
         public required string Email { get; set; }
+        public required string Password { get; set; }
         public string? HomeAddress { get; set; }
         public required UserRole Role { get; set; }
         public required Guid HospitalId { get; set; }
+
+        [JsonIgnore]
+        public Guid CreatedByUserId { get; set; }
     }
 
     public class CommandValidator : AbstractValidator<Command>
@@ -43,6 +50,12 @@ public class CreateUser
                     .WithMessage("Email is required.")
                 .EmailAddress()
                     .WithMessage("Invalid email format.");
+
+            RuleFor(x => x.Password)
+                .NotEmpty()
+                    .WithMessage("Initial password is required.")
+                .MinimumLength(8)
+                    .WithMessage("Initial password must be at least 8 characters long.");
 
             RuleFor(x => x.HomeAddress)
                 .MaximumLength(250)
@@ -122,7 +135,9 @@ public class CreateUser
                     ? null
                     : request.HomeAddress.Trim(),
                 Role = request.Role,
-                Status = UserStatus.Pending,
+                // Creating the account is the admin's approval.
+                Status = UserStatus.Approved,
+                MustChangePassword = true,
                 ProfilePictureUrl = null,
                 ProfilePictureFileName = null,
                 CreatedAt = now,
@@ -130,7 +145,7 @@ public class CreateUser
             };
 
             var createUserResult =
-                await _userManager.CreateAsync(user);
+                await _userManager.CreateAsync(user, request.Password);
 
             if (!createUserResult.Succeeded)
             {
@@ -142,6 +157,19 @@ public class CreateUser
                         .ToList());
             }
 
+            var addRoleResult =
+                await _userManager.AddToRoleAsync(user, request.Role.ToString());
+
+            if (!addRoleResult.Succeeded)
+            {
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.BadRequest,
+                    "Could not assign the user's role.",
+                    addRoleResult.Errors
+                        .Select(x => x.Description)
+                        .ToList());
+            }
+
             var membership = new UserHospitalMembership
             {
                 Id = Guid.NewGuid(),
@@ -149,18 +177,22 @@ public class CreateUser
                 HospitalId = hospital.Id,
                 IsPrimary = true,
                 RequestedAt = now,
-                ApprovedAt = null,
-                ApprovedByUserId = null
+                ApprovedAt = now,
+                ApprovedByUserId = request.CreatedByUserId == Guid.Empty
+                    ? null
+                    : request.CreatedByUserId
             };
 
             _dbContext.UserHospitalMemberships.Add(membership);
+
+            await RoleProfiles.AddMissingAsync(_dbContext, user, cancellationToken);
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
             return Result<MessageDto>.Success(new MessageDto
             {
-                Message = "User created successfully. Approve them to grant access."
+                Message = "User created. Share the initial password; they will be asked to change it on first login."
             });
         }
     }

@@ -7,8 +7,11 @@ import Toast from "../../../shared/components/Toast";
 import HospitalDetailsPanel from "./HospitalDetailsPanel";
 import HospitalsTable from "./HospitalsTable";
 
-import "../../users/styles/users.css";
-import "../styles/hospitals.css";
+import hospitalsStyles from "../styles/hospitals.module.css";
+import adminStyles from "../../admin/styles/admin.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles, adminStyles);
 
 export default function HospitalControlTab() {
     const navigate = useNavigate();
@@ -32,7 +35,7 @@ export default function HospitalControlTab() {
     }, []);
 
     return (
-        <div className="hospital-control-tab">
+        <div className={cx("hospital-control-tab")}>
             <Toast
                 message={toast.message}
                 type={toast.type}
@@ -49,7 +52,7 @@ export default function HospitalControlTab() {
                     index
                     element={
                         <>
-                            <div className="section-header">
+                            <div className={cx("section-header")}>
                                 <div>
                                     <h3>Hospital Control</h3>
 

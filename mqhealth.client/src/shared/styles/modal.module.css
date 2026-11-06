@@ -1,0 +1,123 @@
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(var(--shadow-rgb), 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.modal {
+    width: 100%;
+    max-width: 620px;
+    max-height: calc(100vh - 48px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: 0 24px 70px rgba(var(--shadow-rgb), 0.22);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+    .modal.wide {
+        max-width: min(920px, calc(100vw - 48px));
+    }
+
+.header {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 26px 28px 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+    .header h2 {
+        margin: 0;
+        color: var(--text);
+        font-size: 26px;
+    }
+
+    .header p {
+        margin: 6px 0 0;
+        color: var(--muted);
+    }
+
+.close {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 12px;
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-size: 28px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+}
+
+    .close:hover {
+        background: var(--surface-4);
+    }
+
+    .close:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+.body {
+    overflow-y: auto;
+    padding: 22px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+    .body label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        color: var(--text-2);
+        font-size: 13px;
+        font-weight: 800;
+        min-width: 0;
+    }
+
+    .body input,
+    .body select,
+    .body textarea {
+        min-width: 0;
+    }
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+@media (max-width: 700px) {
+    .backdrop {
+        padding: 12px;
+    }
+
+    .modal {
+        max-height: calc(100vh - 24px);
+        border-radius: 20px;
+    }
+
+        .modal.wide {
+            max-width: calc(100vw - 24px);
+        }
+
+    .header,
+    .body {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+}

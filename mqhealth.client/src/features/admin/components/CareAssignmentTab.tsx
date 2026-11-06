@@ -14,7 +14,10 @@ import type {
 } from '../types/careAssignment.types';
 import { getHospitalLookups } from '../../hospitals/services/hospitalService';
 import type { HospitalLookup } from '../../hospitals/types/hospital.types';
-import '../styles/care-assignment.css';
+import careAssignmentStyles from "../styles/care-assignment.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(careAssignmentStyles);
 
 // ---- Types ----------------------------------------------------------------
 
@@ -219,19 +222,19 @@ export default function CareAssignmentTab() {
     // ---- Render ----------------------------------------------------------
 
     return (
-        <div className="ca-root">
+        <div className={cx("ca-root")}>
             {/* Stats bar */}
-            <div className="ca-stats">
-                <div className="ca-stat-card">
-                    <div className="ca-stat-icon green">🔗</div>
-                    <div className="ca-stat-body">
+            <div className={cx("ca-stats")}>
+                <div className={cx("ca-stat-card")}>
+                    <div className={cx("ca-stat-icon green")}>🔗</div>
+                    <div className={cx("ca-stat-body")}>
                         <p>{data?.totalCount ?? '-'}</p>
                         <small>Total Assignments</small>
                     </div>
                 </div>
-                <div className="ca-stat-card">
-                    <div className="ca-stat-icon blue">✅</div>
-                    <div className="ca-stat-body">
+                <div className={cx("ca-stat-card")}>
+                    <div className={cx("ca-stat-icon blue")}>✅</div>
+                    <div className={cx("ca-stat-body")}>
                         <p>{activeCount}</p>
                         <small>Active on This Page</small>
                     </div>
@@ -239,22 +242,22 @@ export default function CareAssignmentTab() {
             </div>
 
             {/* Controls */}
-            <div className="ca-controls">
-                <div className="ca-search-wrap">
-                    <span className="ca-search-icon">🔍</span>
+            <div className={cx("ca-controls")}>
+                <div className={cx("ca-search-wrap")}>
+                    <span className={cx("ca-search-icon")}>🔍</span>
                     <input
                         type="text"
-                        className="ca-search"
+                        className={cx("ca-search")}
                         placeholder="Search by doctor, patient, or hospital…"
                         value={search}
                         onChange={e => handleSearchChange(e.target.value)}
                     />
                 </div>
 
-                <div className="ca-filter-group">
-                    <span className="ca-filter-label">Status</span>
+                <div className={cx("ca-filter-group")}>
+                    <span className={cx("ca-filter-label")}>Status</span>
                     <select
-                        className="ca-select"
+                        className={cx("ca-select")}
                         value={filterStatus}
                         onChange={e => {
                             setFilterStatus(e.target.value as 'Active' | 'Ended' | '');
@@ -267,24 +270,24 @@ export default function CareAssignmentTab() {
                     </select>
                 </div>
 
-                <button type="button" className="ca-btn ca-btn-primary" onClick={openModal}>
+                <button type="button" className={cx("ca-btn ca-btn-primary")} onClick={openModal}>
                     <span>＋</span> Assign Patient
                 </button>
             </div>
 
             {/* Table */}
-            {loading ? (
-                <div className="ca-loading">Loading assignments…</div>
+            {loading && !data?.items.length ? (
+                <div className={cx("ca-loading")}>Loading assignments…</div>
             ) : !data?.items.length ? (
-                <div className="ca-empty">
-                    <div className="ca-empty-icon">🩺</div>
+                <div className={cx("ca-empty")}>
+                    <div className={cx("ca-empty-icon")}>🩺</div>
                     <p>No assignments found</p>
                     <small>Try adjusting your filters or assign a new patient above.</small>
                 </div>
             ) : (
                 <>
-                    <div className="ca-table-wrap">
-                        <table className="ca-table">
+                    <div className={cx("ca-table-wrap")} data-refreshing={loading || undefined}>
+                        <table className={cx("ca-table")}>
                             <thead>
                                 <tr>
                                     <th onClick={() => handleSort('doctor')} style={{ cursor: 'pointer' }}>
@@ -322,15 +325,15 @@ export default function CareAssignmentTab() {
                     </div>
 
                     {totalPages > 1 && (
-                        <div className="ca-pagination">
-                            <span className="ca-pagination-info">
+                        <div className={cx("ca-pagination")}>
+                            <span className={cx("ca-pagination-info")}>
                                 Showing {pageIndex * PAGE_SIZE + 1}–
                                 {Math.min((pageIndex + 1) * PAGE_SIZE, totalCount)} of {totalCount}
                             </span>
-                            <div className="ca-pagination-btns">
+                            <div className={cx("ca-pagination-btns")}>
                                 <button
                                     type="button"
-                                    className="ca-page-btn"
+                                    className={cx("ca-page-btn")}
                                     disabled={pageIndex === 0}
                                     onClick={() => setPageIndex(p => p - 1)}
                                 >
@@ -342,7 +345,7 @@ export default function CareAssignmentTab() {
                                         <button
                                             key={pg}
                                             type="button"
-                                            className={`ca-page-btn${pg === pageIndex ? ' active' : ''}`}
+                                            className={cx(`ca-page-btn${pg === pageIndex ? ' active' : ''}`)}
                                             onClick={() => setPageIndex(pg)}
                                         >
                                             {pg + 1}
@@ -351,7 +354,7 @@ export default function CareAssignmentTab() {
                                 })}
                                 <button
                                     type="button"
-                                    className="ca-page-btn"
+                                    className={cx("ca-page-btn")}
                                     disabled={pageIndex >= totalPages - 1}
                                     onClick={() => setPageIndex(p => p + 1)}
                                 >
@@ -365,26 +368,26 @@ export default function CareAssignmentTab() {
 
             {/* Create assignment modal */}
             {modalOpen && (
-                <div className="ca-modal-backdrop" onClick={closeModal}>
-                    <div className="ca-modal" onClick={e => e.stopPropagation()}>
-                        <div className="ca-modal-header">
-                            <div className="ca-modal-title">
-                                <div className="ca-modal-icon">🔗</div>
+                <div className={cx("ca-modal-backdrop")} onClick={closeModal}>
+                    <div className={cx("ca-modal")} onClick={e => e.stopPropagation()}>
+                        <div className={cx("ca-modal-header")}>
+                            <div className={cx("ca-modal-title")}>
+                                <div className={cx("ca-modal-icon")}>🔗</div>
                                 <div>
                                     <h3>Assign Patient to Doctor</h3>
                                     <p>Create a new care assignment</p>
                                 </div>
                             </div>
-                            <button type="button" className="ca-modal-close" onClick={closeModal}>✕</button>
+                            <button type="button" className={cx("ca-modal-close")} onClick={closeModal}>✕</button>
                         </div>
 
-                        <div className="ca-modal-body">
-                            {modalError && <div className="ca-error-msg">{modalError}</div>}
+                        <div className={cx("ca-modal-body")}>
+                            {modalError && <div className={cx("ca-error-msg")}>{modalError}</div>}
 
-                            <div className="ca-field">
+                            <div className={cx("ca-field")}>
                                 <label>Hospital</label>
                                 <select
-                                    className="ca-select"
+                                    className={cx("ca-select")}
                                     value={form.hospitalId}
                                     onChange={e => handleHospitalChange(e.target.value)}
                                 >
@@ -397,10 +400,10 @@ export default function CareAssignmentTab() {
                                 </select>
                             </div>
 
-                            <div className="ca-field">
+                            <div className={cx("ca-field")}>
                                 <label>Doctor</label>
                                 <select
-                                    className="ca-select"
+                                    className={cx("ca-select")}
                                     value={form.doctorProfileId}
                                     disabled={loadingPeople}
                                     onChange={e => setForm(f => ({ ...f, doctorProfileId: e.target.value }))}
@@ -414,10 +417,10 @@ export default function CareAssignmentTab() {
                                 </select>
                             </div>
 
-                            <div className="ca-field">
+                            <div className={cx("ca-field")}>
                                 <label>Patient</label>
                                 <select
-                                    className="ca-select"
+                                    className={cx("ca-select")}
                                     value={form.patientProfileId}
                                     disabled={loadingPeople}
                                     onChange={e => setForm(f => ({ ...f, patientProfileId: e.target.value }))}
@@ -431,8 +434,8 @@ export default function CareAssignmentTab() {
                                 </select>
                             </div>
 
-                            <div className="ca-field">
-                                <label>Notes <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span></label>
+                            <div className={cx("ca-field")}>
+                                <label>Notes <span style={{ fontWeight: 400, color: 'var(--subtle)' }}>(optional)</span></label>
                                 <textarea
                                     placeholder="Any notes about this assignment…"
                                     value={form.notes}
@@ -442,13 +445,13 @@ export default function CareAssignmentTab() {
                             </div>
                         </div>
 
-                        <div className="ca-modal-footer">
-                            <button type="button" className="ca-btn ca-btn-ghost" onClick={closeModal}>
+                        <div className={cx("ca-modal-footer")}>
+                            <button type="button" className={cx("ca-btn ca-btn-ghost")} onClick={closeModal}>
                                 Cancel
                             </button>
                             <button
                                 type="button"
-                                className="ca-btn ca-btn-primary"
+                                className={cx("ca-btn ca-btn-primary")}
                                 onClick={handleCreate}
                                 disabled={creating}
                             >
@@ -484,25 +487,25 @@ function AssignmentRow({ row, onEnd }: AssignmentRowProps) {
     return (
         <tr>
             <td>
-                <div className="ca-person-cell">
-                    <span className="ca-person-name">{row.doctorFullName}</span>
+                <div className={cx("ca-person-cell")}>
+                    <span className={cx("ca-person-name")}>{row.doctorFullName}</span>
                     {row.doctorSpecialty && (
-                        <span className="ca-person-sub">{row.doctorSpecialty}</span>
+                        <span className={cx("ca-person-sub")}>{row.doctorSpecialty}</span>
                     )}
                 </div>
             </td>
             <td>
-                <div className="ca-person-cell">
-                    <span className="ca-person-name">{row.patientFullName}</span>
+                <div className={cx("ca-person-cell")}>
+                    <span className={cx("ca-person-name")}>{row.patientFullName}</span>
                     {row.patientMrn && (
-                        <span className="ca-person-sub">MRN: {row.patientMrn}</span>
+                        <span className={cx("ca-person-sub")}>MRN: {row.patientMrn}</span>
                     )}
                 </div>
             </td>
             <td>{row.hospitalName}</td>
             <td>
-                <span className={`ca-badge ${row.status === 'Active' ? 'ca-badge-active' : 'ca-badge-ended'}`}>
-                    <span className="ca-badge-dot" />
+                <span className={cx(`ca-badge ${row.status === 'Active' ? 'ca-badge-active' : 'ca-badge-ended'}`)}>
+                    <span className={cx("ca-badge-dot")} />
                     {row.status}
                 </span>
             </td>
@@ -515,14 +518,14 @@ function AssignmentRow({ row, onEnd }: AssignmentRowProps) {
                         <span style={{ display: 'flex', gap: 6 }}>
                             <button
                                 type="button"
-                                className="ca-action-btn"
+                                className={cx("ca-action-btn")}
                                 onClick={() => { setConfirming(false); onEnd(row.id); }}
                             >
                                 Confirm
                             </button>
                             <button
                                 type="button"
-                                className="ca-page-btn"
+                                className={cx("ca-page-btn")}
                                 style={{ fontSize: 12 }}
                                 onClick={() => setConfirming(false)}
                             >
@@ -532,7 +535,7 @@ function AssignmentRow({ row, onEnd }: AssignmentRowProps) {
                     ) : (
                         <button
                             type="button"
-                            className="ca-action-btn"
+                            className={cx("ca-action-btn")}
                             onClick={() => setConfirming(true)}
                         >
                             End

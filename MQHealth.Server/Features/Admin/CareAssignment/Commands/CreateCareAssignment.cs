@@ -11,8 +11,10 @@ namespace MQHealth.Server.Features.Admin.CareAssignment.Commands;
 
 public class CreateCareAssignment
 {
-    public class Command : IRequest<Result<CareAssignmentDto>>
+    public class Command : IRequest<Result<CareAssignmentDto>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => PatientProfileId;
+
         public Guid DoctorProfileId { get; set; }
         public Guid PatientProfileId { get; set; }
         public Guid HospitalId { get; set; }
@@ -40,6 +42,48 @@ public class CreateCareAssignment
             Command request,
             CancellationToken cancellationToken)
         {
+            var hospitalActive = await _context.Hospitals
+                .AnyAsync(x => x.Id == request.HospitalId && x.IsActive, cancellationToken);
+
+            if (!hospitalActive)
+            {
+                return Result<CareAssignmentDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Hospital not found or inactive.");
+            }
+
+            // Same rules as the assignable doctor/patient lists: approved
+            // users with a membership in the selected hospital.
+            var doctorAssignable = await _context.DoctorProfiles
+                .AnyAsync(x =>
+                    x.Id == request.DoctorProfileId &&
+                    x.User.Role == UserRole.Doctor &&
+                    x.User.Status == UserStatus.Approved &&
+                    x.User.HospitalMemberships.Any(m => m.HospitalId == request.HospitalId),
+                    cancellationToken);
+
+            if (!doctorAssignable)
+            {
+                return Result<CareAssignmentDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Doctor not found in this hospital or not approved.");
+            }
+
+            var patientAssignable = await _context.PatientProfiles
+                .AnyAsync(x =>
+                    x.Id == request.PatientProfileId &&
+                    x.User.Role == UserRole.Patient &&
+                    x.User.Status == UserStatus.Approved &&
+                    x.User.HospitalMemberships.Any(m => m.HospitalId == request.HospitalId),
+                    cancellationToken);
+
+            if (!patientAssignable)
+            {
+                return Result<CareAssignmentDto>.Failure(
+                    ApiErrorCode.NotFound,
+                    "Patient not found in this hospital or not approved.");
+            }
+
             // Check for an existing active assignment for this doctor+patient+hospital
             var existing = await _context.CareAssignments
                 .AsNoTracking()
@@ -53,7 +97,7 @@ public class CreateCareAssignment
             if (existing)
             {
                 return Result<CareAssignmentDto>.Failure(
-                    ApiErrorCode.BadRequest,
+                    ApiErrorCode.Conflict,
                     "This patient is already actively assigned to this doctor at the selected hospital.");
             }
 

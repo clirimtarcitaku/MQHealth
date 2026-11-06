@@ -9,8 +9,10 @@ namespace MQHealth.Server.Features.Admin.CareAssignment.Commands;
 
 public class EndCareAssignment
 {
-    public class Command : IRequest<Result<CareAssignmentDto>>
+    public class Command : IRequest<Result<CareAssignmentDto>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => Id;
+
         public Guid Id { get; set; }
     }
 

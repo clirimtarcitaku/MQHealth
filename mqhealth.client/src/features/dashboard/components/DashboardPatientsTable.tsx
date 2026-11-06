@@ -14,6 +14,11 @@ import DashboardKpiCards from "./DashboardKpiCards";
 import DashboardPagination from "./DashboardPagination";
 import DashboardHospitalChips from "./DashboardHospitalChips";
 
+import dashboardStyles from "../styles/dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(dashboardStyles);
+
 type SortDirection = "asc" | "desc";
 
 interface DashboardPatientsTableProps {
@@ -133,7 +138,7 @@ export default function DashboardPatientsTable({
     const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
     return (
-        <div className="dash-panel">
+        <div className={cx("dash-panel")}>
             <DashboardKpiCards
                 cards={[
                     {
@@ -157,22 +162,22 @@ export default function DashboardPatientsTable({
                 ]}
             />
 
-            <div className="dash-controls">
-                <div className="dash-search-wrap">
-                    <span className="dash-search-icon">🔍</span>
+            <div className={cx("dash-controls")}>
+                <div className={cx("dash-search-wrap")}>
+                    <span className={cx("dash-search-icon")}>🔍</span>
                     <input
                         type="text"
-                        className="dash-search"
+                        className={cx("dash-search")}
                         placeholder="Search by name, MRN, or CSN…"
                         value={search}
                         onChange={(e) => handleSearchChange(e.target.value)}
                     />
                 </div>
 
-                <div className="dash-filter-group">
-                    <span className="dash-filter-label">Hospital</span>
+                <div className={cx("dash-filter-group")}>
+                    <span className={cx("dash-filter-label")}>Hospital</span>
                     <select
-                        className="dash-select"
+                        className={cx("dash-select")}
                         value={hospitalId}
                         onChange={(e) => {
                             setHospitalId(e.target.value);
@@ -189,18 +194,18 @@ export default function DashboardPatientsTable({
                 </div>
             </div>
 
-            {loading ? (
-                <div className="dash-loading">Loading patients…</div>
+            {loading && items.length === 0 ? (
+                <div className={cx("dash-loading")}>Loading patients…</div>
             ) : items.length === 0 ? (
-                <div className="dash-empty">
-                    <div className="dash-empty-icon">🧑‍🤝‍🧑</div>
+                <div className={cx("dash-empty")}>
+                    <div className={cx("dash-empty-icon")}>🧑‍🤝‍🧑</div>
                     <p>No patients found</p>
                     <small>Try adjusting your search or filters.</small>
                 </div>
             ) : (
                 <>
-                    <div className="dash-table-wrap">
-                        <table className="dash-table">
+                    <div className={cx("dash-table-wrap")} data-refreshing={loading || undefined}>
+                        <table className={cx("dash-table")}>
                             <thead>
                                 <tr>
                                     <th onClick={() => handleSort("name")}>
@@ -225,18 +230,18 @@ export default function DashboardPatientsTable({
                                 {items.map((patient) => (
                                     <tr
                                         key={patient.id}
-                                        className="dash-clickable-row"
+                                        className={cx("dash-clickable-row")}
                                         onClick={() =>
                                             navigate(`/admin/dashboard/patients/${patient.id}`)
                                         }
                                     >
                                         <td>
-                                            <div className="dash-person-cell">
-                                                <span className="dash-person-name">
+                                            <div className={cx("dash-person-cell")}>
+                                                <span className={cx("dash-person-name")}>
                                                     {patient.fullName}
                                                 </span>
                                                 {patient.email && (
-                                                    <span className="dash-person-sub">
+                                                    <span className={cx("dash-person-sub")}>
                                                         {patient.email}
                                                     </span>
                                                 )}
@@ -246,7 +251,7 @@ export default function DashboardPatientsTable({
                                         <td>{formatDob(patient.dateOfBirth)}</td>
                                         <td>{patient.gender ?? "-"}</td>
                                         <td>
-                                            <span className="dash-count-primary">
+                                            <span className={cx("dash-count-primary")}>
                                                 {patient.activeDoctorCount}
                                             </span>
                                         </td>

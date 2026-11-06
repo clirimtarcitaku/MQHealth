@@ -13,7 +13,7 @@ namespace MQHealth.Server.Api.Controllers;
 [ApiController]
 [Authorize(Roles = nameof(UserRole.Doctor))]
 [Route("api/doctor/dashboard")]
-public class DoctorDashboardController(IMediator mediator) : ControllerBase
+public class DoctorDashboardController(IMediator mediator) : ApiControllerBase
 {
     private readonly IMediator _mediator = mediator;
 
@@ -25,16 +25,15 @@ public class DoctorDashboardController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> GetCareAssignments(
         [FromQuery] bool activeOnly = true)
     {
-        var userId = GetCurrentUserId();
-        if (userId == null) return Ok(Result<List<CareAssignmentDto>>.Failure(ApiErrorCode.Unauthorized, "Unauthorized."));
+        var userId = CurrentUserId;
 
         var result = await _mediator.Send(new GetDoctorCareAssignments.Query
         {
-            CurrentUserId = userId.Value,
+            CurrentUserId = userId,
             ActiveOnly = activeOnly
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -44,16 +43,15 @@ public class DoctorDashboardController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> GetKpis(
         [FromQuery] Guid careAssignmentId)
     {
-        var userId = GetCurrentUserId();
-        if (userId == null) return Ok(Result<DoctorKpisDto>.Failure(ApiErrorCode.Unauthorized, "Unauthorized."));
+        var userId = CurrentUserId;
 
         var result = await _mediator.Send(new GetDoctorKpis.Query
         {
-            CurrentUserId = userId.Value,
+            CurrentUserId = userId,
             CareAssignmentId = careAssignmentId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -67,12 +65,11 @@ public class DoctorDashboardController(IMediator mediator) : ControllerBase
         [FromQuery] int pageIndex = 0,
         [FromQuery] int pageSize = 20)
     {
-        var userId = GetCurrentUserId();
-        if (userId == null) return Ok(Result<PaginatedPatientHealthMetricsDto>.Failure(ApiErrorCode.Unauthorized, "Unauthorized."));
+        var userId = CurrentUserId;
 
         var result = await _mediator.Send(new GetDoctorMetrics.Query
         {
-            CurrentUserId = userId.Value,
+            CurrentUserId = userId,
             CareAssignmentId = careAssignmentId,
             SortBy = sortBy,
             SortDirection = sortDirection,
@@ -80,12 +77,7 @@ public class DoctorDashboardController(IMediator mediator) : ControllerBase
             PageSize = pageSize
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
-    private Guid? GetCurrentUserId()
-    {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return Guid.TryParse(claim, out var id) ? id : null;
-    }
 }

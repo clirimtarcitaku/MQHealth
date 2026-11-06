@@ -77,27 +77,13 @@ export function getApiError(error: unknown): ApiError {
     };
 }
 
+/**
+ * Every endpoint returns { isSuccess, value, error, statusCode }; this returns
+ * the value. Anything else is passed through unchanged.
+ */
 export function unwrapApiResponse<T>(payload: unknown): T {
-    if (isRecord(payload)) {
-        if (
-            "isSuccess" in payload &&
-            payload.isSuccess === true &&
-            "value" in payload
-        ) {
-            return payload.value as T;
-        }
-
-        if (payload.value !== undefined) {
-            return payload.value as T;
-        }
-
-        if (payload.data !== undefined) {
-            return payload.data as T;
-        }
-
-        if (payload.result !== undefined) {
-            return payload.result as T;
-        }
+    if (isRecord(payload) && "isSuccess" in payload && "value" in payload) {
+        return payload.value as T;
     }
 
     return payload as T;

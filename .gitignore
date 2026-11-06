@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# User uploads and broker credentials are never committed
+MQHealth.Server/wwwroot/uploads/
+MQHealth.Server/mosquitto/config/passwd
+MQHealth.Server/mosquitto/config/certs/

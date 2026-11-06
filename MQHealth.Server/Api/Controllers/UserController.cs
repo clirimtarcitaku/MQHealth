@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MQHealth.Server.Application.Extensions;
@@ -12,7 +12,7 @@ namespace MQHealth.Server.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = nameof(UserRole.Admin))]
-public class UserController(IMediator mediator) : ControllerBase
+public class UserController(IMediator mediator) : ApiControllerBase
 {
     private readonly IMediator _mediator = mediator;
 
@@ -20,10 +20,12 @@ public class UserController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> CreateUser(
         [FromBody] CreateUser.Command command)
     {
+        command.CreatedByUserId = CurrentUserId;
+
         var result =
             await _mediator.Send(command);
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet]
@@ -52,7 +54,7 @@ public class UserController(IMediator mediator) : ControllerBase
                 PageSize = pageSize
             });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpPatch("{id:guid}/status")]
@@ -62,18 +64,12 @@ public class UserController(IMediator mediator) : ControllerBase
     {
         command.UserId = id;
 
-        var adminUserIdClaim =
-            User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (Guid.TryParse(adminUserIdClaim, out var adminUserId))
-        {
-            command.ApprovedByUserId = adminUserId;
-        }
+        command.ApprovedByUserId = CurrentUserId;
 
         var result =
             await _mediator.Send(command);
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpDelete("{id:guid}")]
@@ -82,9 +78,24 @@ public class UserController(IMediator mediator) : ControllerBase
         var result =
             await _mediator.Send(new DeleteUser.Command
             {
-                Id = id
+                Id = id,
+                CurrentUserId = CurrentUserId
             });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
+
+    [HttpPost("{id:guid}/reset-password")]
+    public async Task<IActionResult> ResetPassword(
+        [FromRoute] Guid id,
+        [FromBody] ResetUserPassword.Command command)
+    {
+        command.UserId = id;
+
+        var result =
+            await _mediator.Send(command);
+
+        return this.ToActionResult(result);
+    }
+
 }

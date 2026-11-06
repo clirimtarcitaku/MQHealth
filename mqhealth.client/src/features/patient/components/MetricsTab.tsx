@@ -2,6 +2,11 @@ import { useState } from "react";
 import AllMetricsView from "./AllMetricsView";
 import KpisView from "./KpisView";
 
+import patientDashboardStyles from "../styles/patient-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(patientDashboardStyles);
+
 type MetricsSubTab = "all" | "kpis";
 
 interface MetricsTabProps {
@@ -14,17 +19,17 @@ export default function MetricsTab({
     const [activeSubTab, setActiveSubTab] = useState<MetricsSubTab>("all");
 
     return (
-        <div className="metrics-tab-container">
+        <div className={cx("metrics-tab-container")}>
             {/* Sub-tab Navigation */}
-            <div className="subtab-navigation scrollable-tabs">
+            <div className={cx("subtab-navigation scrollable-tabs")}>
                 <button
-                    className={`subtab-button ${activeSubTab === "all" ? "active" : ""}`}
+                    className={cx(`subtab-button ${activeSubTab === "all" ? "active" : ""}`)}
                     onClick={() => setActiveSubTab("all")}
                 >
                     All Metrics
                 </button>
                 <button
-                    className={`subtab-button ${activeSubTab === "kpis" ? "active" : ""}`}
+                    className={cx(`subtab-button ${activeSubTab === "kpis" ? "active" : ""}`)}
                     onClick={() => setActiveSubTab("kpis")}
                 >
                     KPIs & Analysis
@@ -32,7 +37,7 @@ export default function MetricsTab({
             </div>
 
             {/* Sub-tab Content */}
-            <div className="subtab-content">
+            <div className={cx("subtab-content")}>
                 {activeSubTab === "all" && (
                     <AllMetricsView onShowDeviceMetrics={onShowDeviceMetrics} />
                 )}

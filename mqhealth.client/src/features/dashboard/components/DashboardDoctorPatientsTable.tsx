@@ -3,6 +3,11 @@ import { getCareAssignments } from "../../admin/services/careAssignmentService";
 import type { CareAssignmentDto } from "../../admin/types/careAssignment.types";
 import DashboardPagination from "./DashboardPagination";
 
+import dashboardStyles from "../styles/dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(dashboardStyles);
+
 type SortDirection = "asc" | "desc";
 type StatusFilter = "" | "Active" | "Ended";
 
@@ -95,12 +100,12 @@ export default function DashboardDoctorPatientsTable({
     const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
     return (
-        <div className="dash-panel">
-            <div className="dash-controls">
-                <div className="dash-filter-group">
-                    <span className="dash-filter-label">Status</span>
+        <div className={cx("dash-panel")}>
+            <div className={cx("dash-controls")}>
+                <div className={cx("dash-filter-group")}>
+                    <span className={cx("dash-filter-label")}>Status</span>
                     <select
-                        className="dash-select"
+                        className={cx("dash-select")}
                         value={status}
                         onChange={(e) => {
                             setStatus(e.target.value as StatusFilter);
@@ -114,18 +119,18 @@ export default function DashboardDoctorPatientsTable({
                 </div>
             </div>
 
-            {loading ? (
-                <div className="dash-loading">Loading assignments…</div>
+            {loading && items.length === 0 ? (
+                <div className={cx("dash-loading")}>Loading assignments…</div>
             ) : items.length === 0 ? (
-                <div className="dash-empty">
-                    <div className="dash-empty-icon">🩺</div>
+                <div className={cx("dash-empty")}>
+                    <div className={cx("dash-empty-icon")}>🩺</div>
                     <p>No assignments found</p>
                     <small>This doctor has no recorded patient assignments.</small>
                 </div>
             ) : (
                 <>
-                    <div className="dash-table-wrap">
-                        <table className="dash-table">
+                    <div className={cx("dash-table-wrap")} data-refreshing={loading || undefined}>
+                        <table className={cx("dash-table")}>
                             <thead>
                                 <tr>
                                     <th onClick={() => handleSort("patient")}>
@@ -150,12 +155,12 @@ export default function DashboardDoctorPatientsTable({
                                 {items.map((row) => (
                                     <tr key={row.id}>
                                         <td>
-                                            <div className="dash-person-cell">
-                                                <span className="dash-person-name">
+                                            <div className={cx("dash-person-cell")}>
+                                                <span className={cx("dash-person-name")}>
                                                     {row.patientFullName}
                                                 </span>
                                                 {row.patientMrn && (
-                                                    <span className="dash-person-sub">
+                                                    <span className={cx("dash-person-sub")}>
                                                         MRN: {row.patientMrn}
                                                     </span>
                                                 )}
@@ -164,9 +169,9 @@ export default function DashboardDoctorPatientsTable({
                                         <td>{row.hospitalName}</td>
                                         <td>
                                             <span
-                                                className={`dash-badge ${row.status === "Active" ? "dash-badge-active" : "dash-badge-ended"}`}
+                                                className={cx(`dash-badge ${row.status === "Active" ? "dash-badge-active" : "dash-badge-ended"}`)}
                                             >
-                                                <span className="dash-badge-dot" />
+                                                <span className={cx("dash-badge-dot")} />
                                                 {row.status}
                                             </span>
                                         </td>

@@ -1,4 +1,5 @@
-﻿import {
+﻿import { confirmDialog } from "../../../shared/components/confirmDialogStore";
+import {
     useCallback,
     useEffect,
     useRef,
@@ -7,9 +8,11 @@
 import {
     deleteUser,
     getAllUsers,
+    resetUserPassword,
     updateUserStatus,
 } from "../services/usersService";
 import CreateUserModal from "./CreateUserModal";
+import { generateTemporaryPassword } from "../../../shared/utils/password";
 import type {
     User,
     UserRoleFilterValue,
@@ -21,7 +24,10 @@ import {
 } from "../types/user.types";
 import Toast from "../../../shared/components/Toast";
 
-import "../styles/users.css";
+import usersStyles from "../styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(usersStyles);
 
 type SortDirection = "asc" | "desc";
 
@@ -100,13 +106,13 @@ function MultiSelectDropdown<TValue extends number>({
     return (
         <div
             ref={wrapperRef}
-            className="filter-group multi-select-wrapper"
+            className={cx("filter-group multi-select-wrapper")}
         >
             <label>{label}</label>
 
             <button
                 type="button"
-                className="multi-select-button"
+                className={cx("multi-select-button")}
                 onClick={() => setOpen((current) => !current)}
             >
                 <span>
@@ -115,13 +121,13 @@ function MultiSelectDropdown<TValue extends number>({
                         : placeholder}
                 </span>
 
-                <span className="multi-select-arrow">
+                <span className={cx("multi-select-arrow")}>
                     {open ? "▲" : "▼"}
                 </span>
             </button>
 
             {open && (
-                <div className="multi-select-dropdown">
+                <div className={cx("multi-select-dropdown")}>
                     {options.map((option) => {
                         const checked =
                             selectedValues.includes(option.value);
@@ -129,7 +135,7 @@ function MultiSelectDropdown<TValue extends number>({
                         return (
                             <label
                                 key={option.value}
-                                className="multi-select-option"
+                                className={cx("multi-select-option")}
                             >
                                 <input
                                     type="checkbox"
@@ -146,7 +152,7 @@ function MultiSelectDropdown<TValue extends number>({
 
                     <button
                         type="button"
-                        className="multi-select-clear"
+                        className={cx("multi-select-clear")}
                         onClick={clearValues}
                         disabled={selectedValues.length === 0}
                     >
@@ -160,6 +166,7 @@ function MultiSelectDropdown<TValue extends number>({
 
 export default function UsersTable() {
     const [users, setUsers] = useState<User[]>([]);
+    const [totalCount, setTotalCount] = useState(0);
 
     const [filters, setFilters] = useState<UserFilters>({
         search: "",
@@ -229,7 +236,8 @@ export default function UsersTable() {
                 pageSize,
             });
 
-            setUsers(data);
+            setUsers(data.items);
+            setTotalCount(data.totalCount);
 
             if (showRefreshToast) {
                 showToast("Users refreshed successfully.", "success");
@@ -319,11 +327,11 @@ export default function UsersTable() {
         return (
             <button
                 type="button"
-                className={getSortButtonClass(field)}
+                className={cx(getSortButtonClass(field))}
                 onClick={() => handleSort(field)}
             >
                 <span>{label}</span>
-                <span className="sort-icon">{getSortIcon(field)}</span>
+                <span className={cx("sort-icon")}>{getSortIcon(field)}</span>
             </button>
         );
     }
@@ -391,10 +399,34 @@ export default function UsersTable() {
         }
     }
 
-    async function handleDeleteUser(userId: string) {
-        const confirmed = window.confirm(
-            "Are you sure you want to delete this user?"
+    async function handleResetPassword(user: User) {
+        const password = window.prompt(
+            `Temporary password for ${user.email}. Copy it and give it to the user; they must change it at the next login.`,
+            generateTemporaryPassword()
         );
+
+        if (!password) {
+            return;
+        }
+
+        try {
+            setActionLoadingUserId(user.id);
+
+            const result = await resetUserPassword(user.id, password);
+
+            showToast(result.message, result.success ? "success" : "error");
+        } finally {
+            setActionLoadingUserId(null);
+        }
+    }
+
+    async function handleDeleteUser(userId: string) {
+        const confirmed = await confirmDialog({
+            title: "Delete user",
+            message: "Are you sure you want to delete this user? This cannot be undone.",
+            confirmLabel: "Delete",
+            danger: true,
+        });
 
         if (!confirmed) {
             return;
@@ -403,11 +435,13 @@ export default function UsersTable() {
         try {
             setActionLoadingUserId(userId);
 
-            await deleteUser(userId);
+            const result = await deleteUser(userId);
 
-            showToast("User deleted successfully.", "success");
+            showToast(result.message, result.success ? "success" : "error");
 
-            await loadUsers();
+            if (result.success) {
+                await loadUsers();
+            }
         } catch (error) {
             const errorMessage =
                 error instanceof Error
@@ -450,18 +484,18 @@ export default function UsersTable() {
                 onCreated={handleUserCreated}
             />
 
-            <div className="table-header-actions">
+            <div className={cx("table-header-actions")}>
                 <button
                     type="button"
-                    className="primary-button small-button"
+                    className={cx("primary-button small-button")}
                     onClick={() => setShowCreateUserModal(true)}
                 >
                     Create user
                 </button>
             </div>
 
-            <div className="filters-panel">
-                <div className="filter-group filter-search">
+            <div className={cx("filters-panel")}>
+                <div className={cx("filter-group filter-search")}>
                     <label>Search</label>
 
                     <input
@@ -493,7 +527,7 @@ export default function UsersTable() {
                     }
                 />
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label>From date/time</label>
 
                     <input
@@ -505,7 +539,7 @@ export default function UsersTable() {
                     />
                 </div>
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label>To date/time</label>
 
                     <input
@@ -517,10 +551,10 @@ export default function UsersTable() {
                     />
                 </div>
 
-                <div className="filter-actions">
+                <div className={cx("filter-actions")}>
                     <button
                         type="button"
-                        className="primary-button small-button"
+                        className={cx("primary-button small-button")}
                         onClick={applyFilters}
                         disabled={loading}
                     >
@@ -529,7 +563,7 @@ export default function UsersTable() {
 
                     <button
                         type="button"
-                        className="secondary-button small-button"
+                        className={cx("secondary-button small-button")}
                         onClick={resetFilters}
                         disabled={loading}
                     >
@@ -538,7 +572,7 @@ export default function UsersTable() {
 
                     <button
                         type="button"
-                        className="refresh-icon-button"
+                        className={cx("refresh-icon-button")}
                         onClick={refreshUsers}
                         disabled={loading}
                         title="Refresh users"
@@ -549,16 +583,16 @@ export default function UsersTable() {
                 </div>
             </div>
 
-            {loading ? (
-                <p className="loading-text">Loading users...</p>
+            {loading && users.length === 0 ? (
+                <p className={cx("loading-text")}>Loading users...</p>
             ) : users.length === 0 ? (
-                <div className="empty-state">
+                <div className={cx("empty-state")}>
                     <h3>No users found</h3>
                     <p>There are no users matching your filters.</p>
                 </div>
             ) : (
-                <div className="table-wrapper">
-                    <table className="data-table">
+                <div className={cx("table-wrapper")} data-refreshing={loading || undefined}>
+                    <table className={cx("data-table")}>
                         <thead>
                             <tr>
                                 <th>{renderSortableHeader("First Name", "firstName")}</th>
@@ -568,8 +602,8 @@ export default function UsersTable() {
                                 <th>Address</th>
                                 <th>{renderSortableHeader("Status", "status")}</th>
                                 <th>{renderSortableHeader("Created", "createdAt")}</th>
-                                <th className="text-right">Change Status</th>
-                                <th className="text-right">Delete</th>
+                                <th className={cx("text-right")}>Change Status</th>
+                                <th className={cx("text-right")}>Delete</th>
                             </tr>
                         </thead>
 
@@ -588,9 +622,9 @@ export default function UsersTable() {
 
                                         <td>
                                             <span
-                                                className={`badge ${getBadgeClass(
+                                                className={cx(`badge ${getBadgeClass(
                                                     user.status
-                                                )}`}
+                                                )}`)}
                                             >
                                                 {user.status}
                                             </span>
@@ -600,9 +634,9 @@ export default function UsersTable() {
                                             {formatDateTime(user.createdAt)}
                                         </td>
 
-                                        <td className="text-right">
+                                        <td className={cx("text-right")}>
                                             <select
-                                                className="status-select"
+                                                className={cx("status-select")}
                                                 value={getStatusValue(user.status)}
                                                 disabled={isActionLoading}
                                                 onChange={(e) =>
@@ -626,17 +660,30 @@ export default function UsersTable() {
                                             </select>
                                         </td>
 
-                                        <td className="text-right">
-                                            <button
-                                                type="button"
-                                                disabled={isActionLoading}
-                                                onClick={() =>
-                                                    handleDeleteUser(user.id)
-                                                }
-                                                className="danger-button"
-                                            >
-                                                Delete
-                                            </button>
+                                        <td className={cx("text-right")}>
+                                            <div className={cx("row-actions")}>
+                                                <button
+                                                    type="button"
+                                                    disabled={isActionLoading}
+                                                    onClick={() =>
+                                                        handleResetPassword(user)
+                                                    }
+                                                    className={cx("secondary-button")}
+                                                >
+                                                    Reset password
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={isActionLoading}
+                                                    onClick={() =>
+                                                        handleDeleteUser(user.id)
+                                                    }
+                                                    className={cx("danger-button")}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 );
@@ -646,25 +693,28 @@ export default function UsersTable() {
                 </div>
             )}
 
-            <div className="pagination">
+            <div className={cx("pagination")}>
                 <button
                     type="button"
                     disabled={pageIndex === 0 || loading}
                     onClick={() =>
                         setPageIndex((current) => Math.max(0, current - 1))
                     }
-                    className="pagination-button"
+                    className={cx("pagination-button")}
                 >
                     Previous
                 </button>
 
-                <span>Page {pageIndex + 1}</span>
+                <span>
+                    Page {pageIndex + 1} of {Math.max(1, Math.ceil(totalCount / pageSize))}
+                    {" "}({totalCount} {totalCount === 1 ? "user" : "users"})
+                </span>
 
                 <button
                     type="button"
-                    disabled={users.length < pageSize || loading}
+                    disabled={(pageIndex + 1) * pageSize >= totalCount || loading}
                     onClick={() => setPageIndex((current) => current + 1)}
-                    className="pagination-button"
+                    className={cx("pagination-button")}
                 >
                     Next
                 </button>

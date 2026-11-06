@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { createUser } from "../services/usersService";
+import { generateTemporaryPassword } from "../../../shared/utils/password";
 import { UserRoleFilterValue } from "../types/user.types";
 import { getHospitalLookups } from "../../hospitals/services/hospitalService";
 import HospitalSelectorModal from "../../hospitals/components/HospitalSelectorModal";
 import type { HospitalLookup } from "../../hospitals/types/hospital.types";
-import "../../hospitals/styles/hospitals.css";
+import hospitalsStyles from "../../hospitals/styles/hospitals.module.css";
+import Modal, { ModalBody } from "../../../shared/components/Modal";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles);
 
 interface CreateUserModalProps {
     open: boolean;
@@ -16,6 +21,7 @@ type CreateUserForm = {
     firstName: string;
     lastName: string;
     email: string;
+    password: string;
     homeAddress: string;
     role: UserRoleFilterValue;
     hospitalId: string;
@@ -27,6 +33,7 @@ const initialForm: CreateUserForm = {
     firstName: "",
     lastName: "",
     email: "",
+    password: "",
     homeAddress: "",
     role: UserRoleFilterValue.Patient,
     hospitalId: "",
@@ -114,7 +121,7 @@ export default function CreateUserModal({
     }
 
     function updateField(
-        field: "firstName" | "lastName" | "email" | "homeAddress",
+        field: "firstName" | "lastName" | "email" | "password" | "homeAddress",
         value: string
     ) {
         setForm((currentForm) => ({
@@ -178,6 +185,7 @@ export default function CreateUserModal({
                 firstName: form.firstName.trim(),
                 lastName: form.lastName.trim(),
                 email: form.email.trim(),
+                password: form.password,
                 homeAddress: form.homeAddress.trim() || undefined,
                 role: form.role,
                 hospitalId: form.hospitalId,
@@ -200,148 +208,169 @@ export default function CreateUserModal({
 
     return (
         <>
-        <div className="modal-overlay" onClick={handleClose}>
-            <div
-                className="hospital-selector-modal"
-                onClick={(event) => event.stopPropagation()}
-            >
-                <div className="modal-header">
-                    <h3>Create user</h3>
+        <Modal
+            open={open}
+            title="Create user"
+            description="The user can log in right away with the initial password you set here, and must change it on first login."
+            busy={loading}
+            onClose={handleClose}
+        >
+            <ModalBody>
+                <form className={cx("form")} onSubmit={submit}>
+                    <div className={cx("form-group")}>
+                        <label>First name</label>
 
-                    <button
-                        type="button"
-                        className="close-button"
-                        onClick={handleClose}
-                        aria-label="Close modal"
-                    >
-                        ✕
-                    </button>
-                </div>
+                        <input
+                            value={form.firstName}
+                            onChange={(event) =>
+                                updateField(
+                                    "firstName",
+                                    event.target.value
+                                )
+                            }
+                            required
+                        />
+                    </div>
 
-                <div className="modal-body">
-                    <form className="form" onSubmit={submit}>
-                        <div className="form-group">
-                            <label>First name</label>
+                    <div className={cx("form-group")}>
+                        <label>Last name</label>
 
+                        <input
+                            value={form.lastName}
+                            onChange={(event) =>
+                                updateField(
+                                    "lastName",
+                                    event.target.value
+                                )
+                            }
+                            required
+                        />
+                    </div>
+
+                    <div className={cx("form-group")}>
+                        <label>Email</label>
+
+                        <input
+                            type="email"
+                            value={form.email}
+                            onChange={(event) =>
+                                updateField("email", event.target.value)
+                            }
+                            required
+                        />
+                    </div>
+
+                    <div className={cx("form-group")}>
+                        <label>Initial password</label>
+
+                        <div className={cx("password-input-wrapper")}>
                             <input
-                                value={form.firstName}
+                                type="text"
+                                value={form.password}
                                 onChange={(event) =>
-                                    updateField(
-                                        "firstName",
-                                        event.target.value
-                                    )
+                                    updateField("password", event.target.value)
                                 }
+                                minLength={8}
+                                autoComplete="new-password"
+                                placeholder="At least 8 characters"
                                 required
                             />
-                        </div>
-
-                        <div className="form-group">
-                            <label>Last name</label>
-
-                            <input
-                                value={form.lastName}
-                                onChange={(event) =>
-                                    updateField(
-                                        "lastName",
-                                        event.target.value
-                                    )
-                                }
-                                required
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label>Email</label>
-
-                            <input
-                                type="email"
-                                value={form.email}
-                                onChange={(event) =>
-                                    updateField("email", event.target.value)
-                                }
-                                required
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label>Address</label>
-
-                            <input
-                                value={form.homeAddress}
-                                onChange={(event) =>
-                                    updateField(
-                                        "homeAddress",
-                                        event.target.value
-                                    )
-                                }
-                                placeholder="Enter address"
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label>Hospital</label>
 
                             <button
                                 type="button"
-                                className="hospital-selector-button"
-                                onClick={() => setShowHospitalSelector(true)}
-                                aria-invalid={!form.hospitalId}
-                            >
-                                {loadingHospitals ? (
-                                    "Loading hospitals..."
-                                ) : form.hospitalId ? (
-                                    getSelectedHospitalName()
-                                ) : (
-                                    <span className="placeholder">
-                                        Select a hospital
-                                    </span>
-                                )}
-                            </button>
-
-                            {hospitalError && (
-                                <div className="error-message">
-                                    {hospitalError}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="form-group">
-                            <label>Role</label>
-
-                            <select
-                                value={form.role}
-                                onChange={(event) =>
-                                    updateRole(event.target.value)
+                                className={cx("secondary-button")}
+                                onClick={() =>
+                                    updateField("password", generateTemporaryPassword())
                                 }
-                                required
                             >
-                                <option value={UserRoleFilterValue.Doctor}>
-                                    Doctor
-                                </option>
-
-                                <option value={UserRoleFilterValue.Patient}>
-                                    Patient
-                                </option>
-                            </select>
+                                Generate
+                            </button>
                         </div>
+
+                        <small className={cx("muted")}>
+                            Share it with the user. They must change it at
+                            their first login.
+                        </small>
+                    </div>
+
+                    <div className={cx("form-group")}>
+                        <label>Address</label>
+
+                        <input
+                            value={form.homeAddress}
+                            onChange={(event) =>
+                                updateField(
+                                    "homeAddress",
+                                    event.target.value
+                                )
+                            }
+                            placeholder="Enter address"
+                        />
+                    </div>
+
+                    <div className={cx("form-group")}>
+                        <label>Hospital</label>
 
                         <button
-                            className="primary-button"
-                            type="submit"
-                            disabled={loading}
+                            type="button"
+                            className={cx("hospital-selector-button")}
+                            onClick={() => setShowHospitalSelector(true)}
+                            aria-invalid={!form.hospitalId}
                         >
-                            {loading ? "Creating..." : "Create user"}
+                            {loadingHospitals ? (
+                                "Loading hospitals..."
+                            ) : form.hospitalId ? (
+                                getSelectedHospitalName()
+                            ) : (
+                                <span className={cx("placeholder")}>
+                                    Select a hospital
+                                </span>
+                            )}
                         </button>
-                    </form>
 
-                    {message && (
-                        <div className={`alert ${success ? "success" : "error"}`}>
-                            {message}
-                        </div>
-                    )}
-                </div>
-            </div>
-        </div>
+                        {hospitalError && (
+                            <div className={cx("error-message")}>
+                                {hospitalError}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className={cx("form-group")}>
+                        <label>Role</label>
+
+                        <select
+                            value={form.role}
+                            onChange={(event) =>
+                                updateRole(event.target.value)
+                            }
+                            required
+                        >
+                            <option value={UserRoleFilterValue.Doctor}>
+                                Doctor
+                            </option>
+
+                            <option value={UserRoleFilterValue.Patient}>
+                                Patient
+                            </option>
+                        </select>
+                    </div>
+
+                    <button
+                        className={cx("primary-button")}
+                        type="submit"
+                        disabled={loading}
+                    >
+                        {loading ? "Creating..." : "Create user"}
+                    </button>
+                </form>
+
+                {message && (
+                    <div className={cx(`alert ${success ? "success" : "error"}`)}>
+                        {message}
+                    </div>
+                )}
+            </ModalBody>
+        </Modal>
 
         <HospitalSelectorModal
             open={showHospitalSelector}

@@ -1,4 +1,7 @@
-﻿using MediatR;
+using MediatR;
+using MQHealth.Server.Application.Common;
+using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Application.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MQHealth.Server.Domain.Enums;
@@ -19,7 +22,7 @@ public class HospitalController(IMediator mediator) : ControllerBase
         [FromQuery] GetHospitals.Query query)
     {
         var result = await _mediator.Send(query);
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("{id:guid}")]
@@ -30,7 +33,7 @@ public class HospitalController(IMediator mediator) : ControllerBase
             Id = id
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpPost]
@@ -38,7 +41,7 @@ public class HospitalController(IMediator mediator) : ControllerBase
         [FromBody] CreateHospital.Command command)
     {
         var result = await _mediator.Send(command);
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpPut("{id:guid}")]
@@ -49,7 +52,7 @@ public class HospitalController(IMediator mediator) : ControllerBase
         command.Id = id;
 
         var result = await _mediator.Send(command);
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpDelete("{id:guid}")]
@@ -60,11 +63,10 @@ public class HospitalController(IMediator mediator) : ControllerBase
             Id = id
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("lookup")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetHospitalsLookup(
         [FromQuery] string? search,
         [FromQuery] int pageIndex = 0,
@@ -73,9 +75,11 @@ public class HospitalController(IMediator mediator) : ControllerBase
         var result = await _mediator.Send(new GetHospitalsLookup.Query 
         { 
             Search = search,
-            PageIndex = pageIndex,
-            PageSize = pageSize
+            PageIndex = Math.Max(pageIndex, 0),
+            PageSize = Math.Clamp(pageSize, 1, 100)
         });
-        return Ok(result);
+
+        return this.ToActionResult(
+            Result<HospitalLookupResponseDto>.Success(result));
     }
 }

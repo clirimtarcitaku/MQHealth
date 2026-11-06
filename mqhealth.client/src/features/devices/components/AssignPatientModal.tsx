@@ -12,6 +12,15 @@ import type {
 } from "../types/device.types";
 import { deviceTypeToString } from "../types/device.types";
 
+import devicesStyles from "../styles/devices.module.css";
+import dashboardStyles from "../../dashboard/styles/dashboard.module.css";
+import hospitalsStyles from "../../hospitals/styles/hospitals.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import Modal, { ModalBody, ModalActions } from "../../../shared/components/Modal";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(devicesStyles, dashboardStyles, hospitalsStyles, usersStyles);
+
 interface AssignPatientModalProps {
     open: boolean;
     hospitalId: string;
@@ -160,226 +169,212 @@ export default function AssignPatientModal({
     }
 
     return (
-        <div className="entity-modal-backdrop">
-            <div className="entity-modal">
-                <div className="entity-modal-header">
-                    <div>
-                        <h2>Assign Patient</h2>
-                        <p>
-                            Choose which patient this device (
+        <Modal
+            open={open}
+            title={<>Assign Patient</>}
+            description={<>Choose which patient this device (
                             {device.name ?? device.deviceIdentifier}) belongs
-                            to.
+                            to.</>}
+            onClose={onClose}
+        >
+            <ModalBody>
+                <div className={cx("form-grid")} style={{ marginBottom: 16 }}>
+                    <label>
+                        Currently assigned to
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 10,
+                                marginTop: 4,
+                            }}
+                        >
+                            {device.patientName ? (
+                                <>
+                                    <span>{device.patientName}</span>
+                                    <button
+                                        type="button"
+                                        className={cx("danger-button small-button")}
+                                        onClick={handleUnassignCurrent}
+                                        disabled={unassigningCurrent}
+                                    >
+                                        {unassigningCurrent
+                                            ? "Unassigning..."
+                                            : "Unassign"}
+                                    </button>
+                                </>
+                            ) : (
+                                <span style={{ color: "var(--subtle)" }}>
+                                    Not assigned
+                                </span>
+                            )}
+                        </div>
+                    </label>
+                </div>
+
+                <label>
+                    Search patients
+                    <input
+                        type="text"
+                        value={search}
+                        placeholder="Name, email, or MRN..."
+                        onChange={(event) =>
+                            handleSearchChange(event.target.value)
+                        }
+                    />
+                </label>
+
+                <div
+                    className={cx("device-table-wrapper")}
+                    style={{ marginTop: 10, maxHeight: 220 }}
+                >
+                    {loadingPatients ? (
+                        <p className={cx("loading-text")}>
+                            Loading patients...
                         </p>
+                    ) : patients.length === 0 ? (
+                        <p className={cx("loading-text")}>
+                            No patients found in this hospital.
+                        </p>
+                    ) : (
+                        <table className={cx("device-table")}>
+                            <tbody>
+                                {patients.map((patient) => (
+                                    <tr
+                                        key={patient.profileId}
+                                        className={cx("clickable-row")}
+                                        onClick={() =>
+                                            void handleSelectPatient(
+                                                patient.profileId
+                                            )
+                                        }
+                                        style={{
+                                            background:
+                                                selectedPatientId ===
+                                                patient.profileId
+                                                    ? "rgba(59,130,246,0.12)"
+                                                    : undefined,
+                                        }}
+                                    >
+                                        <td>
+                                            <input
+                                                type="radio"
+                                                readOnly
+                                                checked={
+                                                    selectedPatientId ===
+                                                    patient.profileId
+                                                }
+                                            />
+                                        </td>
+                                        <td>
+                                            <strong>
+                                                {patient.fullName}
+                                            </strong>
+                                        </td>
+                                        <td>{patient.extra ?? "-"}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+
+                {selectedPatientId && (
+                    <div style={{ marginTop: 16 }}>
+                        <span className={cx("dash-filter-label")}>
+                            Devices already assigned to this patient
+                        </span>
+
+                        {loadingSelectedDevices ? (
+                            <p className={cx("loading-text")}>Loading...</p>
+                        ) : selectedPatientDevices.length === 0 ? (
+                            <p className={cx("loading-text")}>
+                                This patient has no devices yet.
+                            </p>
+                        ) : (
+                            <ul
+                                style={{
+                                    listStyle: "none",
+                                    padding: 0,
+                                    marginTop: 6,
+                                }}
+                            >
+                                {selectedPatientDevices.map((d) => (
+                                    <li
+                                        key={d.id}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent:
+                                                "space-between",
+                                            padding: "6px 0",
+                                            borderBottom:
+                                                "1px solid var(--border)",
+                                        }}
+                                    >
+                                        <span>
+                                            {d.name ?? d.deviceIdentifier}{" "}
+                                            <small
+                                                style={{
+                                                    color: "var(--subtle)",
+                                                }}
+                                            >
+                                                ({deviceTypeToString(
+                                                    d.deviceType
+                                                )})
+                                            </small>
+                                        </span>
+
+                                        {d.id !== device.id && (
+                                            <button
+                                                type="button"
+                                                className={cx("secondary-button small-button")}
+                                                disabled={
+                                                    unassigningDeviceId ===
+                                                    d.id
+                                                }
+                                                onClick={() =>
+                                                    void handleUnassignOtherDevice(
+                                                        d.id
+                                                    )
+                                                }
+                                            >
+                                                {unassigningDeviceId ===
+                                                d.id
+                                                    ? "Unassigning..."
+                                                    : "Unassign"}
+                                            </button>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
+                )}
+
+                <ModalActions>
+                    <button
+                        type="button"
+                        className={cx("secondary-button")}
+                        onClick={onClose}
+                    >
+                        Cancel
+                    </button>
 
                     <button
                         type="button"
-                        className="modal-close-button"
-                        onClick={onClose}
+                        className={cx("primary-button")}
+                        disabled={
+                            !selectedPatientId ||
+                            assigning ||
+                            selectedPatientId === device.patientProfileId
+                        }
+                        onClick={handleAssign}
                     >
-                        ×
+                        {assigning ? "Assigning..." : "Assign Patient"}
                     </button>
-                </div>
-
-                <div className="entity-modal-body">
-                    <div className="form-grid" style={{ marginBottom: 16 }}>
-                        <label>
-                            Currently assigned to
-                            <div
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: 10,
-                                    marginTop: 4,
-                                }}
-                            >
-                                {device.patientName ? (
-                                    <>
-                                        <span>{device.patientName}</span>
-                                        <button
-                                            type="button"
-                                            className="danger-button small-button"
-                                            onClick={handleUnassignCurrent}
-                                            disabled={unassigningCurrent}
-                                        >
-                                            {unassigningCurrent
-                                                ? "Unassigning..."
-                                                : "Unassign"}
-                                        </button>
-                                    </>
-                                ) : (
-                                    <span style={{ color: "#94a3b8" }}>
-                                        Not assigned
-                                    </span>
-                                )}
-                            </div>
-                        </label>
-                    </div>
-
-                    <label>
-                        Search patients
-                        <input
-                            type="text"
-                            value={search}
-                            placeholder="Name, email, or MRN..."
-                            onChange={(event) =>
-                                handleSearchChange(event.target.value)
-                            }
-                        />
-                    </label>
-
-                    <div
-                        className="device-table-wrapper"
-                        style={{ marginTop: 10, maxHeight: 220 }}
-                    >
-                        {loadingPatients ? (
-                            <p className="loading-text">
-                                Loading patients...
-                            </p>
-                        ) : patients.length === 0 ? (
-                            <p className="loading-text">
-                                No patients found in this hospital.
-                            </p>
-                        ) : (
-                            <table className="device-table">
-                                <tbody>
-                                    {patients.map((patient) => (
-                                        <tr
-                                            key={patient.profileId}
-                                            className="clickable-row"
-                                            onClick={() =>
-                                                void handleSelectPatient(
-                                                    patient.profileId
-                                                )
-                                            }
-                                            style={{
-                                                background:
-                                                    selectedPatientId ===
-                                                    patient.profileId
-                                                        ? "rgba(59,130,246,0.12)"
-                                                        : undefined,
-                                            }}
-                                        >
-                                            <td>
-                                                <input
-                                                    type="radio"
-                                                    readOnly
-                                                    checked={
-                                                        selectedPatientId ===
-                                                        patient.profileId
-                                                    }
-                                                />
-                                            </td>
-                                            <td>
-                                                <strong>
-                                                    {patient.fullName}
-                                                </strong>
-                                            </td>
-                                            <td>{patient.extra ?? "-"}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        )}
-                    </div>
-
-                    {selectedPatientId && (
-                        <div style={{ marginTop: 16 }}>
-                            <span className="dash-filter-label">
-                                Devices already assigned to this patient
-                            </span>
-
-                            {loadingSelectedDevices ? (
-                                <p className="loading-text">Loading...</p>
-                            ) : selectedPatientDevices.length === 0 ? (
-                                <p className="loading-text">
-                                    This patient has no devices yet.
-                                </p>
-                            ) : (
-                                <ul
-                                    style={{
-                                        listStyle: "none",
-                                        padding: 0,
-                                        marginTop: 6,
-                                    }}
-                                >
-                                    {selectedPatientDevices.map((d) => (
-                                        <li
-                                            key={d.id}
-                                            style={{
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent:
-                                                    "space-between",
-                                                padding: "6px 0",
-                                                borderBottom:
-                                                    "1px solid #e2e8f0",
-                                            }}
-                                        >
-                                            <span>
-                                                {d.name ?? d.deviceIdentifier}{" "}
-                                                <small
-                                                    style={{
-                                                        color: "#94a3b8",
-                                                    }}
-                                                >
-                                                    ({deviceTypeToString(
-                                                        d.deviceType
-                                                    )})
-                                                </small>
-                                            </span>
-
-                                            {d.id !== device.id && (
-                                                <button
-                                                    type="button"
-                                                    className="secondary-button small-button"
-                                                    disabled={
-                                                        unassigningDeviceId ===
-                                                        d.id
-                                                    }
-                                                    onClick={() =>
-                                                        void handleUnassignOtherDevice(
-                                                            d.id
-                                                        )
-                                                    }
-                                                >
-                                                    {unassigningDeviceId ===
-                                                    d.id
-                                                        ? "Unassigning..."
-                                                        : "Unassign"}
-                                                </button>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
-                    )}
-
-                    <div className="entity-modal-actions">
-                        <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={onClose}
-                        >
-                            Cancel
-                        </button>
-
-                        <button
-                            type="button"
-                            className="primary-button"
-                            disabled={
-                                !selectedPatientId ||
-                                assigning ||
-                                selectedPatientId === device.patientProfileId
-                            }
-                            onClick={handleAssign}
-                        >
-                            {assigning ? "Assigning..." : "Assign Patient"}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+                </ModalActions>
+            </ModalBody>
+        </Modal>
     );
 }

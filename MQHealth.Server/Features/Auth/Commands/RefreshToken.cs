@@ -40,26 +40,15 @@ public class RefreshToken
                     "Session expired. Please log in again.");
             }
 
-            var user = rotationResult.User!;
-            var roleName = user.Role.ToString();
+            var authDto =
+                await AuthResultFactory.BuildAccessAsync(
+                    _userManager,
+                    _jwtService,
+                    rotationResult.User!);
 
-            var roles =
-                (await _userManager.GetRolesAsync(user)).ToList();
+            authDto.RefreshToken = rotationResult.NewToken;
 
-            if (!roles.Contains(roleName))
-            {
-                roles.Add(roleName);
-            }
-
-            var accessToken =
-                _jwtService.GenerateTokenAsync(user, roles);
-
-            return Result<AuthDto>.Success(new AuthDto
-            {
-                Token = accessToken,
-                Role = roleName,
-                RefreshToken = rotationResult.NewToken
-            });
+            return Result<AuthDto>.Success(authDto);
         }
     }
 }

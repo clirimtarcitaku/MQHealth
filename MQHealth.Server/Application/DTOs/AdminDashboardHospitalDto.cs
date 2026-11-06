@@ -16,14 +16,6 @@ public class AdminDashboardHospitalDto
     public DateTime CreatedAt { get; set; }
 }
 
-public class PaginatedAdminDashboardHospitalsDto
-{
-    public List<AdminDashboardHospitalDto> Items { get; set; } = [];
-    public int TotalCount { get; set; }
-    public int PageIndex { get; set; }
-    public int PageSize { get; set; }
-}
-
 public class AdminDashboardHospitalsSummaryDto
 {
     public int TotalHospitals { get; set; }

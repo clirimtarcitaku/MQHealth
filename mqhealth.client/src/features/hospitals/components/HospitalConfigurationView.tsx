@@ -1,5 +1,11 @@
 import type { HospitalDetail } from "../types/hospital.types";
 
+import hospitalsStyles from "../styles/hospitals.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles, usersStyles);
+
 interface HospitalConfigurationViewProps {
     hospital: HospitalDetail;
     onEdit: () => void;
@@ -27,8 +33,8 @@ export default function HospitalConfigurationView({
     const canEditConfiguration = hospital.isActive;
 
     return (
-        <div className="configuration-view">
-            <div className="configuration-view-header">
+        <div className={cx("configuration-view")}>
+            <div className={cx("configuration-view-header")}>
                 <div>
                     <h3>Hospital Configuration</h3>
 
@@ -37,7 +43,7 @@ export default function HospitalConfigurationView({
                     </p>
 
                     {!canEditConfiguration && (
-                        <p className="configuration-warning">
+                        <p className={cx("configuration-warning")}>
                             Activate the hospital before editing configuration.
                         </p>
                     )}
@@ -45,7 +51,7 @@ export default function HospitalConfigurationView({
 
                 <button
                     type="button"
-                    className="primary-button"
+                    className={cx("primary-button")}
                     onClick={onEdit}
                     disabled={!canEditConfiguration}
                     title={
@@ -58,10 +64,10 @@ export default function HospitalConfigurationView({
                 </button>
             </div>
 
-            <div className="configuration-section">
+            <div className={cx("configuration-section")}>
                 <h4>Basic Information</h4>
 
-                <div className="configuration-grid">
+                <div className={cx("configuration-grid")}>
                     <div>
                         <span>Name</span>
                         <strong>{hospital.name}</strong>
@@ -105,7 +111,7 @@ export default function HospitalConfigurationView({
             </div>
 
             {!configuration ? (
-                <div className="empty-state">
+                <div className={cx("empty-state")}>
                     <h3>No configuration found</h3>
 
                     <p>
@@ -115,10 +121,10 @@ export default function HospitalConfigurationView({
                 </div>
             ) : (
                 <>
-                    <div className="configuration-section">
+                    <div className={cx("configuration-section")}>
                         <h4>Access Settings</h4>
 
-                        <div className="configuration-grid">
+                        <div className={cx("configuration-grid")}>
                             <div>
                                 <span>Allow Self Registration</span>
                                 <strong>
@@ -151,10 +157,10 @@ export default function HospitalConfigurationView({
                         </div>
                     </div>
 
-                    <div className="configuration-section">
+                    <div className={cx("configuration-section")}>
                         <h4>Facility Details</h4>
 
-                        <div className="configuration-grid">
+                        <div className={cx("configuration-grid")}>
                             <div>
                                 <span>Number of Rooms</span>
                                 <strong>
@@ -201,10 +207,10 @@ export default function HospitalConfigurationView({
                         </div>
                     </div>
 
-                    <div className="configuration-section">
+                    <div className={cx("configuration-section")}>
                         <h4>Branding and Links</h4>
 
-                        <div className="configuration-grid">
+                        <div className={cx("configuration-grid")}>
                             <div>
                                 <span>Website URL</span>
                                 <strong>
@@ -251,10 +257,10 @@ export default function HospitalConfigurationView({
                         </div>
                     </div>
 
-                    <div className="configuration-section">
+                    <div className={cx("configuration-section")}>
                         <h4>Description</h4>
 
-                        <p className="configuration-description">
+                        <p className={cx("configuration-description")}>
                             {displayValue(configuration.description)}
                         </p>
                     </div>

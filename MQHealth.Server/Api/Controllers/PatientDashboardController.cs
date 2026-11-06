@@ -1,9 +1,11 @@
+using MQHealth.Server.Application.Extensions;
 using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Features.Patient.Queries;
 
 namespace MQHealth.Server.Api.Controllers;
@@ -14,8 +16,8 @@ namespace MQHealth.Server.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/patients")]
-[Authorize]
-public class PatientDashboardController(IMediator mediator) : ControllerBase
+[Authorize(Roles = nameof(UserRole.Patient))]
+public class PatientDashboardController(IMediator mediator) : ApiControllerBase
 {
     private readonly IMediator _mediator = mediator;
 
@@ -32,19 +34,11 @@ public class PatientDashboardController(IMediator mediator) : ControllerBase
         [FromQuery] int pageIndex = 0,
         [FromQuery] int pageSize = 20)
     {
-        var currentUserId = GetCurrentUserId();
-
-        if (currentUserId == null)
-        {
-            return Ok(
-                Result<PaginatedPatientHealthMetricsDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Unauthorized."));
-        }
+        var currentUserId = CurrentUserId;
 
         var result = await _mediator.Send(new GetPatientMetrics.Query
         {
-            CurrentUserId = currentUserId.Value,
+            CurrentUserId = currentUserId,
             DeviceId = deviceId,
             DateFromUtc = dateFromUtc,
             DateToUtc = dateToUtc,
@@ -54,7 +48,7 @@ public class PatientDashboardController(IMediator mediator) : ControllerBase
             PageSize = pageSize
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -65,19 +59,11 @@ public class PatientDashboardController(IMediator mediator) : ControllerBase
         [FromQuery] DateTime dateFromUtc,
         [FromQuery] DateTime dateToUtc)
     {
-        var currentUserId = GetCurrentUserId();
-
-        if (currentUserId == null)
-        {
-            return Ok(
-                Result<PatientKpisDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Unauthorized."));
-        }
+        var currentUserId = CurrentUserId;
 
         if (dateFromUtc == default || dateToUtc == default)
         {
-            return Ok(
+            return this.ToActionResult(
                 Result<PatientKpisDto>.Failure(
                     ApiErrorCode.BadRequest,
                     "Date range (dateFromUtc, dateToUtc) is required."));
@@ -85,12 +71,12 @@ public class PatientDashboardController(IMediator mediator) : ControllerBase
 
         var result = await _mediator.Send(new GetPatientKpis.Query
         {
-            CurrentUserId = currentUserId.Value,
+            CurrentUserId = currentUserId,
             DateFromUtc = dateFromUtc,
             DateToUtc = dateToUtc
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -99,22 +85,14 @@ public class PatientDashboardController(IMediator mediator) : ControllerBase
     [HttpGet("me/devices")]
     public async Task<IActionResult> GetMyDevices()
     {
-        var currentUserId = GetCurrentUserId();
-
-        if (currentUserId == null)
-        {
-            return Ok(
-                Result<List<PatientDeviceDto>>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Unauthorized."));
-        }
+        var currentUserId = CurrentUserId;
 
         var result = await _mediator.Send(new GetPatientDevices.Query
         {
-            CurrentUserId = currentUserId.Value
+            CurrentUserId = currentUserId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -130,19 +108,11 @@ public class PatientDashboardController(IMediator mediator) : ControllerBase
         [FromQuery] int pageIndex = 0,
         [FromQuery] int pageSize = 20)
     {
-        var currentUserId = GetCurrentUserId();
-
-        if (currentUserId == null)
-        {
-            return Ok(
-                Result<PaginatedPatientHealthMetricsDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Unauthorized."));
-        }
+        var currentUserId = CurrentUserId;
 
         var result = await _mediator.Send(new GetPatientDeviceMetrics.Query
         {
-            CurrentUserId = currentUserId.Value,
+            CurrentUserId = currentUserId,
             DeviceId = deviceId,
             DateFromUtc = dateFromUtc,
             DateToUtc = dateToUtc,
@@ -152,26 +122,7 @@ public class PatientDashboardController(IMediator mediator) : ControllerBase
             PageSize = pageSize
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
-    /// <summary>
-    /// Extract the current user ID from JWT claims
-    /// </summary>
-    private Guid? GetCurrentUserId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(userId))
-        {
-            return null;
-        }
-
-        if (!Guid.TryParse(userId, out var parsedUserId))
-        {
-            return null;
-        }
-
-        return parsedUserId;
-    }
 }

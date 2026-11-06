@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using MQHealth.Server.Application.Common;
@@ -56,9 +56,26 @@ public class Login
 
             if (user == null)
             {
-                return Result<AuthDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Invalid credentials.");
+                // Hash anyway so an unknown email takes as long as a wrong password.
+                _userManager.PasswordHasher.VerifyHashedPassword(
+                    DummyUser,
+                    DummyPasswordHash(_userManager),
+                    request.Password);
+
+                return InvalidCredentials();
+            }
+
+            var passwordValid =
+                await _signInManager.CheckPasswordSignInAsync(
+                    user,
+                    request.Password,
+                    lockoutOnFailure: true);
+
+            // A locked account gets the same answer as a wrong password, so
+            // the response never reveals which emails have accounts.
+            if (!passwordValid.Succeeded)
+            {
+                return InvalidCredentials();
             }
 
             if (user.Status == UserStatus.Rejected)
@@ -75,19 +92,6 @@ public class Login
                     "Your account is pending admin approval.");
             }
 
-            var passwordValid =
-                await _signInManager.CheckPasswordSignInAsync(
-                    user,
-                    request.Password,
-                    false);
-
-            if (!passwordValid.Succeeded)
-            {
-                return Result<AuthDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Invalid credentials.");
-            }
-
             var authDto =
                 await AuthResultFactory.BuildAsync(
                     _userManager,
@@ -97,5 +101,23 @@ public class Login
 
             return Result<AuthDto>.Success(authDto);
         }
+
+        private static readonly User DummyUser = new()
+        {
+            FirstName = string.Empty,
+            LastName = string.Empty
+        };
+
+        private static string? _dummyPasswordHash;
+
+        private static string DummyPasswordHash(UserManager<User> userManager) =>
+            _dummyPasswordHash ??= userManager.PasswordHasher.HashPassword(
+                DummyUser,
+                Guid.NewGuid().ToString());
+
+        private static Result<AuthDto> InvalidCredentials() =>
+            Result<AuthDto>.Failure(
+                ApiErrorCode.Unauthorized,
+                "Invalid email or password. Repeated failed attempts lock the account for 15 minutes.");
     }
 }

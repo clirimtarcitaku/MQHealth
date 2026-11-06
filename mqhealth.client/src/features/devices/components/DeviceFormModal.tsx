@@ -9,6 +9,12 @@ import type {
 import { DeviceTypeEnum } from "../types/device.types";
 import { DEVICE_TYPE_OPTIONS } from "../constants/deviceConstants";
 
+import hospitalsStyles from "../../hospitals/styles/hospitals.module.css";
+import Modal, { ModalForm, ModalActions } from "../../../shared/components/Modal";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles);
+
 interface DeviceFormModalProps {
     open: boolean;
     hospitalId: string;
@@ -122,121 +128,108 @@ export default function DeviceFormModal({
     }
 
     return (
-        <div className="entity-modal-backdrop">
-            <div className="entity-modal">
-                <div className="entity-modal-header">
-                    <div>
-                        <h2>{isEdit ? "Edit Device" : "Add Device"}</h2>
+        <Modal
+            open={open}
+            title={isEdit ? "Edit Device" : "Add Device"}
+            description={
+                isEdit
+                    ? "Update the device name, type, patient assignment, and status."
+                    : "Register a new medical device for this hospital."
+            }
+            busy={saving}
+            onClose={onClose}
+        >
+            <ModalForm onSubmit={handleSubmit}>
+                <div className={cx("form-grid two-columns")}>
+                    <label>
+                        Device Identifier *
+                        <input
+                            type="text"
+                            required
+                            maxLength={100}
+                            value={form.deviceIdentifier}
+                            disabled={isEdit}
+                            placeholder="e.g. DEV-001"
+                            onChange={(event) =>
+                                updateField(
+                                    "deviceIdentifier",
+                                    event.target.value
+                                )
+                            }
+                        />
+                    </label>
 
-                        <p>
-                            {isEdit
-                                ? "Update the device name, type, patient assignment, and status."
-                                : "Register a new medical device for this hospital."}
-                        </p>
-                    </div>
+                    <label>
+                        Device Name
+                        <input
+                            type="text"
+                            maxLength={200}
+                            value={form.name}
+                            placeholder="Optional display name"
+                            onChange={(event) =>
+                                updateField("name", event.target.value)
+                            }
+                        />
+                    </label>
 
+                    <label>
+                        Device Type *
+                        <select
+                            required
+                            value={form.deviceType}
+                            onChange={(event) =>
+                                updateField(
+                                    "deviceType",
+                                    Number(event.target.value) as DeviceTypeEnum
+                                )
+                            }
+                        >
+                            {DEVICE_TYPE_OPTIONS.map((option) => (
+                                <option
+                                    key={option.value}
+                                    value={option.value}
+                                >
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+
+                <label className={cx("checkbox-row")}>
+                    <input
+                        type="checkbox"
+                        checked={form.isActive}
+                        onChange={(event) =>
+                            updateField("isActive", event.target.checked)
+                        }
+                    />
+                    Active device
+                </label>
+
+                <ModalActions>
                     <button
                         type="button"
-                        className="modal-close-button"
+                        className={cx("secondary-button")}
                         onClick={onClose}
                         disabled={saving}
                     >
-                        ×
+                        Cancel
                     </button>
-                </div>
 
-                <form className="entity-modal-body" onSubmit={handleSubmit}>
-                    <div className="form-grid two-columns">
-                        <label>
-                            Device Identifier *
-                            <input
-                                type="text"
-                                required
-                                maxLength={100}
-                                value={form.deviceIdentifier}
-                                disabled={isEdit}
-                                placeholder="e.g. DEV-001"
-                                onChange={(event) =>
-                                    updateField(
-                                        "deviceIdentifier",
-                                        event.target.value
-                                    )
-                                }
-                            />
-                        </label>
-
-                        <label>
-                            Device Name
-                            <input
-                                type="text"
-                                maxLength={200}
-                                value={form.name}
-                                placeholder="Optional display name"
-                                onChange={(event) =>
-                                    updateField("name", event.target.value)
-                                }
-                            />
-                        </label>
-
-                        <label>
-                            Device Type *
-                            <select
-                                required
-                                value={form.deviceType}
-                                onChange={(event) =>
-                                    updateField(
-                                        "deviceType",
-                                        Number(event.target.value) as DeviceTypeEnum
-                                    )
-                                }
-                            >
-                                {DEVICE_TYPE_OPTIONS.map((option) => (
-                                    <option
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                    </div>
-
-                    <label className="checkbox-row">
-                        <input
-                            type="checkbox"
-                            checked={form.isActive}
-                            onChange={(event) =>
-                                updateField("isActive", event.target.checked)
-                            }
-                        />
-                        Active device
-                    </label>
-
-                    <div className="entity-modal-actions">
-                        <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={onClose}
-                            disabled={saving}
-                        >
-                            Cancel
-                        </button>
-
-                        <button
-                            type="submit"
-                            className="primary-button"
-                            disabled={saving}
-                        >
-                            {saving
-                                ? "Saving..."
-                                : isEdit
-                                    ? "Update Device"
-                                    : "Add Device"}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+                    <button
+                        type="submit"
+                        className={cx("primary-button")}
+                        disabled={saving}
+                    >
+                        {saving
+                            ? "Saving..."
+                            : isEdit
+                                ? "Update Device"
+                                : "Add Device"}
+                    </button>
+                </ModalActions>
+            </ModalForm>
+        </Modal>
     );
 }

@@ -1,3 +1,8 @@
+
+import dashboardStyles from "../styles/dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(dashboardStyles);
 interface DashboardKpiCard {
     icon: string;
     label: string;
@@ -11,14 +16,14 @@ interface DashboardKpiCardsProps {
 
 export default function DashboardKpiCards({ cards }: DashboardKpiCardsProps) {
     return (
-        <div className="dash-stats">
+        <div className={cx("dash-stats")}>
             {cards.map((card) => (
-                <div className="dash-stat-card" key={card.label}>
-                    <div className={`dash-stat-icon ${card.tone ?? "slate"}`}>
+                <div className={cx("dash-stat-card")} key={card.label}>
+                    <div className={cx(`dash-stat-icon ${card.tone ?? "slate"}`)}>
                         {card.icon}
                     </div>
 
-                    <div className="dash-stat-body">
+                    <div className={cx("dash-stat-body")}>
                         <p>{card.value}</p>
                         <small>{card.label}</small>
                     </div>

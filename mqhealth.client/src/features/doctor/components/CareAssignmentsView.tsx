@@ -1,51 +1,51 @@
-import { useCallback, useEffect, useState } from "react";
-import type { DoctorCareAssignment } from "../types/doctor-dashboard.types";
-import { getDoctorCareAssignments } from "../services/doctorDashboardService";
+import { useNavigate, useParams } from "react-router-dom";
+import { useDoctorAssignments } from "../services/doctorQueries";
 import CareAssignmentsTable from "./CareAssignmentsTable";
 import CareAssignmentDetail from "./CareAssignmentDetail";
-import Toast from "../../../shared/components/Toast";
+import QueryErrorToast from "../../../shared/components/QueryErrorToast";
+
+import doctorDashboardStyles from "../styles/doctor-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(doctorDashboardStyles);
 
 interface Props {
     activeOnly: boolean;
 }
 
+/**
+ * The assignment list, or one assignment's detail when its id is in the URL
+ * (/doctor/current/:assignmentId), so the detail can be bookmarked and the
+ * back button returns to the list.
+ */
 export default function CareAssignmentsView({ activeOnly }: Props) {
-    const [assignments, setAssignments] = useState<DoctorCareAssignment[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [selected, setSelected] = useState<DoctorCareAssignment | null>(null);
-    const [toastMsg, setToastMsg] = useState("");
+    const navigate = useNavigate();
+    const { assignmentId } = useParams();
+    const assignmentsQuery = useDoctorAssignments(activeOnly);
+    const assignments = assignmentsQuery.data ?? [];
 
-    const showError = useCallback((msg: string) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(""), 4000);
-    }, []);
-
-    useEffect(() => {
-        setLoading(true);
-        getDoctorCareAssignments(activeOnly).then((res) => {
-            setLoading(false);
-            if (res.success && res.data) setAssignments(res.data);
-            else showError(res.message ?? "Failed to load care assignments.");
-        });
-    }, [activeOnly, showError]);
+    const selected = assignmentId
+        ? assignments.find((a) => a.id === assignmentId)
+        : undefined;
 
     if (selected) {
         return (
             <CareAssignmentDetail
+                key={selected.id}
                 assignment={selected}
-                onBack={() => setSelected(null)}
+                onBack={() => navigate("..", { relative: "path" })}
             />
         );
     }
 
     return (
-        <div className="doctor-card">
+        <div className={cx("doctor-card")}>
             <CareAssignmentsTable
                 data={assignments}
-                isLoading={loading}
-                onSelect={setSelected}
+                isLoading={assignmentsQuery.isPending}
+                onSelect={(assignment) => navigate(assignment.id)}
             />
-            {toastMsg && <Toast message={toastMsg} type="error" />}
+            <QueryErrorToast error={assignmentsQuery.error} />
         </div>
     );
 }

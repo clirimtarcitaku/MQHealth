@@ -9,6 +9,14 @@ import { deviceTypeToString } from "../types/device.types";
 import DeviceFormModal from "./DeviceFormModal";
 import AssignPatientModal from "./AssignPatientModal";
 
+import devicesStyles from "../styles/devices.module.css";
+import doctorDashboardStyles from "../../doctor/styles/doctor-dashboard.module.css";
+import hospitalsStyles from "../../hospitals/styles/hospitals.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(devicesStyles, doctorDashboardStyles, hospitalsStyles, usersStyles);
+
 interface DeviceDetailsPanelProps {
     hospitalId: string;
     deviceId: string;
@@ -72,32 +80,32 @@ export default function DeviceDetailsPanel({
 
     if (loading && !device) {
         return (
-            <div className="device-details-panel">
+            <div className={cx("device-details-panel")}>
                 <button
                     type="button"
-                    className="secondary-button"
+                    className={cx("secondary-button")}
                     onClick={onBack}
                 >
                     ← Back to devices
                 </button>
 
-                <p className="loading-text">Loading device details...</p>
+                <p className={cx("loading-text")}>Loading device details...</p>
             </div>
         );
     }
 
     if (!device) {
         return (
-            <div className="device-details-panel">
+            <div className={cx("device-details-panel")}>
                 <button
                     type="button"
-                    className="secondary-button"
+                    className={cx("secondary-button")}
                     onClick={onBack}
                 >
                     ← Back to devices
                 </button>
 
-                <div className="empty-state">
+                <div className={cx("empty-state")}>
                     <h3>Device not found</h3>
                     <p>Could not load the selected device.</p>
                 </div>
@@ -106,7 +114,7 @@ export default function DeviceDetailsPanel({
     }
 
     return (
-        <div className="device-details-panel">
+        <div className={cx("device-details-panel")}>
             {editOpen && (
                 <DeviceFormModal
                     open={editOpen}
@@ -137,23 +145,23 @@ export default function DeviceDetailsPanel({
                 />
             )}
 
-            <div className="device-details-topbar">
+            <div className={cx("device-details-topbar")}>
                 <button
                     type="button"
-                    className="secondary-button"
+                    className={cx("secondary-button")}
                     onClick={onBack}
                 >
                     ← Back to devices
                 </button>
 
-                <div className="device-details-topbar-actions">
+                <div className={cx("device-details-topbar-actions")}>
                     <button
                         type="button"
-                        className={
+                        className={cx(
                             device.isActive
                                 ? "danger-button"
                                 : "primary-button"
-                        }
+                        )}
                         onClick={handleToggleActive}
                         disabled={actionLoading}
                     >
@@ -166,7 +174,7 @@ export default function DeviceDetailsPanel({
 
                     <button
                         type="button"
-                        className="primary-button"
+                        className={cx("primary-button")}
                         onClick={() => setAssignOpen(true)}
                     >
                         Assign Patient
@@ -174,7 +182,7 @@ export default function DeviceDetailsPanel({
 
                     <button
                         type="button"
-                        className="primary-button"
+                        className={cx("primary-button")}
                         onClick={() => setEditOpen(true)}
                     >
                         Edit Device
@@ -182,7 +190,7 @@ export default function DeviceDetailsPanel({
                 </div>
             </div>
 
-            <div className="device-details-header-card">
+            <div className={cx("device-details-header-card")}>
                 <div>
                     <h2>
                         {device.name
@@ -193,7 +201,7 @@ export default function DeviceDetailsPanel({
                     <p>{deviceTypeToString(device.deviceType)}</p>
                 </div>
 
-                <div className="device-details-meta">
+                <div className={cx("device-details-meta")}>
                     <span>
                         <strong>Identifier:</strong>{" "}
                         {device.deviceIdentifier}
@@ -209,14 +217,14 @@ export default function DeviceDetailsPanel({
                         {device.patientName ? (
                             <span>{device.patientName}</span>
                         ) : (
-                            <span style={{ color: "#94a3b8" }}>Not assigned</span>
+                            <span style={{ color: "var(--subtle)" }}>Not assigned</span>
                         )}
                     </span>
 
                     <span>
                         <strong>Status:</strong>{" "}
                         <span
-                            className={`badge ${device.isActive ? "success" : "danger"}`}
+                            className={cx(`badge ${device.isActive ? "success" : "danger"}`)}
                         >
                             {device.isActive ? "Active" : "Inactive"}
                         </span>
@@ -234,8 +242,8 @@ export default function DeviceDetailsPanel({
                 </div>
             </div>
 
-            <div className="device-metric-card">
-                <div className="device-metric-icon">📊</div>
+            <div className={cx("device-metric-card")}>
+                <div className={cx("device-metric-icon")}>📊</div>
 
                 <div>
                     <h4>{device.healthMetricReadingsCount.toLocaleString()}</h4>

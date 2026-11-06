@@ -1,9 +1,14 @@
 import UsersTable from "../../users/components/UsersTable";
 
+import adminStyles from "../styles/admin.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(adminStyles);
+
 export default function UserControlTab() {
     return (
         <div>
-            <div className="section-header">
+            <div className={cx("section-header")}>
                 <div>
                     <h3>User Control</h3>
 

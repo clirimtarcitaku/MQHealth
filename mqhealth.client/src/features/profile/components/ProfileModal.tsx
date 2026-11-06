@@ -1,22 +1,67 @@
+import EyeIcon from "../../../shared/components/EyeIcon";
 import { useEffect, useRef, useState } from "react";
 import {
     getMyProfile,
     getProfilePictureSrc,
-    updateMyProfileSettings,
+    updateMyProfile,
 } from "../services/profileService";
+import { changePassword } from "../../auth/services/authService";
+import { useAuthStore } from "../../auth/store/authStore";
 import type { Profile } from "../types/profile.types";
 import Toast from "../../../shared/components/Toast";
+import DoctorProfileFields, {
+    type DoctorProfileFormValues,
+} from "../../doctor/components/DoctorProfileFields";
+import PatientProfileFields, {
+    type PatientProfileFormValues,
+} from "../../patient/components/PatientProfileFields";
+import {
+    completeDoctorProfile,
+    getMyDoctorProfile,
+} from "../../doctor/services/doctorService";
+import {
+    completePatientProfile,
+    getMyPatientProfile,
+} from "../../patient/services/patientService";
+import type { Gender } from "../../patient/types/patient.types";
 
-import "../styles/profile.css";
+import profileStyles from "../styles/profile.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(profileStyles, usersStyles);
+
+export type ProfileRole = "admin" | "doctor" | "patient";
 
 interface ProfileModalProps {
     open: boolean;
+    role?: ProfileRole;
     onClose: () => void;
     onProfileUpdated?: (profile: Profile) => void;
 }
 
+const emptyDoctorValues: DoctorProfileFormValues = {
+    specialty: "",
+    licenseNumber: "",
+    biography: "",
+};
+
+const emptyPatientValues: PatientProfileFormValues = {
+    dateOfBirth: "",
+    gender: "",
+    emergencyContactName: "",
+    emergencyContactPhone: "",
+};
+
+function sameValues<T extends object>(a: T, b: T) {
+    return (Object.keys(a) as (keyof T)[]).every(
+        (key) => String(a[key]).trim() === String(b[key]).trim()
+    );
+}
+
 export default function ProfileModal({
     open,
+    role = "admin",
     onClose,
     onProfileUpdated,
 }: ProfileModalProps) {
@@ -35,6 +80,17 @@ export default function ProfileModal({
         lastName: "",
         homeAddress: "",
     });
+
+    const [doctorValues, setDoctorValues] =
+        useState<DoctorProfileFormValues>(emptyDoctorValues);
+    const [originalDoctorValues, setOriginalDoctorValues] =
+        useState<DoctorProfileFormValues>(emptyDoctorValues);
+
+    const [patientValues, setPatientValues] =
+        useState<PatientProfileFormValues>(emptyPatientValues);
+    const [originalPatientValues, setOriginalPatientValues] =
+        useState<PatientProfileFormValues>(emptyPatientValues);
+    const [patientMrn, setPatientMrn] = useState<string | null>(null);
 
     const [selectedProfilePictureFile, setSelectedProfilePictureFile] =
         useState<File | null>(null);
@@ -80,10 +136,19 @@ export default function ProfileModal({
         passwordForm.newPassword.length > 0 ||
         passwordForm.confirmPassword.length > 0;
 
-    const hasAnyChanges =
+    const hasRoleChanges =
+        role === "doctor"
+            ? !sameValues(doctorValues, originalDoctorValues)
+            : role === "patient"
+                ? !sameValues(patientValues, originalPatientValues)
+                : false;
+
+    const hasAccountChanges =
         hasProfileChanges ||
         hasPictureChanges ||
         hasPasswordChanges;
+
+    const hasAnyChanges = hasAccountChanges || hasRoleChanges;
 
     const showToast = (
         message: string,
@@ -151,7 +216,10 @@ export default function ProfileModal({
             setLoading(true);
             setToastMessage(null);
 
-            const result = await getMyProfile();
+            const [result] = await Promise.all([
+                getMyProfile(),
+                loadRoleProfile(),
+            ]);
 
             if (!result.success || !result.profile) {
                 showToast(
@@ -180,6 +248,66 @@ export default function ProfileModal({
         } finally {
             setLoading(false);
         }
+    }
+
+    async function loadRoleProfile() {
+        if (role === "doctor") {
+            const details = await getMyDoctorProfile();
+            const values: DoctorProfileFormValues = {
+                specialty: details?.specialty ?? "",
+                licenseNumber: details?.licenseNumber ?? "",
+                biography: details?.biography ?? "",
+            };
+
+            setDoctorValues(values);
+            setOriginalDoctorValues(values);
+        }
+
+        if (role === "patient") {
+            const details = await getMyPatientProfile();
+            const values: PatientProfileFormValues = {
+                dateOfBirth: details?.dateOfBirth ?? "",
+                gender:
+                    details?.genderValue != null
+                        ? String(details.genderValue)
+                        : "",
+                emergencyContactName: details?.emergencyContactName ?? "",
+                emergencyContactPhone: details?.emergencyContactPhone ?? "",
+            };
+
+            setPatientValues(values);
+            setOriginalPatientValues(values);
+            setPatientMrn(details?.mrn ?? null);
+        }
+    }
+
+    async function saveRoleProfile(): Promise<{ success: boolean; message: string }> {
+        if (role === "doctor") {
+            const result = await completeDoctorProfile({
+                specialty: doctorValues.specialty.trim(),
+                licenseNumber: doctorValues.licenseNumber.trim(),
+                biography: doctorValues.biography.trim() || undefined,
+            });
+
+            if (result.success) {
+                setOriginalDoctorValues(doctorValues);
+            }
+
+            return result;
+        }
+
+        const result = await completePatientProfile({
+            dateOfBirth: patientValues.dateOfBirth,
+            gender: Number(patientValues.gender) as Gender,
+            emergencyContactName: patientValues.emergencyContactName.trim(),
+            emergencyContactPhone: patientValues.emergencyContactPhone.trim(),
+        });
+
+        if (result.success) {
+            setOriginalPatientValues(patientValues);
+        }
+
+        return result;
     }
 
     async function submitSettings(e: React.FormEvent) {
@@ -229,20 +357,54 @@ export default function ProfileModal({
             setSaving(true);
             setToastMessage(null);
 
-            const result = await updateMyProfileSettings({
+            if (hasRoleChanges) {
+                const roleResult = await saveRoleProfile();
+
+                if (!roleResult.success) {
+                    showToast(roleResult.message, "error");
+                    return;
+                }
+
+                if (!hasAccountChanges) {
+                    showToast(roleResult.message, "success");
+                    return;
+                }
+            }
+
+            if (hasPasswordChanges) {
+                // Signs out every other session and returns a fresh token
+                // pair for this one.
+                const passwordResult = await changePassword({
+                    currentPassword: passwordForm.currentPassword,
+                    newPassword: passwordForm.newPassword,
+                    confirmPassword: passwordForm.confirmPassword,
+                });
+
+                if (!passwordResult.success || !passwordResult.token) {
+                    showToast(passwordResult.message, "error");
+                    return;
+                }
+
+                useAuthStore.getState().setAuth(
+                    passwordResult.token,
+                    passwordResult.role ?? useAuthStore.getState().role ?? "",
+                    passwordResult.mustChangePassword
+                );
+
+                resetPasswordForm();
+                setShowPasswordSection(false);
+
+                if (!hasProfileChanges && !hasPictureChanges) {
+                    showToast(passwordResult.message, "success");
+                    return;
+                }
+            }
+
+            const result = await updateMyProfile({
                 firstName: form.firstName.trim(),
                 lastName: form.lastName.trim(),
                 homeAddress: form.homeAddress.trim() || null,
                 profilePictureFile: selectedProfilePictureFile,
-                currentPassword: hasPasswordChanges
-                    ? passwordForm.currentPassword
-                    : undefined,
-                newPassword: hasPasswordChanges
-                    ? passwordForm.newPassword
-                    : undefined,
-                confirmPassword: hasPasswordChanges
-                    ? passwordForm.confirmPassword
-                    : undefined,
             });
 
             showToast(
@@ -264,8 +426,6 @@ export default function ProfileModal({
                 setOriginalForm(updatedForm);
 
                 clearSelectedProfilePicture();
-                resetPasswordForm();
-                setShowPasswordSection(false);
             }
         } catch {
             showToast(
@@ -341,15 +501,15 @@ export default function ProfileModal({
     }
 
     return (
-        <div className="profile-modal-backdrop">
+        <div className={cx("profile-modal-backdrop")}>
             <Toast
                 message={toastMessage}
                 type={toastType}
                 onClose={() => setToastMessage(null)}
             />
 
-            <div className="profile-modal">
-                <div className="profile-modal-header">
+            <div className={cx("profile-modal")}>
+                <div className={cx("profile-modal-header")}>
                     <div>
                         <h2>My Profile</h2>
                         <p>Preview changes, then save everything at once.</p>
@@ -357,7 +517,7 @@ export default function ProfileModal({
 
                     <button
                         type="button"
-                        className="profile-modal-close-button"
+                        className={cx("profile-modal-close-button")}
                         onClick={closeModal}
                         aria-label="Close profile modal"
                     >
@@ -365,13 +525,13 @@ export default function ProfileModal({
                     </button>
                 </div>
 
-                <div className="profile-modal-body">
+                <div className={cx("profile-modal-body")}>
                     {loading ? (
-                        <p className="loading-text">Loading profile...</p>
+                        <p className={cx("loading-text")}>Loading profile...</p>
                     ) : (
-                        <form className="form" onSubmit={submitSettings}>
-                            <div className="profile-picture-section">
-                                <div className="profile-picture-preview">
+                        <form className={cx("form")} onSubmit={submitSettings}>
+                            <div className={cx("profile-picture-section")}>
+                                <div className={cx("profile-picture-preview")}>
                                     {displayedProfilePictureSrc ? (
                                         <img
                                             src={displayedProfilePictureSrc}
@@ -396,14 +556,14 @@ export default function ProfileModal({
                                         ref={fileInputRef}
                                         type="file"
                                         accept="image/jpeg,image/png,image/webp"
-                                        className="hidden-file-input"
+                                        className={cx("hidden-file-input")}
                                         onChange={handleProfilePictureChange}
                                     />
 
-                                    <div className="picture-actions">
+                                    <div className={cx("picture-actions")}>
                                         <button
                                             type="button"
-                                            className="secondary-button"
+                                            className={cx("secondary-button")}
                                             onClick={() =>
                                                 fileInputRef.current?.click()
                                             }
@@ -414,7 +574,7 @@ export default function ProfileModal({
                                         {selectedProfilePictureFile && (
                                             <button
                                                 type="button"
-                                                className="secondary-button"
+                                                className={cx("secondary-button")}
                                                 onClick={clearSelectedProfilePicture}
                                             >
                                                 Remove selected
@@ -425,7 +585,7 @@ export default function ProfileModal({
                             </div>
 
                             {profile && (
-                                <div className="profile-summary">
+                                <div className={cx("profile-summary")}>
                                     <div>
                                         <span>Email</span>
                                         <strong>{profile.email}</strong>
@@ -443,7 +603,7 @@ export default function ProfileModal({
                                 </div>
                             )}
 
-                            <div className="form-group">
+                            <div className={cx("form-group")}>
                                 <label>First name</label>
 
                                 <input
@@ -458,7 +618,7 @@ export default function ProfileModal({
                                 />
                             </div>
 
-                            <div className="form-group">
+                            <div className={cx("form-group")}>
                                 <label>Last name</label>
 
                                 <input
@@ -473,7 +633,7 @@ export default function ProfileModal({
                                 />
                             </div>
 
-                            <div className="form-group">
+                            <div className={cx("form-group")}>
                                 <label>Address</label>
 
                                 <input
@@ -488,10 +648,50 @@ export default function ProfileModal({
                                 />
                             </div>
 
-                            <div className="change-password-panel">
+                            {role === "doctor" && (
+                                <fieldset className={cx("profile-role-section")}>
+                                    <legend>Doctor details</legend>
+
+                                    <DoctorProfileFields
+                                        values={doctorValues}
+                                        disabled={saving}
+                                        onChange={(field, value) =>
+                                            setDoctorValues((current) => ({
+                                                ...current,
+                                                [field]: value,
+                                            }))
+                                        }
+                                    />
+                                </fieldset>
+                            )}
+
+                            {role === "patient" && (
+                                <fieldset className={cx("profile-role-section")}>
+                                    <legend>Patient details</legend>
+
+                                    {patientMrn && (
+                                        <p className={cx("profile-role-note")}>
+                                            Medical record number: <strong>{patientMrn}</strong>
+                                        </p>
+                                    )}
+
+                                    <PatientProfileFields
+                                        values={patientValues}
+                                        disabled={saving}
+                                        onChange={(field, value) =>
+                                            setPatientValues((current) => ({
+                                                ...current,
+                                                [field]: value,
+                                            }))
+                                        }
+                                    />
+                                </fieldset>
+                            )}
+
+                            <div className={cx("change-password-panel")}>
                                 <button
                                     type="button"
-                                    className="change-password-toggle"
+                                    className={cx("change-password-toggle")}
                                     onClick={() =>
                                         setShowPasswordSection(
                                             (current) => !current
@@ -505,17 +705,17 @@ export default function ProfileModal({
                                 </button>
 
                                 {showPasswordSection && (
-                                    <div className="change-password-form">
-                                        <p className="change-password-help">
+                                    <div className={cx("change-password-form")}>
+                                        <p className={cx("change-password-help")}>
                                             Fill these fields only if you want to
                                             change your password. The password
                                             is updated together with Save changes.
                                         </p>
 
-                                        <div className="form-group">
+                                        <div className={cx("form-group")}>
                                             <label>Current password</label>
 
-                                            <div className="password-input-wrapper">
+                                            <div className={cx("password-input-wrapper")}>
                                                 <input
                                                     type={
                                                         showPasswords.currentPassword
@@ -535,7 +735,7 @@ export default function ProfileModal({
 
                                                 <button
                                                     type="button"
-                                                    className="password-toggle-button"
+                                                    className={cx("password-toggle-button")}
                                                     onClick={() =>
                                                         togglePasswordVisibility(
                                                             "currentPassword"
@@ -547,17 +747,15 @@ export default function ProfileModal({
                                                             : "Show current password"
                                                     }
                                                 >
-                                                    {showPasswords.currentPassword
-                                                        ? "🙈"
-                                                        : "👁"}
+                                                    <EyeIcon crossed={showPasswords.currentPassword} />
                                                 </button>
                                             </div>
                                         </div>
 
-                                        <div className="form-group">
+                                        <div className={cx("form-group")}>
                                             <label>New password</label>
 
-                                            <div className="password-input-wrapper">
+                                            <div className={cx("password-input-wrapper")}>
                                                 <input
                                                     type={
                                                         showPasswords.newPassword
@@ -577,7 +775,7 @@ export default function ProfileModal({
 
                                                 <button
                                                     type="button"
-                                                    className="password-toggle-button"
+                                                    className={cx("password-toggle-button")}
                                                     onClick={() =>
                                                         togglePasswordVisibility(
                                                             "newPassword"
@@ -589,17 +787,15 @@ export default function ProfileModal({
                                                             : "Show new password"
                                                     }
                                                 >
-                                                    {showPasswords.newPassword
-                                                        ? "🙈"
-                                                        : "👁"}
+                                                    <EyeIcon crossed={showPasswords.newPassword} />
                                                 </button>
                                             </div>
                                         </div>
 
-                                        <div className="form-group">
+                                        <div className={cx("form-group")}>
                                             <label>Confirm new password</label>
 
-                                            <div className="password-input-wrapper">
+                                            <div className={cx("password-input-wrapper")}>
                                                 <input
                                                     type={
                                                         showPasswords.confirmPassword
@@ -619,7 +815,7 @@ export default function ProfileModal({
 
                                                 <button
                                                     type="button"
-                                                    className="password-toggle-button"
+                                                    className={cx("password-toggle-button")}
                                                     onClick={() =>
                                                         togglePasswordVisibility(
                                                             "confirmPassword"
@@ -631,16 +827,14 @@ export default function ProfileModal({
                                                             : "Show confirm password"
                                                     }
                                                 >
-                                                    {showPasswords.confirmPassword
-                                                        ? "🙈"
-                                                        : "👁"}
+                                                    <EyeIcon crossed={showPasswords.confirmPassword} />
                                                 </button>
                                             </div>
                                         </div>
 
                                         <button
                                             type="button"
-                                            className="secondary-button"
+                                            className={cx("secondary-button")}
                                             onClick={resetPasswordForm}
                                         >
                                             Clear password fields
@@ -649,10 +843,10 @@ export default function ProfileModal({
                                 )}
                             </div>
 
-                            <div className="profile-modal-actions">
+                            <div className={cx("profile-modal-actions")}>
                                 <button
                                     type="button"
-                                    className="secondary-button"
+                                    className={cx("secondary-button")}
                                     onClick={closeModal}
                                 >
                                     Cancel
@@ -660,7 +854,7 @@ export default function ProfileModal({
 
                                 <button
                                     type="submit"
-                                    className="primary-button"
+                                    className={cx("primary-button")}
                                     disabled={saving || !hasAnyChanges}
                                 >
                                     {saving ? "Saving..." : "Save changes"}

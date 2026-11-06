@@ -66,12 +66,17 @@ public class CareAssignmentConfig : IEntityTypeConfiguration<CareAssignment>
             x.Status
         });
 
-        // Exact assignment lookup
+        // Exact lookup of the active assignment, and at most one active
+        // assignment per doctor, patient and hospital, even when two admins
+        // assign at the same moment.
         builder.HasIndex(x => new
         {
             x.DoctorProfileId,
             x.PatientProfileId,
             x.HospitalId
-        });
+        })
+        .HasDatabaseName("ux_care_assignment_active")
+        .HasFilter("status = 0")
+        .IsUnique();
     }
 }

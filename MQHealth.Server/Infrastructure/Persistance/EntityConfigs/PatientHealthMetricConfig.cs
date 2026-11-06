@@ -72,11 +72,14 @@ public class PatientHealthMetricConfig : IEntityTypeConfiguration<PatientHealthM
             x.MeasuredAtUtc
         });
 
+        // One reading per device and timestamp: a QoS 1 redelivery of the
+        // same message is not stored twice.
         builder.HasIndex(x => new
         {
             x.MedicalDeviceId,
             x.MeasuredAtUtc
-        });
+        })
+        .IsUnique();
 
         builder.HasIndex(x => new
         {

@@ -11,6 +11,12 @@ import type {
     UpdateHospitalRequest,
 } from "../types/hospital.types";
 
+import hospitalsStyles from "../styles/hospitals.module.css";
+import Modal, { ModalForm, ModalActions } from "../../../shared/components/Modal";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles);
+
 type HospitalFormMode = "full" | "details" | "configuration";
 
 interface HospitalFormModalProps {
@@ -313,429 +319,414 @@ export default function HospitalFormModal({
     }
 
     return (
-        <div className="entity-modal-backdrop">
-            <div className="entity-modal wide">
-                <div className="entity-modal-header">
-                    <div>
-                        <h2>{getModalTitle(mode, isEdit)}</h2>
+        <Modal
+            open={open}
+            title={getModalTitle(mode, isEdit)}
+            description={getModalDescription(mode, isEdit)}
+            wide
+            busy={saving}
+            onClose={onClose}
+        >
+            <ModalForm onSubmit={handleSubmit}>
+                {showDetailsSection && (
+                    <>
+                        <div className={cx("form-section-title")}>
+                            Hospital Details
+                        </div>
 
-                        <p>{getModalDescription(mode, isEdit)}</p>
-                    </div>
-
-                    <button
-                        type="button"
-                        className="modal-close-button"
-                        onClick={onClose}
-                        disabled={saving}
-                    >
-                        ×
-                    </button>
-                </div>
-
-                <form
-                    className="entity-modal-body"
-                    onSubmit={handleSubmit}
-                >
-                    {showDetailsSection && (
-                        <>
-                            <div className="form-section-title">
-                                Hospital Details
-                            </div>
-
-                            <div className="form-grid two-columns">
-                                <label>
-                                    Name
-                                    <input
-                                        type="text"
-                                        value={form.name}
-                                        onChange={(event) =>
-                                            updateField("name", event.target.value)
-                                        }
-                                        required
-                                    />
-                                </label>
-
-                                <label>
-                                    Code
-                                    <input
-                                        type="text"
-                                        value={form.code}
-                                        onChange={(event) =>
-                                            updateField("code", event.target.value)
-                                        }
-                                        required
-                                    />
-                                </label>
-
-                                <label>
-                                    City
-                                    <input
-                                        type="text"
-                                        value={form.city}
-                                        onChange={(event) =>
-                                            updateField("city", event.target.value)
-                                        }
-                                    />
-                                </label>
-
-                                <label>
-                                    Country
-                                    <input
-                                        type="text"
-                                        value={form.country}
-                                        onChange={(event) =>
-                                            updateField("country", event.target.value)
-                                        }
-                                    />
-                                </label>
-
-                                <label>
-                                    Phone Number
-                                    <input
-                                        type="text"
-                                        value={form.phoneNumber}
-                                        onChange={(event) =>
-                                            updateField(
-                                                "phoneNumber",
-                                                event.target.value
-                                            )
-                                        }
-                                    />
-                                </label>
-
-                                <label>
-                                    Email
-                                    <input
-                                        type="email"
-                                        value={form.email}
-                                        onChange={(event) =>
-                                            updateField("email", event.target.value)
-                                        }
-                                    />
-                                </label>
-                            </div>
-
+                        <div className={cx("form-grid two-columns")}>
                             <label>
-                                Address
+                                Name
                                 <input
                                     type="text"
-                                    value={form.address}
+                                    value={form.name}
                                     onChange={(event) =>
-                                        updateField("address", event.target.value)
+                                        updateField("name", event.target.value)
+                                    }
+                                    required
+                                />
+                            </label>
+
+                            <label>
+                                Code
+                                <input
+                                    type="text"
+                                    value={form.code}
+                                    onChange={(event) =>
+                                        updateField("code", event.target.value)
+                                    }
+                                    required
+                                />
+                            </label>
+
+                            <label>
+                                City
+                                <input
+                                    type="text"
+                                    value={form.city}
+                                    onChange={(event) =>
+                                        updateField("city", event.target.value)
                                     }
                                 />
                             </label>
 
-                            <label className="checkbox-row">
+                            <label>
+                                Country
                                 <input
-                                    type="checkbox"
-                                    checked={form.isActive}
+                                    type="text"
+                                    value={form.country}
+                                    onChange={(event) =>
+                                        updateField("country", event.target.value)
+                                    }
+                                />
+                            </label>
+
+                            <label>
+                                Phone Number
+                                <input
+                                    type="text"
+                                    value={form.phoneNumber}
                                     onChange={(event) =>
                                         updateField(
-                                            "isActive",
-                                            event.target.checked
+                                            "phoneNumber",
+                                            event.target.value
                                         )
                                     }
                                 />
-                                Active hospital
                             </label>
-                        </>
-                    )}
 
-                    {showConfigurationSection && (
-                        <div className="configuration-panel">
-                            <label className="checkbox-row">
+                            <label>
+                                Email
                                 <input
-                                    type="checkbox"
-                                    checked={form.includeConfiguration}
+                                    type="email"
+                                    value={form.email}
                                     onChange={(event) =>
-                                        updateField(
-                                            "includeConfiguration",
-                                            event.target.checked
-                                        )
+                                        updateField("email", event.target.value)
                                     }
                                 />
-                                Include hospital configuration
                             </label>
+                        </div>
 
-                            {form.includeConfiguration && (
-                                <div className="configuration-fields">
-                                    <div className="form-grid two-columns">
-                                        <label className="checkbox-row">
-                                            <input
-                                                type="checkbox"
-                                                checked={form.allowSelfRegistration}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "allowSelfRegistration",
-                                                        event.target.checked
-                                                    )
-                                                }
-                                            />
-                                            Allow self registration
-                                        </label>
+                        <label>
+                            Address
+                            <input
+                                type="text"
+                                value={form.address}
+                                onChange={(event) =>
+                                    updateField("address", event.target.value)
+                                }
+                            />
+                        </label>
 
-                                        <label className="checkbox-row">
-                                            <input
-                                                type="checkbox"
-                                                checked={form.requireAdminApproval}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "requireAdminApproval",
-                                                        event.target.checked
-                                                    )
-                                                }
-                                            />
-                                            Require admin approval
-                                        </label>
+                        <label className={cx("checkbox-row")}>
+                            <input
+                                type="checkbox"
+                                checked={form.isActive}
+                                onChange={(event) =>
+                                    updateField(
+                                        "isActive",
+                                        event.target.checked
+                                    )
+                                }
+                            />
+                            Active hospital
+                        </label>
+                    </>
+                )}
 
-                                        <label className="checkbox-row">
-                                            <input
-                                                type="checkbox"
-                                                checked={form.isPubliclyVisible}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "isPubliclyVisible",
-                                                        event.target.checked
-                                                    )
-                                                }
-                                            />
-                                            Publicly visible
-                                        </label>
+                {showConfigurationSection && (
+                    <div className={cx("configuration-panel")}>
+                        <label className={cx("checkbox-row")}>
+                            <input
+                                type="checkbox"
+                                checked={form.includeConfiguration}
+                                onChange={(event) =>
+                                    updateField(
+                                        "includeConfiguration",
+                                        event.target.checked
+                                    )
+                                }
+                            />
+                            Include hospital configuration
+                        </label>
 
-                                        <label className="checkbox-row">
-                                            <input
-                                                type="checkbox"
-                                                checked={
-                                                    form.allowPatientDoctorSelectionRequest
-                                                }
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "allowPatientDoctorSelectionRequest",
-                                                        event.target.checked
-                                                    )
-                                                }
-                                            />
-                                            Allow doctor selection request
-                                        </label>
-                                    </div>
-
-                                    <div className="form-grid three-columns">
-                                        <label>
-                                            Number of Rooms
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                value={form.numberOfRooms}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "numberOfRooms",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Number of Floors
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                value={form.numberOfFloors}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "numberOfFloors",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Bed Capacity
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                value={form.bedCapacity}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "bedCapacity",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-                                    </div>
-
-                                    <div className="form-grid two-columns">
-                                        <label>
-                                            Facility Type
-                                            <input
-                                                type="text"
-                                                value={form.facilityType}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "facilityType",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Working Hours
-                                            <input
-                                                type="text"
-                                                value={form.workingHours}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "workingHours",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Emergency Contact
-                                            <input
-                                                type="text"
-                                                value={form.emergencyContactNumber}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "emergencyContactNumber",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Website URL
-                                            <input
-                                                type="text"
-                                                value={form.websiteUrl}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "websiteUrl",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Logo URL
-                                            <input
-                                                type="text"
-                                                value={form.logoUrl}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "logoUrl",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Primary Color
-                                            <input
-                                                type="text"
-                                                value={form.primaryColor}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "primaryColor",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Secondary Color
-                                            <input
-                                                type="text"
-                                                value={form.secondaryColor}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "secondaryColor",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Terms URL
-                                            <input
-                                                type="text"
-                                                value={form.termsAndConditionsUrl}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "termsAndConditionsUrl",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-
-                                        <label>
-                                            Privacy Policy URL
-                                            <input
-                                                type="text"
-                                                value={form.privacyPolicyUrl}
-                                                onChange={(event) =>
-                                                    updateField(
-                                                        "privacyPolicyUrl",
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-                                        </label>
-                                    </div>
-
-                                    <label>
-                                        Description
-                                        <textarea
-                                            value={form.description}
+                        {form.includeConfiguration && (
+                            <div className={cx("configuration-fields")}>
+                                <div className={cx("form-grid two-columns")}>
+                                    <label className={cx("checkbox-row")}>
+                                        <input
+                                            type="checkbox"
+                                            checked={form.allowSelfRegistration}
                                             onChange={(event) =>
                                                 updateField(
-                                                    "description",
+                                                    "allowSelfRegistration",
+                                                    event.target.checked
+                                                )
+                                            }
+                                        />
+                                        Allow self registration
+                                    </label>
+
+                                    <label className={cx("checkbox-row")}>
+                                        <input
+                                            type="checkbox"
+                                            checked={form.requireAdminApproval}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "requireAdminApproval",
+                                                    event.target.checked
+                                                )
+                                            }
+                                        />
+                                        Require admin approval
+                                    </label>
+
+                                    <label className={cx("checkbox-row")}>
+                                        <input
+                                            type="checkbox"
+                                            checked={form.isPubliclyVisible}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "isPubliclyVisible",
+                                                    event.target.checked
+                                                )
+                                            }
+                                        />
+                                        Publicly visible
+                                    </label>
+
+                                    <label className={cx("checkbox-row")}>
+                                        <input
+                                            type="checkbox"
+                                            checked={
+                                                form.allowPatientDoctorSelectionRequest
+                                            }
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "allowPatientDoctorSelectionRequest",
+                                                    event.target.checked
+                                                )
+                                            }
+                                        />
+                                        Allow doctor selection request
+                                    </label>
+                                </div>
+
+                                <div className={cx("form-grid three-columns")}>
+                                    <label>
+                                        Number of Rooms
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={form.numberOfRooms}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "numberOfRooms",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Number of Floors
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={form.numberOfFloors}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "numberOfFloors",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Bed Capacity
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={form.bedCapacity}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "bedCapacity",
                                                     event.target.value
                                                 )
                                             }
                                         />
                                     </label>
                                 </div>
-                            )}
-                        </div>
-                    )}
 
-                    <div className="entity-modal-actions">
-                        <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={onClose}
-                            disabled={saving}
-                        >
-                            Cancel
-                        </button>
+                                <div className={cx("form-grid two-columns")}>
+                                    <label>
+                                        Facility Type
+                                        <input
+                                            type="text"
+                                            value={form.facilityType}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "facilityType",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
 
-                        <button
-                            type="submit"
-                            className="primary-button"
-                            disabled={saving}
-                        >
-                            {saving
-                                ? "Saving..."
-                                : isEdit
-                                    ? "Save Changes"
-                                    : "Create Hospital"}
-                        </button>
+                                    <label>
+                                        Working Hours
+                                        <input
+                                            type="text"
+                                            value={form.workingHours}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "workingHours",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Emergency Contact
+                                        <input
+                                            type="text"
+                                            value={form.emergencyContactNumber}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "emergencyContactNumber",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Website URL
+                                        <input
+                                            type="text"
+                                            value={form.websiteUrl}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "websiteUrl",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Logo URL
+                                        <input
+                                            type="text"
+                                            value={form.logoUrl}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "logoUrl",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Primary Color
+                                        <input
+                                            type="text"
+                                            value={form.primaryColor}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "primaryColor",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Secondary Color
+                                        <input
+                                            type="text"
+                                            value={form.secondaryColor}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "secondaryColor",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Terms URL
+                                        <input
+                                            type="text"
+                                            value={form.termsAndConditionsUrl}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "termsAndConditionsUrl",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        Privacy Policy URL
+                                        <input
+                                            type="text"
+                                            value={form.privacyPolicyUrl}
+                                            onChange={(event) =>
+                                                updateField(
+                                                    "privacyPolicyUrl",
+                                                    event.target.value
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                </div>
+
+                                <label>
+                                    Description
+                                    <textarea
+                                        value={form.description}
+                                        onChange={(event) =>
+                                            updateField(
+                                                "description",
+                                                event.target.value
+                                            )
+                                        }
+                                    />
+                                </label>
+                            </div>
+                        )}
                     </div>
-                </form>
-            </div>
-        </div>
+                )}
+
+                <ModalActions>
+                    <button
+                        type="button"
+                        className={cx("secondary-button")}
+                        onClick={onClose}
+                        disabled={saving}
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        className={cx("primary-button")}
+                        disabled={saving}
+                    >
+                        {saving
+                            ? "Saving..."
+                            : isEdit
+                                ? "Save Changes"
+                                : "Create Hospital"}
+                    </button>
+                </ModalActions>
+            </ModalForm>
+        </Modal>
     );
 }
