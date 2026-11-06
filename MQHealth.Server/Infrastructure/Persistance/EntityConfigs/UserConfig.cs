@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MQHealth.Server.Domain.Entities;
 
@@ -76,6 +76,10 @@ public class UserConfig : IEntityTypeConfiguration<User>
 
         builder.Property(x => x.Status)
             .HasColumnName("status");
+
+        builder.Property(x => x.MustChangePassword)
+            .HasColumnName("must_change_password")
+            .HasDefaultValue(false);
 
         builder.Property(x => x.ProfilePictureUrl)
             .HasColumnName("profile_picture_url")

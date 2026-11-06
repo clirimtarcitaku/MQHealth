@@ -22,6 +22,50 @@ namespace MQHealth.Server.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("MQHealth.Server.Domain.Entities.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("action");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("status_code");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("succeeded");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("TargetId", "OccurredAt");
+
+                    b.HasIndex("UserId", "OccurredAt");
+
+                    b.ToTable("audit_log", (string)null);
+                });
+
             modelBuilder.Entity("MQHealth.Server.Domain.Entities.CareAssignment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -72,7 +116,10 @@ namespace MQHealth.Server.Migrations
 
                     b.HasIndex("PatientProfileId", "Status");
 
-                    b.HasIndex("DoctorProfileId", "PatientProfileId", "HospitalId");
+                    b.HasIndex("DoctorProfileId", "PatientProfileId", "HospitalId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_care_assignment_active")
+                        .HasFilter("status = 0");
 
                     b.ToTable("care_assignment", (string)null);
                 });
@@ -431,7 +478,8 @@ namespace MQHealth.Server.Migrations
 
                     b.HasIndex("HospitalId", "MeasuredAtUtc");
 
-                    b.HasIndex("MedicalDeviceId", "MeasuredAtUtc");
+                    b.HasIndex("MedicalDeviceId", "MeasuredAtUtc")
+                        .IsUnique();
 
                     b.HasIndex("PatientProfileId", "MeasuredAtUtc");
 
@@ -735,6 +783,12 @@ namespace MQHealth.Server.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("lockout_end");
+
+                    b.Property<bool>("MustChangePassword")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("must_change_password");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)

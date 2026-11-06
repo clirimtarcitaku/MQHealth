@@ -1,3 +1,4 @@
+using MQHealth.Server.Application.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,14 +33,14 @@ public class AdminDashboardController(IMediator mediator) : ControllerBase
             PageSize = pageSize
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("hospitals/summary")]
     public async Task<IActionResult> GetHospitalsSummary()
     {
         var result = await _mediator.Send(new GetAdminDashboardHospitalsSummary.Query());
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("doctors")]
@@ -63,14 +64,14 @@ public class AdminDashboardController(IMediator mediator) : ControllerBase
             PageSize = pageSize
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("doctors/summary")]
     public async Task<IActionResult> GetDoctorsSummary()
     {
         var result = await _mediator.Send(new GetAdminDashboardDoctorsSummary.Query());
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("doctors/{doctorId:guid}")]
@@ -81,7 +82,7 @@ public class AdminDashboardController(IMediator mediator) : ControllerBase
             DoctorProfileId = doctorId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("patients")]
@@ -105,14 +106,14 @@ public class AdminDashboardController(IMediator mediator) : ControllerBase
             PageSize = pageSize
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("patients/summary")]
     public async Task<IActionResult> GetPatientsSummary()
     {
         var result = await _mediator.Send(new GetAdminDashboardPatientsSummary.Query());
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpGet("patients/{patientId:guid}")]
@@ -123,6 +124,6 @@ public class AdminDashboardController(IMediator mediator) : ControllerBase
             PatientProfileId = patientId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 }

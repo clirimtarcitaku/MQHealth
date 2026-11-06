@@ -10,7 +10,7 @@ namespace MQHealth.Server.Features.Users.Queries;
 
 public class GetAllUsers
 {
-    public class Query : IRequest<Result<List<UserDto>>>
+    public class Query : IRequest<Result<PagedResult<UserDto>>>
     {
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }
@@ -53,11 +53,11 @@ public class GetAllUsers
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, Result<List<UserDto>>>
+        : IRequestHandler<Query, Result<PagedResult<UserDto>>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<Result<List<UserDto>>> Handle(
+        public async Task<Result<PagedResult<UserDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
@@ -65,7 +65,7 @@ public class GetAllUsers
                 request.To.HasValue &&
                 request.From.Value > request.To.Value)
             {
-                return Result<List<UserDto>>.Failure(
+                return Result<PagedResult<UserDto>>.Failure(
                     ApiErrorCode.BadRequest,
                     "From date cannot be after To date.");
             }
@@ -155,6 +155,9 @@ public class GetAllUsers
                         : query.OrderBy(x => x.CreatedAt),
                 };
 
+            var totalCount =
+                await query.CountAsync(cancellationToken);
+
             var users =
                 await query
                     .Skip(request.PageIndex * request.PageSize)
@@ -174,7 +177,13 @@ public class GetAllUsers
                     })
                     .ToListAsync(cancellationToken);
 
-            return Result<List<UserDto>>.Success(users);
+            return Result<PagedResult<UserDto>>.Success(new PagedResult<UserDto>
+            {
+                Items = users,
+                TotalCount = totalCount,
+                PageIndex = request.PageIndex,
+                PageSize = request.PageSize
+            });
         }
 
         private static DateTime? NormalizeToUtc(DateTime? dateTime)

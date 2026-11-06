@@ -1,6 +1,13 @@
 ﻿namespace MQHealth.Server.Application.Common;
 
-public class Result<T>
+/// <summary>Status of any Result&lt;T&gt;, readable without knowing T.</summary>
+public interface IResultStatus
+{
+    bool IsSuccess { get; }
+    int StatusCode { get; }
+}
+
+public class Result<T> : IResultStatus
 {
     public bool IsSuccess { get; private set; }
 

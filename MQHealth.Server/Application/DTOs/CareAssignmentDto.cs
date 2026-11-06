@@ -31,11 +31,3 @@ public class AssignablePersonDto
     public string FullName { get; set; } = string.Empty;
     public string? Extra { get; set; }
 }
-
-public class PaginatedCareAssignmentsDto
-{
-    public List<CareAssignmentDto> Items { get; set; } = [];
-    public int TotalCount { get; set; }
-    public int PageIndex { get; set; }
-    public int PageSize { get; set; }
-}

@@ -5,6 +5,12 @@ import type { DashboardDoctor } from "../types/dashboard.types";
 import DashboardHospitalChips from "./DashboardHospitalChips";
 import DashboardDoctorPatientsTable from "./DashboardDoctorPatientsTable";
 
+import dashboardStyles from "../styles/dashboard.module.css";
+import adminStyles from "../../admin/styles/admin.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(dashboardStyles, adminStyles);
+
 interface DashboardDoctorDetailsPanelProps {
     onToast: (message: string, type: "success" | "error") => void;
 }
@@ -43,24 +49,24 @@ export default function DashboardDoctorDetailsPanel({
 
     if (loading && !doctor) {
         return (
-            <div className="dash-detail-panel">
-                <button type="button" className="secondary-button" onClick={onBack}>
+            <div className={cx("dash-detail-panel")}>
+                <button type="button" className={cx("secondary-button")} onClick={onBack}>
                     ← Back to doctors
                 </button>
 
-                <p className="dash-loading">Loading doctor details…</p>
+                <p className={cx("dash-loading")}>Loading doctor details…</p>
             </div>
         );
     }
 
     if (!doctor) {
         return (
-            <div className="dash-detail-panel">
-                <button type="button" className="secondary-button" onClick={onBack}>
+            <div className={cx("dash-detail-panel")}>
+                <button type="button" className={cx("secondary-button")} onClick={onBack}>
                     ← Back to doctors
                 </button>
 
-                <div className="dash-empty">
+                <div className={cx("dash-empty")}>
                     <p>Doctor not found</p>
                 </div>
             </div>
@@ -68,18 +74,18 @@ export default function DashboardDoctorDetailsPanel({
     }
 
     return (
-        <div className="dash-detail-panel">
-            <button type="button" className="secondary-button" onClick={onBack}>
+        <div className={cx("dash-detail-panel")}>
+            <button type="button" className={cx("secondary-button")} onClick={onBack}>
                 ← Back to doctors
             </button>
 
-            <div className="dash-detail-header-card">
+            <div className={cx("dash-detail-header-card")}>
                 <div>
                     <h2>{doctor.fullName}</h2>
                     <p>{doctor.specialty ?? "No specialty on file"}</p>
                 </div>
 
-                <div className="dash-detail-meta">
+                <div className={cx("dash-detail-meta")}>
                     <span>
                         <strong>Email:</strong> {doctor.email ?? "-"}
                     </span>
@@ -93,21 +99,21 @@ export default function DashboardDoctorDetailsPanel({
                     </span>
                 </div>
 
-                <div className="dash-detail-hospitals">
+                <div className={cx("dash-detail-hospitals")}>
                     <div>
-                        <span className="dash-filter-label">Assignment Hospitals</span>
+                        <span className={cx("dash-filter-label")}>Assignment Hospitals</span>
                         <DashboardHospitalChips hospitals={doctor.assignmentHospitals} />
                     </div>
 
                     <div>
-                        <span className="dash-filter-label">Membership Hospitals</span>
+                        <span className={cx("dash-filter-label")}>Membership Hospitals</span>
                         <DashboardHospitalChips hospitals={doctor.membershipHospitals} />
                     </div>
                 </div>
             </div>
 
-            <div className="dash-detail-section">
-                <div className="section-header">
+            <div className={cx("dash-detail-section")}>
+                <div className={cx("section-header")}>
                     <div>
                         <h3>Assigned Patients</h3>
 

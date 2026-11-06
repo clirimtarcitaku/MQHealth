@@ -3,14 +3,21 @@ using MediatR;
 using Microsoft.AspNetCore.Identity;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Domain.Entities;
+using MQHealth.Server.Features.Auth;
+using MQHealth.Server.Infrastructure.Authentication;
 
 namespace MQHealth.Server.Features.Profile.Commands;
 
+/// <summary>
+/// Changes the current user's password, clears the "must change password"
+/// flag set by an admin, revokes every existing session and returns a fresh
+/// token pair for the caller.
+/// </summary>
 public class ChangePassword
 {
-    public class Command : IRequest<Result<MessageDto>>
+    public class Command : IRequest<Result<AuthDto>>
     {
-        public Guid RequestedUserId { get; set; }
         public Guid CurrentUserId { get; set; }
 
         public required string CurrentPassword { get; set; }
@@ -22,10 +29,6 @@ public class ChangePassword
     {
         public CommandValidator()
         {
-            RuleFor(x => x.RequestedUserId)
-                .NotEmpty()
-                .WithMessage("Requested user id is required.");
-
             RuleFor(x => x.CurrentUserId)
                 .NotEmpty()
                 .WithMessage("Current user id is required.");
@@ -43,43 +46,36 @@ public class ChangePassword
             RuleFor(x => x.ConfirmPassword)
                 .Equal(x => x.NewPassword)
                 .WithMessage("Passwords do not match.");
+
+            RuleFor(x => x.NewPassword)
+                .NotEqual(x => x.CurrentPassword)
+                .WithMessage("New password must be different from current password.");
         }
     }
 
     public class CommandHandler(
-        UserManager<Domain.Entities.User> userManager)
-        : IRequestHandler<Command, Result<MessageDto>>
+        UserManager<User> userManager,
+        IJwtService jwtService,
+        IRefreshTokenService refreshTokenService)
+        : IRequestHandler<Command, Result<AuthDto>>
     {
-        private readonly UserManager<Domain.Entities.User> _userManager =
-            userManager;
+        private readonly UserManager<User> _userManager = userManager;
+        private readonly IJwtService _jwtService = jwtService;
+        private readonly IRefreshTokenService _refreshTokenService = refreshTokenService;
 
-        public async Task<Result<MessageDto>> Handle(
+        public async Task<Result<AuthDto>> Handle(
             Command request,
             CancellationToken cancellationToken)
         {
-            if (request.RequestedUserId != request.CurrentUserId)
-            {
-                return Result<MessageDto>.Failure(
-                    ApiErrorCode.Forbidden,
-                    "You are not allowed to change this password.");
-            }
-
             var user =
                 await _userManager.FindByIdAsync(
-                    request.RequestedUserId.ToString());
+                    request.CurrentUserId.ToString());
 
             if (user == null)
             {
-                return Result<MessageDto>.Failure(
+                return Result<AuthDto>.Failure(
                     ApiErrorCode.NotFound,
                     "Profile not found.");
-            }
-
-            if (request.CurrentPassword == request.NewPassword)
-            {
-                return Result<MessageDto>.Failure(
-                    ApiErrorCode.BadRequest,
-                    "New password must be different from current password.");
             }
 
             var result =
@@ -90,19 +86,26 @@ public class ChangePassword
 
             if (!result.Succeeded)
             {
-                return Result<MessageDto>.Failure(
+                return Result<AuthDto>.Failure(
                     ApiErrorCode.BadRequest,
                     "Could not change password.",
                     result.Errors.Select(x => x.Description).ToList());
             }
 
+            user.MustChangePassword = false;
             user.UpdatedAt = DateTime.UtcNow;
             await _userManager.UpdateAsync(user);
 
-            return Result<MessageDto>.Success(new MessageDto
-            {
-                Message = "Password changed successfully."
-            });
+            await _refreshTokenService.RevokeAllForUserAsync(user.Id, cancellationToken);
+
+            var authDto =
+                await AuthResultFactory.BuildAsync(
+                    _userManager,
+                    _jwtService,
+                    _refreshTokenService,
+                    user);
+
+            return Result<AuthDto>.Success(authDto);
         }
     }
 }

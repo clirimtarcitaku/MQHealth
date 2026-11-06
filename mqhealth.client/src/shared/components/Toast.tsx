@@ -1,6 +1,8 @@
-﻿import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import toastStyles from "../styles/toast.module.css";
+import { moduleClasses } from "../utils/cx";
 
-import "../styles/toast.css";
+const cx = moduleClasses(toastStyles);
 
 interface ToastProps {
     message: string | null;
@@ -15,27 +17,39 @@ export default function Toast({
     onClose,
     duration = 3500,
 }: ToastProps) {
+    // Keep the latest callback without restarting the timer when a parent
+    // passes a new inline function on every render.
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
+
     useEffect(() => {
         if (!message) return;
 
         const timeoutId = window.setTimeout(() => {
-            onClose?.();
+            onCloseRef.current?.();
         }, duration);
 
         return () => {
             window.clearTimeout(timeoutId);
         };
-    }, [message, duration, onClose]);
+    }, [message, duration]);
 
     if (!message) return null;
 
     return (
-        <div className={`toast toast-${type}`}>
+        <div
+            className={cx(`toast toast-${type}`)}
+            role={type === "error" ? "alert" : "status"}
+            aria-live={type === "error" ? "assertive" : "polite"}
+        >
             <span>{message}</span>
 
             <button
                 type="button"
-                className="toast-close"
+                className={cx("toast-close")}
                 onClick={onClose}
                 aria-label="Dismiss"
             >

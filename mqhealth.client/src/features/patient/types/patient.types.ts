@@ -13,6 +13,16 @@ export interface CompletePatientProfileRequest {
     emergencyContactPhone: string;
 }
 
+export interface PatientProfileDetails {
+    dateOfBirth?: string | null;
+    gender?: string | null;
+    genderValue?: Gender | null;
+    emergencyContactName?: string | null;
+    emergencyContactPhone?: string | null;
+    mrn?: string | null;
+    isCompleted: boolean;
+}
+
 export interface PatientActionResponse {
     success: boolean;
     message: string;

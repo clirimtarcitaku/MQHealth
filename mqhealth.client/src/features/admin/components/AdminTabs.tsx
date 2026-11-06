@@ -1,5 +1,10 @@
 import { NavLink } from "react-router-dom";
 
+import adminStyles from "../styles/admin.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(adminStyles);
+
 const tabs: Array<{ path: string; label: string }> = [
     {
         path: "/admin/users",
@@ -25,13 +30,13 @@ const tabs: Array<{ path: string; label: string }> = [
 
 export default function AdminTabs() {
     return (
-        <div className="tabs scrollable-tabs">
+        <div className={cx("tabs scrollable-tabs")}>
             {tabs.map((tab) => (
                 <NavLink
                     key={tab.path}
                     to={tab.path}
                     className={({ isActive }) =>
-                        `tab-button ${isActive ? "active" : ""}`
+                        cx("tab-button", isActive && "active")
                     }
                 >
                     {tab.label}

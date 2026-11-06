@@ -1,54 +1,35 @@
-import { useCallback, useEffect, useState } from "react";
-import { getPatientDevices } from "../services/patientMetricsService";
+import { useNavigate, useParams } from "react-router-dom";
+import { usePatientDevices } from "../services/patientQueries";
+import QueryErrorToast from "../../../shared/components/QueryErrorToast";
 import type { PatientDevice } from "../types/patient.types";
 import DeviceMetricsPanel from "./DeviceMetricsPanel";
-import Toast from "../../../shared/components/Toast";
+
+import patientDashboardStyles from "../styles/patient-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(patientDashboardStyles);
 
 export default function DevicesTab() {
-    const [devices, setDevices] = useState<PatientDevice[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [toastMessage, setToastMessage] = useState("");
-    const [toastType, setToastType] = useState<"success" | "error">("success");
-    const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
-    const [selectedDeviceName, setSelectedDeviceName] = useState<string>("");
+    const navigate = useNavigate();
 
-    const showToast = useCallback((message: string, type: "success" | "error") => {
-        setToastMessage(message);
-        setToastType(type);
-        setTimeout(() => setToastMessage(""), 3000);
-    }, []);
+    // The selected device is part of the URL: /patient/devices/:deviceId
+    const { deviceId: selectedDeviceId } = useParams();
 
-    const loadDevices = useCallback(async () => {
-        setIsLoading(true);
-        try {
-            const response = await getPatientDevices();
+    const devicesQuery = usePatientDevices();
+    const devices: PatientDevice[] = devicesQuery.data ?? [];
+    const isLoading = devicesQuery.isFetching;
 
-            if (response.success && response.data) {
-                setDevices(response.data);
-            } else {
-                showToast(response.message || "Failed to load devices", "error");
-                setDevices([]);
-            }
-        } catch (error) {
-            showToast("Error loading devices", "error");
-            setDevices([]);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [showToast]);
-
-    useEffect(() => {
-        loadDevices();
-    }, [loadDevices]);
+    const selectedDevice = devices.find((d) => d.id === selectedDeviceId);
+    const selectedDeviceName = selectedDevice
+        ? selectedDevice.name || selectedDevice.deviceIdentifier
+        : "";
 
     const handleDeviceClick = (device: PatientDevice) => {
-        setSelectedDeviceId(device.id);
-        setSelectedDeviceName(device.name || device.deviceIdentifier);
+        navigate(`/patient/devices/${device.id}`);
     };
 
     const handleBackFromMetrics = () => {
-        setSelectedDeviceId(null);
-        setSelectedDeviceName("");
+        navigate("/patient/devices");
     };
 
     if (selectedDeviceId) {
@@ -62,56 +43,56 @@ export default function DevicesTab() {
     }
 
     return (
-        <div className="devices-tab-container">
-            {isLoading ? (
-                <div className="empty-state">Loading devices...</div>
+        <div className={cx("devices-tab-container")}>
+            {isLoading && devices.length === 0 ? (
+                <div className={cx("empty-state")}>Loading devices...</div>
             ) : devices.length === 0 ? (
-                <div className="empty-state">No devices assigned</div>
+                <div className={cx("empty-state")}>No devices assigned</div>
             ) : (
-                <div className="devices-grid">
+                <div className={cx("devices-grid")} data-refreshing={isLoading || undefined}>
                     {devices.map((device) => (
                         <div
                             key={device.id}
-                            className="device-card clickable"
+                            className={cx("device-card clickable")}
                             onClick={() => handleDeviceClick(device)}
                             role="button"
                             tabIndex={0}
                         >
-                            <div className="device-card-header">
-                                <div className="device-name">
+                            <div className={cx("device-card-header")}>
+                                <div className={cx("device-name")}>
                                     {device.name || device.deviceIdentifier}
                                 </div>
                                 <div
-                                    className={`device-status ${
+                                    className={cx(`device-status ${
                                         device.isActive ? "active" : "inactive"
-                                    }`}
+                                    }`)}
                                 >
                                     {device.isActive ? "Active" : "Inactive"}
                                 </div>
                             </div>
 
-                            <div className="device-card-body">
-                                <div className="device-info-grid">
-                                    <div className="info-item">
-                                        <span className="label">Device Type</span>
-                                        <span className="value">{device.deviceType}</span>
+                            <div className={cx("device-card-body")}>
+                                <div className={cx("device-info-grid")}>
+                                    <div className={cx("info-item")}>
+                                        <span className={cx("label")}>Device Type</span>
+                                        <span className={cx("value")}>{device.deviceType}</span>
                                     </div>
-                                    <div className="info-item">
-                                        <span className="label">Device ID</span>
-                                        <span className="value small">
+                                    <div className={cx("info-item")}>
+                                        <span className={cx("label")}>Device ID</span>
+                                        <span className={cx("value small")}>
                                             {device.deviceIdentifier}
                                         </span>
                                     </div>
                                 </div>
 
-                                <div className="metrics-summary">
+                                <div className={cx("metrics-summary")}>
                                     {device.lastHeartRateBpm !== null &&
                                     device.lastHeartRateBpm !== undefined ? (
-                                        <div className="metric-item">
-                                            <span className="metric-label">
+                                        <div className={cx("metric-item")}>
+                                            <span className={cx("metric-label")}>
                                                 Last Heart Rate
                                             </span>
-                                            <span className="metric-value">
+                                            <span className={cx("metric-value")}>
                                                 {device.lastHeartRateBpm} BPM
                                             </span>
                                         </div>
@@ -119,11 +100,11 @@ export default function DevicesTab() {
 
                                     {device.lastBodyTemperatureCelsius !== null &&
                                     device.lastBodyTemperatureCelsius !== undefined ? (
-                                        <div className="metric-item">
-                                            <span className="metric-label">
+                                        <div className={cx("metric-item")}>
+                                            <span className={cx("metric-label")}>
                                                 Last Temperature
                                             </span>
-                                            <span className="metric-value">
+                                            <span className={cx("metric-value")}>
                                                 {device.lastBodyTemperatureCelsius.toFixed(
                                                     2
                                                 )}{" "}
@@ -133,12 +114,12 @@ export default function DevicesTab() {
                                     ) : null}
                                 </div>
 
-                                <div className="device-card-footer">
-                                    <span className="reading-count">
+                                <div className={cx("device-card-footer")}>
+                                    <span className={cx("reading-count")}>
                                         {device.totalReadingsCount} readings
                                     </span>
                                     {device.lastReadingAtUtc && (
-                                        <span className="last-reading">
+                                        <span className={cx("last-reading")}>
                                             Last:{" "}
                                             {new Date(
                                                 device.lastReadingAtUtc
@@ -148,7 +129,7 @@ export default function DevicesTab() {
                                 </div>
                             </div>
 
-                            <div className="device-card-hover">
+                            <div className={cx("device-card-hover")}>
                                 <span>View Details →</span>
                             </div>
                         </div>
@@ -156,9 +137,7 @@ export default function DevicesTab() {
                 </div>
             )}
 
-            {toastMessage && (
-                <Toast message={toastMessage} type={toastType} />
-            )}
+            <QueryErrorToast error={devicesQuery.error} />
         </div>
     );
 }

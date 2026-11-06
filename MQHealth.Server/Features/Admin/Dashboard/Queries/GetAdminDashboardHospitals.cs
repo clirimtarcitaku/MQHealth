@@ -9,7 +9,7 @@ namespace MQHealth.Server.Features.Admin.Dashboard.Queries;
 
 public class GetAdminDashboardHospitals
 {
-    public class Query : IRequest<Result<PaginatedAdminDashboardHospitalsDto>>
+    public class Query : IRequest<Result<PagedResult<AdminDashboardHospitalDto>>>
     {
         public string? Search { get; set; }
         public bool? IsActive { get; set; }
@@ -20,14 +20,17 @@ public class GetAdminDashboardHospitals
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, Result<PaginatedAdminDashboardHospitalsDto>>
+        : IRequestHandler<Query, Result<PagedResult<AdminDashboardHospitalDto>>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<Result<PaginatedAdminDashboardHospitalsDto>> Handle(
+        public async Task<Result<PagedResult<AdminDashboardHospitalDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
+            request.PageIndex = Math.Max(request.PageIndex, 0);
+            request.PageSize = Math.Clamp(request.PageSize, 1, 100);
+
             var query = _context.Hospitals.AsNoTracking().AsQueryable();
 
             if (request.IsActive.HasValue)
@@ -122,7 +125,7 @@ public class GetAdminDashboardHospitals
                 .Take(request.PageSize)
                 .ToListAsync(cancellationToken);
 
-            return Result<PaginatedAdminDashboardHospitalsDto>.Success(new PaginatedAdminDashboardHospitalsDto
+            return Result<PagedResult<AdminDashboardHospitalDto>>.Success(new PagedResult<AdminDashboardHospitalDto>
             {
                 Items = items,
                 TotalCount = total,

@@ -1,7 +1,12 @@
-﻿import { useCallback, useEffect, useState } from "react";
-import { getPatientKpis } from "../services/patientMetricsService";
-import type { PatientKpis } from "../types/patient.types";
+﻿import { useCallback, useState } from "react";
+import { usePatientKpis } from "../services/patientQueries";
+import QueryErrorToast from "../../../shared/components/QueryErrorToast";
 import Toast from "../../../shared/components/Toast";
+
+import patientDashboardStyles from "../styles/patient-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(patientDashboardStyles);
 
 type DateRangePreset = "today" | "yesterday" | "last7" | "last30" | "custom";
 
@@ -70,8 +75,6 @@ function fmtNum(v?: number | null, decimals = 2): string {
 }
 
 export default function KpisView() {
-    const [kpis, setKpis] = useState<PatientKpis | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
     const [toastMessage, setToastMessage] = useState("");
     const [toastType, setToastType] = useState<"success" | "error">("success");
 
@@ -88,37 +91,13 @@ export default function KpisView() {
     const showToast = useCallback((msg: string, type: "success" | "error") => {
         setToastMessage(msg);
         setToastType(type);
-        setTimeout(() => setToastMessage(""), 3500);
     }, []);
 
-    const loadKpis = useCallback(async () => {
-        const range = getDateRangeForPreset(appliedPreset, appliedCustomFrom, appliedCustomTo);
-        if (!range) {
-            showToast("Please provide at least one date for the custom range.", "error");
-            return;
-        }
-        const [from, to] = range;
-
-        setIsLoading(true);
-        try {
-            const res = await getPatientKpis(from, to);
-            if (res.success && res.data) {
-                setKpis(res.data);
-            } else {
-                showToast(res.message || "Failed to load KPIs", "error");
-                setKpis(null);
-            }
-        } catch {
-            showToast("Error loading KPIs", "error");
-            setKpis(null);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [appliedPreset, appliedCustomFrom, appliedCustomTo, showToast]);
-
-    useEffect(() => {
-        loadKpis();
-    }, [loadKpis]);
+    // Presets are relative to "now", so the range is fixed when it is applied.
+    const range = getDateRangeForPreset(appliedPreset, appliedCustomFrom, appliedCustomTo);
+    const kpisQuery = usePatientKpis(range?.[0] ?? "", range?.[1] ?? "", range !== null);
+    const kpis = kpisQuery.data ?? null;
+    const isLoading = kpisQuery.isFetching;
 
     const handleApply = () => {
         if (draftPreset === "custom" && !draftCustomFrom && !draftCustomTo) {
@@ -130,22 +109,25 @@ export default function KpisView() {
         setAppliedCustomTo(draftCustomTo);
     };
 
+    const errorToast = <QueryErrorToast error={kpisQuery.error} />;
+
     if (isLoading && !kpis) {
-        return <div className="empty-state">Loading KPIs...</div>;
+        return <div className={cx("empty-state")}>Loading KPIs...</div>;
     }
 
     return (
-        <div className="kpis-view-container">
+        <div className={cx("kpis-view-container")}>
+            {errorToast}
             {/* Filter bar */}
-            <div className="kpis-filters-panel">
-                <div className="filter-section" style={{ flex: "1 1 auto" }}>
-                    <span className="filter-label">Date Range</span>
-                    <div className="preset-buttons">
+            <div className={cx("kpis-filters-panel")}>
+                <div className={cx("filter-section")} style={{ flex: "1 1 auto" }}>
+                    <span className={cx("filter-label")}>Date Range</span>
+                    <div className={cx("preset-buttons")}>
                         {DATE_RANGE_PRESETS.map((p) => (
                             <button
                                 key={p.value}
                                 type="button"
-                                className={`preset-button${draftPreset === p.value ? " active" : ""}`}
+                                className={cx(`preset-button${draftPreset === p.value ? " active" : ""}`)}
                                 onClick={() => setDraftPreset(p.value)}
                                 disabled={isLoading}
                             >
@@ -156,27 +138,27 @@ export default function KpisView() {
                 </div>
 
                 {draftPreset === "custom" && (
-                    <div className="filter-section">
-                        <span className="filter-label">Custom Range</span>
-                        <div className="date-range-inputs">
-                            <div className="date-input-group">
-                                <span className="date-input-label">From</span>
+                    <div className={cx("filter-section")}>
+                        <span className={cx("filter-label")}>Custom Range</span>
+                        <div className={cx("date-range-inputs")}>
+                            <div className={cx("date-input-group")}>
+                                <span className={cx("date-input-label")}>From</span>
                                 <input
                                     type="date"
                                     value={draftCustomFrom}
                                     onChange={(e) => setDraftCustomFrom(e.target.value)}
-                                    className="input-field"
+                                    className={cx("input-field")}
                                     disabled={isLoading}
                                 />
                             </div>
-                            <span className="date-separator">&rarr;</span>
-                            <div className="date-input-group">
-                                <span className="date-input-label">To</span>
+                            <span className={cx("date-separator")}>&rarr;</span>
+                            <div className={cx("date-input-group")}>
+                                <span className={cx("date-input-label")}>To</span>
                                 <input
                                     type="date"
                                     value={draftCustomTo}
                                     onChange={(e) => setDraftCustomTo(e.target.value)}
-                                    className="input-field"
+                                    className={cx("input-field")}
                                     disabled={isLoading}
                                 />
                             </div>
@@ -184,10 +166,10 @@ export default function KpisView() {
                     </div>
                 )}
 
-                <div className="filter-actions">
+                <div className={cx("filter-actions")}>
                     <button
                         type="button"
-                        className="filter-apply-btn"
+                        className={cx("filter-apply-btn")}
                         onClick={handleApply}
                         disabled={isLoading}
                     >
@@ -198,53 +180,53 @@ export default function KpisView() {
 
             {/* KPI cards */}
             {kpis ? (
-                <div className="kpis-cards-container">
+                <div className={cx("kpis-cards-container")}>
                     {kpis.lastHeartRateBpm != null && (
-                        <div className="kpi-card">
-                            <div className="kpi-card-title">Last Heart Rate</div>
-                            <div className="kpi-value">{kpis.lastHeartRateBpm} <span className="kpi-unit">BPM</span></div>
-                            <div className="kpi-timestamp">{formatKpiDate(kpis.lastHeartRateReadingAt)}</div>
+                        <div className={cx("kpi-card")}>
+                            <div className={cx("kpi-card-title")}>Last Heart Rate</div>
+                            <div className={cx("kpi-value")}>{kpis.lastHeartRateBpm} <span className={cx("kpi-unit")}>BPM</span></div>
+                            <div className={cx("kpi-timestamp")}>{formatKpiDate(kpis.lastHeartRateReadingAt)}</div>
                         </div>
                     )}
 
                     {kpis.averageHeartRateBpm != null && (
-                        <div className="kpi-card">
-                            <div className="kpi-card-title">Avg Heart Rate</div>
-                            <div className="kpi-value">
-                                {fmtNum(kpis.averageHeartRateBpm, 0)} <span className="kpi-unit">BPM</span>
+                        <div className={cx("kpi-card")}>
+                            <div className={cx("kpi-card-title")}>Avg Heart Rate</div>
+                            <div className={cx("kpi-value")}>
+                                {fmtNum(kpis.averageHeartRateBpm, 0)} <span className={cx("kpi-unit")}>BPM</span>
                             </div>
-                            <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
+                            <div className={cx("kpi-subtitle")}>{kpis.totalReadingsCount} readings</div>
                         </div>
                     )}
 
                     {kpis.lastBodyTemperatureCelsius != null && (
-                        <div className="kpi-card">
-                            <div className="kpi-card-title">Last Temperature</div>
-                            <div className="kpi-value">{kpis.lastBodyTemperatureCelsius.toFixed(2)} <span className="kpi-unit">&deg;C</span></div>
-                            <div className="kpi-timestamp">{formatKpiDate(kpis.lastTemperatureReadingAt)}</div>
+                        <div className={cx("kpi-card")}>
+                            <div className={cx("kpi-card-title")}>Last Temperature</div>
+                            <div className={cx("kpi-value")}>{kpis.lastBodyTemperatureCelsius.toFixed(2)} <span className={cx("kpi-unit")}>&deg;C</span></div>
+                            <div className={cx("kpi-timestamp")}>{formatKpiDate(kpis.lastTemperatureReadingAt)}</div>
                         </div>
                     )}
 
                     {kpis.averageBodyTemperatureCelsius != null && (
-                        <div className="kpi-card">
-                            <div className="kpi-card-title">Avg Temperature</div>
-                            <div className="kpi-value">
-                                {fmtNum(kpis.averageBodyTemperatureCelsius)} <span className="kpi-unit">&deg;C</span>
+                        <div className={cx("kpi-card")}>
+                            <div className={cx("kpi-card-title")}>Avg Temperature</div>
+                            <div className={cx("kpi-value")}>
+                                {fmtNum(kpis.averageBodyTemperatureCelsius)} <span className={cx("kpi-unit")}>&deg;C</span>
                             </div>
-                            <div className="kpi-subtitle">{kpis.totalReadingsCount} readings</div>
+                            <div className={cx("kpi-subtitle")}>{kpis.totalReadingsCount} readings</div>
                         </div>
                     )}
 
-                    <div className="kpi-card info-card">
-                        <div className="kpi-card-title">Total Readings</div>
-                        <div className="kpi-value-large">{kpis.totalReadingsCount}</div>
+                    <div className={cx("kpi-card info-card")}>
+                        <div className={cx("kpi-card-title")}>Total Readings</div>
+                        <div className={cx("kpi-value-large")}>{kpis.totalReadingsCount}</div>
                     </div>
                 </div>
             ) : (
-                <div className="empty-state">No KPI data available for the selected range.</div>
+                <div className={cx("empty-state")}>No KPI data available for the selected range.</div>
             )}
 
-            {toastMessage && <Toast message={toastMessage} type={toastType} />}
+            {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage("")} type={toastType} />}
         </div>
     );
 }

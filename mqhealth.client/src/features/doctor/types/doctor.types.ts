@@ -10,3 +10,10 @@ export interface DoctorActionResponse {
     code?: number;
     errors?: string[];
 }
+
+export interface DoctorProfileDetails {
+    specialty?: string | null;
+    licenseNumber?: string | null;
+    biography?: string | null;
+    isCompleted: boolean;
+}

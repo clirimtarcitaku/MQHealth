@@ -1,4 +1,4 @@
-﻿using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.Tokens;
 using MQHealth.Server.Domain.Entities;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -26,6 +26,16 @@ public class JwtService(IConfiguration configuration) : IJwtService
 
         claims.AddRange(
             roles.Select(role => new Claim(ClaimTypes.Role, role)));
+
+        if (!string.IsNullOrEmpty(user.SecurityStamp))
+        {
+            claims.Add(new Claim(SecurityStampClaim.Type, user.SecurityStamp));
+        }
+
+        if (user.MustChangePassword)
+        {
+            claims.Add(new Claim(PasswordChangeClaim.Type, "true"));
+        }
 
         var key =
             new SymmetricSecurityKey(

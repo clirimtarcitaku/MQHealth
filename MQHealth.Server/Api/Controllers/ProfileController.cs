@@ -1,161 +1,46 @@
-﻿using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MQHealth.Server.Application.Common;
-using MQHealth.Server.Application.DTOs;
 using MQHealth.Server.Application.Extensions;
 using MQHealth.Server.Features.Profile.Commands;
 using MQHealth.Server.Features.Profile.Queries;
 
 namespace MQHealth.Server.Api.Controllers;
 
+/// <summary>
+/// The signed-in user's own account details. Password changes go through
+/// <see cref="AuthController"/> because they issue a new token pair.
+/// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/profile")]
 [Authorize]
-public class ProfileController(
-    IMediator mediator,
-    IWebHostEnvironment environment)
-    : ControllerBase
+public class ProfileController(IMediator mediator) : ApiControllerBase
 {
     private readonly IMediator _mediator = mediator;
-    private readonly IWebHostEnvironment _environment = environment;
 
-    [HttpGet("{userId:guid}")]
-    public async Task<IActionResult> GetProfile(
-        [FromRoute] Guid userId)
+    [HttpGet("me")]
+    public async Task<IActionResult> GetProfile()
     {
-        var currentUserId = GetCurrentUserId();
-
-        if (currentUserId == null)
-        {
-            return Ok(
-                Result<MessageDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Unauthorized."));
-        }
-
         var result =
             await _mediator.Send(new GetProfile.Query
             {
-                RequestedUserId = userId,
-                CurrentUserId = currentUserId.Value
+                UserId = CurrentUserId
             });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
-    [HttpPut("{userId:guid}")]
+    [HttpPut("me")]
+    // The 2 MB image limit plus multipart overhead and the other form fields.
+    [RequestSizeLimit(3 * 1024 * 1024)]
     public async Task<IActionResult> UpdateProfile(
-        [FromRoute] Guid userId,
-        [FromBody] UpdateProfile.Command command)
+        [FromForm] UpdateProfile.Command command)
     {
-        var currentUserId = GetCurrentUserId();
-
-        if (currentUserId == null)
-        {
-            return Ok(
-                Result<MessageDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Unauthorized."));
-        }
-
-        command.RequestedUserId = userId;
-        command.CurrentUserId = currentUserId.Value;
+        command.UserId = CurrentUserId;
 
         var result =
             await _mediator.Send(command);
 
-        return Ok(result);
-    }
-
-    [HttpPut("{userId:guid}/settings")]
-    [RequestSizeLimit(2 * 1024 * 1024)]
-    public async Task<IActionResult> UpdateProfileSettings(
-        [FromRoute] Guid userId,
-        [FromForm] UpdateProfileSettings.Command command)
-    {
-        var currentUserId = GetCurrentUserId();
-
-        if (currentUserId == null)
-        {
-            return Ok(
-                Result<MessageDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Unauthorized."));
-        }
-
-        command.RequestedUserId = userId;
-        command.CurrentUserId = currentUserId.Value;
-        command.WebRootPath =
-            _environment.WebRootPath ??
-            Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "wwwroot");
-
-        var result =
-            await _mediator.Send(command);
-
-        return Ok(result);
-    }
-
-    [HttpPost("{userId:guid}/profile-picture")]
-    [RequestSizeLimit(2 * 1024 * 1024)]
-    public async Task<IActionResult> UploadProfilePicture(
-        [FromRoute] Guid userId,
-        [FromForm] IFormFile? file)
-    {
-        var currentUserId = GetCurrentUserId();
-
-        if (currentUserId == null)
-        {
-            return Ok(
-                Result<MessageDto>.Failure(
-                    ApiErrorCode.Unauthorized,
-                    "Unauthorized."));
-        }
-
-        if (file == null)
-        {
-            return Ok(
-                Result<MessageDto>.Failure(
-                    ApiErrorCode.BadRequest,
-                    "No file uploaded."));
-        }
-
-        var webRootPath =
-            _environment.WebRootPath ??
-            Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "wwwroot");
-
-        var result =
-            await _mediator.Send(new UploadProfilePicture.Command
-            {
-                RequestedUserId = userId,
-                CurrentUserId = currentUserId.Value,
-                File = file,
-                WebRootPath = webRootPath
-            });
-
-        return Ok(result);
-    }
-
-    private Guid? GetCurrentUserId()
-    {
-        var userId =
-            User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(userId))
-        {
-            return null;
-        }
-
-        if (!Guid.TryParse(userId, out var parsedUserId))
-        {
-            return null;
-        }
-
-        return parsedUserId;
+        return this.ToActionResult(result);
     }
 }

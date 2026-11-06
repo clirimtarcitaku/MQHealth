@@ -1,4 +1,5 @@
-﻿import {
+﻿import { confirmDialog } from "../../../shared/components/confirmDialogStore";
+import {
     useEffect,
     useState,
 } from "react";
@@ -12,6 +13,15 @@ import type {
     RoomOwner,
 } from "../types/room.types";
 import RoomFormModal from "./RoomFormModal";
+
+import devicesStyles from "../../devices/styles/devices.module.css";
+import doctorDashboardStyles from "../../doctor/styles/doctor-dashboard.module.css";
+import hospitalsStyles from "../../hospitals/styles/hospitals.module.css";
+import patientDashboardStyles from "../../patient/styles/patient-dashboard.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(devicesStyles, doctorDashboardStyles, hospitalsStyles, patientDashboardStyles, usersStyles);
 
 interface RoomsTableProps {
     hospital: RoomOwner;
@@ -207,9 +217,12 @@ export default function RoomsTable({
             return;
         }
 
-        const confirmed = window.confirm(
-            `Are you sure you want to delete room ${room.roomNumber}?`
-        );
+        const confirmed = await confirmDialog({
+            title: "Delete room",
+            message: `Are you sure you want to delete room ${room.roomNumber}?`,
+            confirmLabel: "Delete",
+            danger: true,
+        });
 
         if (!confirmed) {
             return;
@@ -230,8 +243,8 @@ export default function RoomsTable({
     }
 
     return (
-        <div className="rooms-section">
-            <div className="nested-table-header">
+        <div className={cx("rooms-section")}>
+            <div className={cx("nested-table-header")}>
                 <div>
                     <h3>Rooms</h3>
 
@@ -240,7 +253,7 @@ export default function RoomsTable({
                     </p>
 
                     {!hospital.isActive && (
-                        <p className="configuration-warning">
+                        <p className={cx("configuration-warning")}>
                             This hospital is inactive. Room management is disabled.
                         </p>
                     )}
@@ -248,7 +261,7 @@ export default function RoomsTable({
 
                 <button
                     type="button"
-                    className="primary-button"
+                    className={cx("primary-button")}
                     onClick={openCreateModal}
                     disabled={!hospital.isActive}
                     title={
@@ -261,8 +274,8 @@ export default function RoomsTable({
                 </button>
             </div>
 
-            <div className="filters-panel hospital-filters-panel compact">
-                <div className="filter-group">
+            <div className={cx("filters-panel hospital-filters-panel compact")}>
+                <div className={cx("filter-group")}>
                     <label>Search</label>
 
                     <input
@@ -279,7 +292,7 @@ export default function RoomsTable({
                     />
                 </div>
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label>Department</label>
 
                     <input
@@ -296,7 +309,7 @@ export default function RoomsTable({
                     />
                 </div>
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label>Status</label>
 
                     <select
@@ -315,7 +328,7 @@ export default function RoomsTable({
                     </select>
                 </div>
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label>Occupied</label>
 
                     <select
@@ -334,10 +347,10 @@ export default function RoomsTable({
                     </select>
                 </div>
 
-                <div className="filter-actions">
+                <div className={cx("filter-actions")}>
                     <button
                         type="button"
-                        className="secondary-button small-button"
+                        className={cx("secondary-button small-button")}
                         onClick={resetFilters}
                         disabled={!hospital.isActive}
                     >
@@ -346,7 +359,7 @@ export default function RoomsTable({
 
                     <button
                         type="button"
-                        className="refresh-icon-button"
+                        className={cx("refresh-icon-button")}
                         onClick={refreshRooms}
                         disabled={loading || !hospital.isActive}
                         title="Refresh"
@@ -356,8 +369,8 @@ export default function RoomsTable({
                 </div>
             </div>
 
-            <div className="table-wrapper">
-                <table className="data-table">
+            <div className={cx("table-wrapper")}>
+                <table className={cx("data-table")}>
                     <thead>
                         <tr>
                             <th onClick={() => handleSort("roomNumber")}>
@@ -387,18 +400,18 @@ export default function RoomsTable({
                                 Created
                             </th>
 
-                            <th className="text-right">Actions</th>
+                            <th className={cx("text-right")}>Actions</th>
                         </tr>
                     </thead>
 
-                    <tbody>
+                    <tbody data-refreshing={loading || undefined}>
                         {!hospital.isActive ? (
                             <tr>
                                 <td colSpan={9}>
                                     Activate the hospital before managing rooms.
                                 </td>
                             </tr>
-                        ) : loading ? (
+                        ) : loading && rooms.length === 0 ? (
                             <tr>
                                 <td colSpan={9}>Loading rooms...</td>
                             </tr>
@@ -420,10 +433,10 @@ export default function RoomsTable({
 
                                     <td>
                                         <span
-                                            className={`badge ${room.patientProfileId
+                                            className={cx(`badge ${room.patientProfileId
                                                 ? "warning"
                                                 : "success"
-                                                }`}
+                                                }`)}
                                         >
                                             {room.patientProfileId
                                                 ? "Occupied"
@@ -433,10 +446,10 @@ export default function RoomsTable({
 
                                     <td>
                                         <span
-                                            className={`badge ${room.isActive
+                                            className={cx(`badge ${room.isActive
                                                 ? "success"
                                                 : "danger"
-                                                }`}
+                                                }`)}
                                         >
                                             {room.isActive
                                                 ? "Active"
@@ -446,11 +459,11 @@ export default function RoomsTable({
 
                                     <td>{formatDate(room.createdAt)}</td>
 
-                                    <td className="text-right">
-                                        <div className="table-action-group right">
+                                    <td className={cx("text-right")}>
+                                        <div className={cx("table-action-group right")}>
                                             <button
                                                 type="button"
-                                                className="secondary-button table-action-button"
+                                                className={cx("secondary-button table-action-button")}
                                                 onClick={() =>
                                                     openEditModal(room.id)
                                                 }
@@ -469,7 +482,7 @@ export default function RoomsTable({
 
                                             <button
                                                 type="button"
-                                                className="danger-button"
+                                                className={cx("danger-button")}
                                                 onClick={() =>
                                                     handleDelete(room)
                                                 }

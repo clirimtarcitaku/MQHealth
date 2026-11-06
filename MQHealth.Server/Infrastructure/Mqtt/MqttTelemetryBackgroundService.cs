@@ -1,14 +1,16 @@
 ﻿using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MQTTnet;
-using MQHealth.Server.Domain.Entities;
-using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Infrastructure.Mqtt;
 
 public class MqttTelemetryBackgroundService : BackgroundService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly MqttOptions _options;
     private readonly ILogger<MqttTelemetryBackgroundService> _logger;
@@ -27,14 +29,31 @@ public class MqttTelemetryBackgroundService : BackgroundService
         _mqttClient = _mqttFactory.CreateMqttClient();
     }
 
+    public bool IsConnected => _mqttClient.IsConnected;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _mqttClient.ApplicationMessageReceivedAsync += HandleMessageAsync;
+        _mqttClient.ApplicationMessageReceivedAsync += args =>
+            HandleMessageAsync(args, stoppingToken);
 
-        var clientOptions = new MqttClientOptionsBuilder()
+        var optionsBuilder = new MqttClientOptionsBuilder()
             .WithClientId(_options.ClientId)
             .WithTcpServer(_options.Host, _options.Port)
-            .Build();
+            // Persistent session: QoS 1 messages published while the API was
+            // disconnected are delivered after it reconnects.
+            .WithCleanSession(false);
+
+        if (!string.IsNullOrWhiteSpace(_options.Username))
+        {
+            optionsBuilder.WithCredentials(_options.Username, _options.Password);
+        }
+
+        if (_options.UseTls)
+        {
+            optionsBuilder.WithTlsOptions(tls => tls.UseTls());
+        }
+
+        var clientOptions = optionsBuilder.Build();
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -42,18 +61,21 @@ public class MqttTelemetryBackgroundService : BackgroundService
             {
                 if (!_mqttClient.IsConnected)
                 {
-                    await _mqttClient.ConnectAsync(clientOptions, stoppingToken);
+                    var connectResult = await _mqttClient.ConnectAsync(clientOptions, stoppingToken);
 
-                    var subscribeOptions = _mqttFactory
-                        .CreateSubscribeOptionsBuilder()
-                        .WithTopicFilter(x =>
-                        {
-                            x.WithTopic(_options.TelemetryTopic);
-                            x.WithAtLeastOnceQoS();
-                        })
-                        .Build();
+                    if (!connectResult.IsSessionPresent)
+                    {
+                        var subscribeOptions = _mqttFactory
+                            .CreateSubscribeOptionsBuilder()
+                            .WithTopicFilter(x =>
+                            {
+                                x.WithTopic(_options.TelemetryTopic);
+                                x.WithAtLeastOnceQoS();
+                            })
+                            .Build();
 
-                    await _mqttClient.SubscribeAsync(subscribeOptions, stoppingToken);
+                        await _mqttClient.SubscribeAsync(subscribeOptions, stoppingToken);
+                    }
 
                     _logger.LogInformation(
                         "MQTT connected to {Host}:{Port} and subscribed to {Topic}",
@@ -64,6 +86,10 @@ public class MqttTelemetryBackgroundService : BackgroundService
 
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "MQTT connection failed. Retrying in 5 seconds.");
@@ -72,182 +98,47 @@ public class MqttTelemetryBackgroundService : BackgroundService
         }
     }
 
-    private async Task HandleMessageAsync(MqttApplicationMessageReceivedEventArgs args)
+    private async Task HandleMessageAsync(
+        MqttApplicationMessageReceivedEventArgs args,
+        CancellationToken stoppingToken)
     {
+        var topic = args.ApplicationMessage.Topic;
+
         try
         {
-            var topic = args.ApplicationMessage.Topic;
             var json = args.ApplicationMessage.ConvertPayloadToString();
 
-            var parsedTopic = ParseTopic(topic);
+            MqttHealthMetricPayload? payload;
 
-            if (parsedTopic is null)
+            try
             {
-                _logger.LogWarning("Invalid MQTT topic: {Topic}", topic);
-                return;
+                payload = JsonSerializer.Deserialize<MqttHealthMetricPayload>(json, JsonOptions);
             }
-
-            var payload = JsonSerializer.Deserialize<MqttHealthMetricPayload>(
-                json,
-                new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
-
-            if (payload is null)
+            catch (JsonException)
             {
-                _logger.LogWarning("Invalid MQTT payload: {Payload}", json);
-                return;
+                payload = null;
             }
 
             await using var scope = _scopeFactory.CreateAsyncScope();
-            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var ingestor = scope.ServiceProvider.GetRequiredService<TelemetryIngestor>();
 
-            var patientExists = await context.PatientProfiles
-                .AnyAsync(x => x.Id == parsedTopic.PatientProfileId);
+            var result = await ingestor.IngestAsync(topic, payload, json, stoppingToken);
 
-            if (!patientExists)
+            if (result == TelemetryIngestResult.Duplicate)
+            {
+                _logger.LogDebug("Duplicate MQTT message on {Topic} skipped.", topic);
+            }
+            else if (result != TelemetryIngestResult.Saved)
             {
                 _logger.LogWarning(
-                    "MQTT message ignored. PatientProfileId does not exist: {PatientProfileId}",
-                    parsedTopic.PatientProfileId);
-
-                return;
+                    "MQTT message on {Topic} ignored: {Reason}",
+                    topic,
+                    result);
             }
-
-            var hospitalExists = await context.Hospitals
-                .AnyAsync(x => x.Id == parsedTopic.HospitalId);
-
-            if (!hospitalExists)
-            {
-                _logger.LogWarning(
-                    "MQTT message ignored. HospitalId does not exist: {HospitalId}",
-                    parsedTopic.HospitalId);
-
-                return;
-            }
-
-            var device = await context.MedicalDevices
-                .FirstOrDefaultAsync(x =>
-                    x.DeviceIdentifier == parsedTopic.DeviceIdentifier &&
-                    x.PatientProfileId.HasValue &&
-                    x.PatientProfileId.Value == parsedTopic.PatientProfileId);
-
-            if (device is null)
-            {
-                _logger.LogError("Device not found for DeviceIdentifier {DeviceIdentifier} and PatientProfileId {PatientProfileId}",
-                    parsedTopic.DeviceIdentifier,
-                    parsedTopic.PatientProfileId);
-                return;
-            }
-
-            var measuredAt = NormalizeUtc(payload.MeasuredAtUtc);
-
-            var reading = new PatientHealthMetric
-            {
-                Id = Guid.NewGuid(),
-                MedicalDeviceId = device.Id,
-                HospitalId = parsedTopic.HospitalId,
-                PatientProfileId = parsedTopic.PatientProfileId,
-                MeasuredAtUtc = measuredAt,
-                HeartRateBpm = payload.HeartRateBpm,
-                BodyTemperatureCelsius = payload.BodyTemperatureCelsius,
-                SourceTopic = topic,
-                RawPayload = json,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            var current = await context.PatientHealthStates
-                .FirstOrDefaultAsync(x => x.PatientProfileId == parsedTopic.PatientProfileId);
-
-            if (current is null)
-            {
-                current = new PatientHealthState
-                {
-                    Id = Guid.NewGuid(),
-                    PatientProfileId = parsedTopic.PatientProfileId,
-                    HospitalId = parsedTopic.HospitalId,
-                    MedicalDeviceId = device.Id,
-                    HeartRateBpm = payload.HeartRateBpm,
-                    BodyTemperatureCelsius = payload.BodyTemperatureCelsius,
-                    MeasuredAtUtc = measuredAt,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
-                };
-
-                context.PatientHealthStates.Add(current);
-            }
-            else
-            {
-                current.MedicalDeviceId = device.Id;
-                current.HeartRateBpm = payload.HeartRateBpm;
-                current.BodyTemperatureCelsius = payload.BodyTemperatureCelsius;
-                current.MeasuredAtUtc = measuredAt;
-                current.UpdatedAt = DateTime.UtcNow;
-            }
-
-            context.PatientHealthMetrics.Add(reading);
-            await context.SaveChangesAsync();
-
-            _logger.LogInformation(
-                "Saved health metric for PatientProfileId {PatientProfileId}, Device {DeviceIdentifier}",
-                parsedTopic.PatientProfileId,
-                parsedTopic.DeviceIdentifier);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to process MQTT telemetry message.");
+            _logger.LogError(ex, "Failed to process MQTT telemetry message on {Topic}.", topic);
         }
     }
-
-    private static ParsedMqttTopic? ParseTopic(string topic)
-    {
-        var parts = topic.Split('/', StringSplitOptions.RemoveEmptyEntries);
-
-        if (parts.Length != 8)
-        {
-            return null;
-        }
-
-        if (parts[0] != "mqhealth" ||
-            parts[1] != "hospitals" ||
-            parts[3] != "patients" ||
-            parts[5] != "devices" ||
-            parts[7] != "metrics")
-        {
-            return null;
-        }
-
-        if (!Guid.TryParse(parts[2], out var hospitalId))
-        {
-            return null;
-        }
-
-        if (!Guid.TryParse(parts[4], out var patientProfileId))
-        {
-            return null;
-        }
-
-        return new ParsedMqttTopic(
-            hospitalId,
-            patientProfileId,
-            parts[6]);
-    }
-
-    private static DateTime NormalizeUtc(DateTime? value)
-    {
-        var dateTime = value ?? DateTime.UtcNow;
-
-        return dateTime.Kind switch
-        {
-            DateTimeKind.Utc => dateTime,
-            DateTimeKind.Local => dateTime.ToUniversalTime(),
-            _ => DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)
-        };
-    }
-
-    private sealed record ParsedMqttTopic(
-        Guid HospitalId,
-        Guid PatientProfileId,
-        string DeviceIdentifier);
 }

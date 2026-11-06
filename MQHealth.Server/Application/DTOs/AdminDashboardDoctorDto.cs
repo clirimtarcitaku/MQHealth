@@ -14,14 +14,6 @@ public class AdminDashboardDoctorDto
     public DateTime CreatedAt { get; set; }
 }
 
-public class PaginatedAdminDashboardDoctorsDto
-{
-    public List<AdminDashboardDoctorDto> Items { get; set; } = [];
-    public int TotalCount { get; set; }
-    public int PageIndex { get; set; }
-    public int PageSize { get; set; }
-}
-
 public class AdminDashboardDoctorsSummaryDto
 {
     public int TotalDoctors { get; set; }

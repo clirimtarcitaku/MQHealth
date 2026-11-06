@@ -9,7 +9,7 @@ namespace MQHealth.Server.Features.Admin.Dashboard.Queries;
 
 public class GetAdminDashboardDoctors
 {
-    public class Query : IRequest<Result<PaginatedAdminDashboardDoctorsDto>>
+    public class Query : IRequest<Result<PagedResult<AdminDashboardDoctorDto>>>
     {
         public string? Search { get; set; }
         public Guid? HospitalId { get; set; }
@@ -21,14 +21,17 @@ public class GetAdminDashboardDoctors
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, Result<PaginatedAdminDashboardDoctorsDto>>
+        : IRequestHandler<Query, Result<PagedResult<AdminDashboardDoctorDto>>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<Result<PaginatedAdminDashboardDoctorsDto>> Handle(
+        public async Task<Result<PagedResult<AdminDashboardDoctorDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
+            request.PageIndex = Math.Max(request.PageIndex, 0);
+            request.PageSize = Math.Clamp(request.PageSize, 1, 100);
+
             var query = _context.DoctorProfiles.AsNoTracking().AsQueryable();
 
             if (request.HospitalId.HasValue)
@@ -98,7 +101,7 @@ public class GetAdminDashboardDoctors
 
             await DashboardHospitalRefLoader.AttachDoctorHospitalsAsync(_context, items, cancellationToken);
 
-            return Result<PaginatedAdminDashboardDoctorsDto>.Success(new PaginatedAdminDashboardDoctorsDto
+            return Result<PagedResult<AdminDashboardDoctorDto>>.Success(new PagedResult<AdminDashboardDoctorDto>
             {
                 Items = items,
                 TotalCount = total,

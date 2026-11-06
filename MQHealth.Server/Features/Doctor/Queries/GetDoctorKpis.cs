@@ -14,8 +14,10 @@ namespace MQHealth.Server.Features.Doctor.Queries;
 /// </summary>
 public class GetDoctorKpis
 {
-    public class Query : IRequest<Result<DoctorKpisDto>>
+    public class Query : IRequest<Result<DoctorKpisDto>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => CareAssignmentId;
+
         public Guid CurrentUserId { get; set; }
         public Guid CareAssignmentId { get; set; }
     }
@@ -68,26 +70,36 @@ public class GetDoctorKpis
             var windowPredicate =
                 CareAssignmentWindowPredicateBuilder.Build<PatientHealthMetric>([window]);
 
-            var metrics = await _context.PatientHealthMetrics
+            var windowMetrics = _context.PatientHealthMetrics
                 .AsNoTracking()
-                .Where(windowPredicate)
-                .ToListAsync(cancellationToken);
+                .Where(windowPredicate);
 
-            var heartRateValues = metrics
+            // Aggregate in the database instead of loading every reading.
+            var stats = await windowMetrics
+                .GroupBy(_ => 1)
+                .Select(g => new
+                {
+                    Count = g.Count(),
+                    AverageHeartRate = g.Average(x => (double?)x.HeartRateBpm),
+                    MinHeartRate = g.Min(x => x.HeartRateBpm),
+                    MaxHeartRate = g.Max(x => x.HeartRateBpm),
+                    AverageTemperature = g.Average(x => x.BodyTemperatureCelsius),
+                    MinTemperature = g.Min(x => x.BodyTemperatureCelsius),
+                    MaxTemperature = g.Max(x => x.BodyTemperatureCelsius)
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var lastHeartRate = await windowMetrics
                 .Where(x => x.HeartRateBpm.HasValue)
-                .Select(x => x.HeartRateBpm!.Value)
-                .ToList();
+                .OrderByDescending(x => x.MeasuredAtUtc)
+                .Select(x => new { x.HeartRateBpm, x.MeasuredAtUtc })
+                .FirstOrDefaultAsync(cancellationToken);
 
-            var temperatureValues = metrics
+            var lastTemperature = await windowMetrics
                 .Where(x => x.BodyTemperatureCelsius.HasValue)
-                .Select(x => x.BodyTemperatureCelsius!.Value)
-                .ToList();
-
-            // Latest heart rate reading
-            var lastHeartRate = metrics.OrderByDescending(x => x.MeasuredAtUtc).Select(x => new {x.HeartRateBpm, x.MeasuredAtUtc}).FirstOrDefault(x => x.HeartRateBpm.HasValue);
-
-            // Latest temperature reading
-            var lastTemperature = metrics.OrderByDescending(x => x.MeasuredAtUtc).Select(x => new { x.BodyTemperatureCelsius, x.MeasuredAtUtc }).FirstOrDefault(x => x.BodyTemperatureCelsius.HasValue);
+                .OrderByDescending(x => x.MeasuredAtUtc)
+                .Select(x => new { x.BodyTemperatureCelsius, x.MeasuredAtUtc })
+                .FirstOrDefaultAsync(cancellationToken);
 
             int? liveHeartRate = null;
 
@@ -122,24 +134,14 @@ public class GetDoctorKpis
 
             var result = new DoctorKpisDto
             {
-                AverageHeartRateBpm = heartRateValues.Count > 0
-                    ? (decimal)heartRateValues.Average()
+                AverageHeartRateBpm = stats?.AverageHeartRate is { } averageHeartRate
+                    ? (decimal)averageHeartRate
                     : null,
-                AverageBodyTemperatureCelsius = temperatureValues.Count > 0
-                    ? temperatureValues.Average()
-                    : null,
-                MinHeartRateBpm = heartRateValues.Count > 0
-                    ? heartRateValues.Min()
-                    : null,
-                MaxHeartRateBpm = heartRateValues.Count > 0
-                    ? heartRateValues.Max()
-                    : null,
-                MinBodyTemperatureCelsius = temperatureValues.Count > 0
-                    ? temperatureValues.Min()
-                    : null,
-                MaxBodyTemperatureCelsius = temperatureValues.Count > 0
-                    ? temperatureValues.Max()
-                    : null,
+                AverageBodyTemperatureCelsius = stats?.AverageTemperature,
+                MinHeartRateBpm = stats?.MinHeartRate,
+                MaxHeartRateBpm = stats?.MaxHeartRate,
+                MinBodyTemperatureCelsius = stats?.MinTemperature,
+                MaxBodyTemperatureCelsius = stats?.MaxTemperature,
                 LastHeartRateBpm = lastHeartRate?.HeartRateBpm,
                 LastHeartRateReadingAt = lastHeartRate?.MeasuredAtUtc,
                 LastBodyTemperatureCelsius = lastTemperature?.BodyTemperatureCelsius,
@@ -147,7 +149,7 @@ public class GetDoctorKpis
                 LiveHeartRateBpm = liveHeartRate,
                 LiveBodyTemperatureCelsius = liveTemperature,
                 LiveMeasuredAt = liveMeasuredAt,
-                TotalReadingsCount = metrics.Count,
+                TotalReadingsCount = stats?.Count ?? 0,
                 PatientCount = 1,
                 DateRangeFrom = dateFrom,
                 DateRangeTo = dateTo

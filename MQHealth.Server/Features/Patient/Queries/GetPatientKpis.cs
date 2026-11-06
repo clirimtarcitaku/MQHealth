@@ -75,32 +75,38 @@ public class GetPatientKpis
             }
 
             // Get all metrics for the patient within the date range
-            var dateFromUtc = DateTime.SpecifyKind(request.DateFromUtc, DateTimeKind.Utc);
-            var dateToUtc = DateTime.SpecifyKind(request.DateToUtc, DateTimeKind.Utc);
+            var dateFromUtc = DateTimeUtc.ToUtc(request.DateFromUtc);
+            var dateToUtc = DateTimeUtc.ToUtc(request.DateToUtc);
 
-            var metricsInRange = await _context.PatientHealthMetrics
+            // Aggregate in the database instead of loading every reading.
+            var rangeStats = await _context.PatientHealthMetrics
                 .AsNoTracking()
                 .Where(x => x.PatientProfileId == patientProfile.Id
                     && x.MeasuredAtUtc >= dateFromUtc
                     && x.MeasuredAtUtc <= dateToUtc)
-                .ToListAsync(cancellationToken);
+                .GroupBy(_ => 1)
+                .Select(g => new
+                {
+                    Count = g.Count(),
+                    AverageHeartRate = g.Average(x => (double?)x.HeartRateBpm),
+                    AverageTemperature = g.Average(x => x.BodyTemperatureCelsius)
+                })
+                .FirstOrDefaultAsync(cancellationToken);
 
             // Get the overall last readings (not restricted to date range)
             var lastHeartRateReading = await _context.PatientHealthMetrics
                 .AsNoTracking()
                 .Where(x => x.PatientProfileId == patientProfile.Id && x.HeartRateBpm.HasValue)
                 .OrderByDescending(x => x.MeasuredAtUtc)
+                .Select(x => new { x.HeartRateBpm, x.MeasuredAtUtc })
                 .FirstOrDefaultAsync(cancellationToken);
 
             var lastTemperatureReading = await _context.PatientHealthMetrics
                 .AsNoTracking()
                 .Where(x => x.PatientProfileId == patientProfile.Id && x.BodyTemperatureCelsius.HasValue)
                 .OrderByDescending(x => x.MeasuredAtUtc)
+                .Select(x => new { x.BodyTemperatureCelsius, x.MeasuredAtUtc })
                 .FirstOrDefaultAsync(cancellationToken);
-
-            // Calculate averages for the date range
-            var heartRateReadings = metricsInRange.Where(x => x.HeartRateBpm.HasValue).ToList();
-            var temperatureReadings = metricsInRange.Where(x => x.BodyTemperatureCelsius.HasValue).ToList();
 
             var kpis = new PatientKpisDto
             {
@@ -108,15 +114,13 @@ public class GetPatientKpis
                 LastHeartRateReadingAt = lastHeartRateReading?.MeasuredAtUtc,
                 LastBodyTemperatureCelsius = lastTemperatureReading?.BodyTemperatureCelsius,
                 LastTemperatureReadingAt = lastTemperatureReading?.MeasuredAtUtc,
-                AverageHeartRateBpm = heartRateReadings.Any()
-                    ? (decimal)heartRateReadings.Average(x => x.HeartRateBpm!.Value)
+                AverageHeartRateBpm = rangeStats?.AverageHeartRate is { } averageHeartRate
+                    ? (decimal)averageHeartRate
                     : null,
-                AverageBodyTemperatureCelsius = temperatureReadings.Any()
-                    ? temperatureReadings.Average(x => x.BodyTemperatureCelsius!.Value)
-                    : null,
-                TotalReadingsCount = metricsInRange.Count,
-                DateRangeFrom = request.DateFromUtc,
-                DateRangeTo = request.DateToUtc
+                AverageBodyTemperatureCelsius = rangeStats?.AverageTemperature,
+                TotalReadingsCount = rangeStats?.Count ?? 0,
+                DateRangeFrom = dateFromUtc,
+                DateRangeTo = dateToUtc
             };
 
             return Result<PatientKpisDto>.Success(kpis);

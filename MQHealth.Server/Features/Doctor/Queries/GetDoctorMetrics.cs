@@ -13,8 +13,10 @@ namespace MQHealth.Server.Features.Doctor.Queries;
 /// </summary>
 public class GetDoctorMetrics
 {
-    public class Query : IRequest<Result<PaginatedPatientHealthMetricsDto>>
+    public class Query : IRequest<Result<PagedResult<PatientHealthMetricDto>>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => CareAssignmentId;
+
         public Guid CurrentUserId { get; set; }
         public Guid CareAssignmentId { get; set; }
         public string? SortBy { get; set; }
@@ -24,11 +26,11 @@ public class GetDoctorMetrics
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, Result<PaginatedPatientHealthMetricsDto>>
+        : IRequestHandler<Query, Result<PagedResult<PatientHealthMetricDto>>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<Result<PaginatedPatientHealthMetricsDto>> Handle(
+        public async Task<Result<PagedResult<PatientHealthMetricDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
@@ -39,7 +41,7 @@ public class GetDoctorMetrics
 
             if (doctorProfile == null)
             {
-                return Result<PaginatedPatientHealthMetricsDto>.Failure(
+                return Result<PagedResult<PatientHealthMetricDto>>.Failure(
                     ApiErrorCode.NotFound,
                     "Doctor profile not found.");
             }
@@ -54,7 +56,7 @@ public class GetDoctorMetrics
 
             if (assignment == default)
             {
-                return Result<PaginatedPatientHealthMetricsDto>.Failure(
+                return Result<PagedResult<PatientHealthMetricDto>>.Failure(
                     ApiErrorCode.NotFound,
                     "Care assignment not found.");
             }
@@ -106,14 +108,12 @@ public class GetDoctorMetrics
                 })
                 .ToListAsync(cancellationToken);
 
-            return Result<PaginatedPatientHealthMetricsDto>.Success(new PaginatedPatientHealthMetricsDto
+            return Result<PagedResult<PatientHealthMetricDto>>.Success(new PagedResult<PatientHealthMetricDto>
             {
                 Items = items,
                 TotalCount = totalCount,
                 PageIndex = pageIndex,
-                PageSize = pageSize,
-                HasNextPage = (pageIndex + 1) * pageSize < totalCount,
-                HasPreviousPage = pageIndex > 0
+                PageSize = pageSize
             });
         }
     }

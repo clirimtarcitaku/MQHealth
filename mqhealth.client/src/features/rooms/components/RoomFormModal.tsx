@@ -6,6 +6,11 @@ import type {
     Room,
     UpdateRoomRequest,
 } from "../types/room.types";
+import hospitalsStyles from "../../hospitals/styles/hospitals.module.css";
+import Modal, { ModalForm, ModalActions } from "../../../shared/components/Modal";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles);
 
 interface RoomFormModalProps {
     open: boolean;
@@ -89,6 +94,9 @@ export default function RoomFormModal({
             : null;
 
         const payload: CreateRoomRequest = {
+            // The form doesn't edit the occupant; send it back unchanged so
+            // saving room details never unassigns the patient.
+            patientProfileId: room?.patientProfileId ?? null,
             roomNumber: form.roomNumber.trim(),
             floorNumber: floorParsed,
             department: emptyToNull(form.department),
@@ -119,123 +127,112 @@ export default function RoomFormModal({
     if (!open) return null;
 
     return (
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-header">
-                    <h2 className="modal-title">
-                        {isEdit ? "Edit Room" : "Add Room"}
-                    </h2>
-                    <button
-                        type="button"
-                        className="modal-close-btn"
-                        onClick={onClose}
-                        aria-label="Close"
-                    >
-                        &times;
-                    </button>
-                </div>
-
-                <form onSubmit={handleSubmit} className="modal-form">
-                    <div className="form-group">
-                        <label className="form-label">Room Number *</label>
+        <Modal
+            open={open}
+            title={isEdit ? "Edit Room" : "Add Room"}
+            description={
+                isEdit
+                    ? "Update room details, capacity, and status."
+                    : "Add a new room to this hospital."
+            }
+            busy={saving}
+            onClose={onClose}
+        >
+            <ModalForm onSubmit={handleSubmit}>
+                <div className={cx("form-grid two-columns")}>
+                    <label>
+                        Room Number *
                         <input
                             type="text"
-                            className="input-field"
                             value={form.roomNumber}
                             onChange={(e) => updateField("roomNumber", e.target.value)}
                             placeholder="e.g. 101"
                             disabled={saving}
                             required
                         />
-                    </div>
+                    </label>
 
-                    <div className="form-group">
-                        <label className="form-label">Floor Number</label>
+                    <label>
+                        Floor Number
                         <input
                             type="number"
-                            className="input-field"
                             value={form.floorNumber}
                             onChange={(e) => updateField("floorNumber", e.target.value)}
                             placeholder="e.g. 1"
                             disabled={saving}
                             min={0}
                         />
-                    </div>
+                    </label>
 
-                    <div className="form-group">
-                        <label className="form-label">Department</label>
+                    <label>
+                        Department
                         <input
                             type="text"
-                            className="input-field"
                             value={form.department}
                             onChange={(e) => updateField("department", e.target.value)}
                             placeholder="e.g. Cardiology"
                             disabled={saving}
                         />
-                    </div>
+                    </label>
 
-                    <div className="form-group">
-                        <label className="form-label">Room Type</label>
+                    <label>
+                        Room Type
                         <input
                             type="text"
-                            className="input-field"
                             value={form.roomType}
                             onChange={(e) => updateField("roomType", e.target.value)}
                             placeholder="e.g. ICU, General"
                             disabled={saving}
                         />
-                    </div>
+                    </label>
 
-                    <div className="form-group">
-                        <label className="form-label">Capacity *</label>
+                    <label>
+                        Capacity *
                         <input
                             type="number"
-                            className="input-field"
                             value={form.capacity}
                             onChange={(e) => updateField("capacity", e.target.value)}
                             min={1}
                             disabled={saving}
                             required
                         />
-                    </div>
+                    </label>
+                </div>
 
-                    <div className="form-group form-group-checkbox">
-                        <label className="checkbox-label">
-                            <input
-                                type="checkbox"
-                                checked={form.isActive}
-                                onChange={(e) =>
-                                    updateField("isActive", e.target.checked)
-                                }
-                                disabled={saving}
-                            />
-                            Active
-                        </label>
-                    </div>
+                <label className={cx("checkbox-row")}>
+                    <input
+                        type="checkbox"
+                        checked={form.isActive}
+                        onChange={(e) =>
+                            updateField("isActive", e.target.checked)
+                        }
+                        disabled={saving}
+                    />
+                    Active room
+                </label>
 
-                    <div className="modal-footer">
-                        <button
-                            type="button"
-                            className="btn-secondary"
-                            onClick={onClose}
-                            disabled={saving}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            className="btn-primary"
-                            disabled={saving}
-                        >
-                            {saving
-                                ? "Saving..."
-                                : isEdit
-                                ? "Save Changes"
-                                : "Create Room"}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+                <ModalActions>
+                    <button
+                        type="button"
+                        className={cx("secondary-button")}
+                        onClick={onClose}
+                        disabled={saving}
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        className={cx("primary-button")}
+                        disabled={saving}
+                    >
+                        {saving
+                            ? "Saving..."
+                            : isEdit
+                            ? "Save Changes"
+                            : "Create Room"}
+                    </button>
+                </ModalActions>
+            </ModalForm>
+        </Modal>
     );
 }

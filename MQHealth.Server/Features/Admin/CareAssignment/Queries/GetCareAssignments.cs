@@ -9,7 +9,7 @@ namespace MQHealth.Server.Features.Admin.CareAssignment.Queries;
 
 public class GetCareAssignments
 {
-    public class Query : IRequest<Result<PaginatedCareAssignmentsDto>>
+    public class Query : IRequest<Result<PagedResult<CareAssignmentDto>>>
     {
         public Guid? DoctorProfileId { get; set; }
         public Guid? PatientProfileId { get; set; }
@@ -23,14 +23,17 @@ public class GetCareAssignments
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, Result<PaginatedCareAssignmentsDto>>
+        : IRequestHandler<Query, Result<PagedResult<CareAssignmentDto>>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<Result<PaginatedCareAssignmentsDto>> Handle(
+        public async Task<Result<PagedResult<CareAssignmentDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
+            request.PageIndex = Math.Max(request.PageIndex, 0);
+            request.PageSize = Math.Clamp(request.PageSize, 1, 100);
+
             var query = _context.CareAssignments
                 .AsNoTracking()
                 .Include(x => x.DoctorProfile).ThenInclude(d => d.User)
@@ -112,7 +115,7 @@ public class GetCareAssignments
                 })
                 .ToListAsync(cancellationToken);
 
-            return Result<PaginatedCareAssignmentsDto>.Success(new PaginatedCareAssignmentsDto
+            return Result<PagedResult<CareAssignmentDto>>.Success(new PagedResult<CareAssignmentDto>
             {
                 Items = items,
                 TotalCount = total,

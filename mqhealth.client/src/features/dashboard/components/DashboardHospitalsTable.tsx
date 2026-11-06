@@ -11,6 +11,11 @@ import type {
 import DashboardKpiCards from "./DashboardKpiCards";
 import DashboardPagination from "./DashboardPagination";
 
+import dashboardStyles from "../styles/dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(dashboardStyles);
+
 type SortDirection = "asc" | "desc";
 type StatusFilter = "" | "true" | "false";
 
@@ -120,7 +125,7 @@ export default function DashboardHospitalsTable({
     const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
     return (
-        <div className="dash-panel">
+        <div className={cx("dash-panel")}>
             <DashboardKpiCards
                 cards={[
                     {
@@ -150,22 +155,22 @@ export default function DashboardHospitalsTable({
                 ]}
             />
 
-            <div className="dash-controls">
-                <div className="dash-search-wrap">
-                    <span className="dash-search-icon">🔍</span>
+            <div className={cx("dash-controls")}>
+                <div className={cx("dash-search-wrap")}>
+                    <span className={cx("dash-search-icon")}>🔍</span>
                     <input
                         type="text"
-                        className="dash-search"
+                        className={cx("dash-search")}
                         placeholder="Search by name, code, city, or country…"
                         value={search}
                         onChange={(e) => handleSearchChange(e.target.value)}
                     />
                 </div>
 
-                <div className="dash-filter-group">
-                    <span className="dash-filter-label">Status</span>
+                <div className={cx("dash-filter-group")}>
+                    <span className={cx("dash-filter-label")}>Status</span>
                     <select
-                        className="dash-select"
+                        className={cx("dash-select")}
                         value={status}
                         onChange={(e) => {
                             setStatus(e.target.value as StatusFilter);
@@ -179,18 +184,18 @@ export default function DashboardHospitalsTable({
                 </div>
             </div>
 
-            {loading ? (
-                <div className="dash-loading">Loading hospitals…</div>
+            {loading && items.length === 0 ? (
+                <div className={cx("dash-loading")}>Loading hospitals…</div>
             ) : items.length === 0 ? (
-                <div className="dash-empty">
-                    <div className="dash-empty-icon">🏥</div>
+                <div className={cx("dash-empty")}>
+                    <div className={cx("dash-empty-icon")}>🏥</div>
                     <p>No hospitals found</p>
                     <small>Try adjusting your search or filters.</small>
                 </div>
             ) : (
                 <>
-                    <div className="dash-table-wrap">
-                        <table className="dash-table">
+                    <div className={cx("dash-table-wrap")} data-refreshing={loading || undefined}>
+                        <table className={cx("dash-table")}>
                             <thead>
                                 <tr>
                                     <th onClick={() => handleSort("name")}>
@@ -232,29 +237,29 @@ export default function DashboardHospitalsTable({
                                         </td>
                                         <td>
                                             <span
-                                                className={`dash-badge ${hospital.isActive ? "dash-badge-active" : "dash-badge-ended"}`}
+                                                className={cx(`dash-badge ${hospital.isActive ? "dash-badge-active" : "dash-badge-ended"}`)}
                                             >
-                                                <span className="dash-badge-dot" />
+                                                <span className={cx("dash-badge-dot")} />
                                                 {hospital.isActive ? "Active" : "Inactive"}
                                             </span>
                                         </td>
                                         <td>{hospital.roomCount}</td>
                                         <td>
-                                            <div className="dash-count-cell">
-                                                <span className="dash-count-primary">
+                                            <div className={cx("dash-count-cell")}>
+                                                <span className={cx("dash-count-primary")}>
                                                     {hospital.activeDoctorCount} active
                                                 </span>
-                                                <span className="dash-count-sub">
+                                                <span className={cx("dash-count-sub")}>
                                                     {hospital.memberDoctorCount} members
                                                 </span>
                                             </div>
                                         </td>
                                         <td>
-                                            <div className="dash-count-cell">
-                                                <span className="dash-count-primary">
+                                            <div className={cx("dash-count-cell")}>
+                                                <span className={cx("dash-count-primary")}>
                                                     {hospital.activePatientCount} active
                                                 </span>
-                                                <span className="dash-count-sub">
+                                                <span className={cx("dash-count-sub")}>
                                                     {hospital.memberPatientCount} members
                                                 </span>
                                             </div>
@@ -262,7 +267,7 @@ export default function DashboardHospitalsTable({
                                         <td>
                                             <button
                                                 type="button"
-                                                className="dash-action-btn"
+                                                className={cx("dash-action-btn")}
                                                 disabled={!hospital.isActive}
                                                 title={
                                                     !hospital.isActive

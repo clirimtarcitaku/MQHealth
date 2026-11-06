@@ -1,0 +1,16 @@
+# Patterns apply to every user; %u is the username the client logged in with.
+#
+# Real devices: one broker user per device, named after its DeviceIdentifier.
+# A device can only publish readings under its own identifier, so a leaked
+# device password cannot be used to fake another device's vitals.
+pattern write mqhealth/hospitals/+/patients/+/devices/%u/metrics
+
+# The API only reads telemetry.
+user mqhealth-api
+topic read mqhealth/hospitals/+/patients/+/devices/+/metrics
+
+# Shared simulator account used by mqtt-perf and scripts/send-temperature.ps1:
+# it may publish as any device. Development/benchmarks only; do not create
+# this user on a production broker.
+user device
+topic write mqhealth/hospitals/+/patients/+/devices/+/metrics

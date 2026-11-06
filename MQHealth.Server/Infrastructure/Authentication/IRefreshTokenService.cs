@@ -28,4 +28,12 @@ public interface IRefreshTokenService
     Task RevokeAsync(
         string rawToken,
         CancellationToken cancellationToken = default);
+
+    Task RevokeAllForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<int> DeleteStaleAsync(
+        TimeSpan retention,
+        CancellationToken cancellationToken = default);
 }

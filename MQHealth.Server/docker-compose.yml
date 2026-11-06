@@ -1,7 +1,11 @@
+# Secrets come from the environment or a .env file next to this file:
+#   POSTGRES_PASSWORD (defaults to the local dev value), JWT_KEY (64+ random
+#   characters, required by the api), MQTT_API_PASSWORD
+# Broker users must exist first; see mosquitto/README.md.
 services:
   api:
     build:
-      context: .
+      context: ..
       dockerfile: MQHealth.Server/Dockerfile
     ports:
       - "5000:8080"
@@ -9,11 +13,15 @@ services:
       - postgres
       - mqtt
     environment:
-      ConnectionStrings__MQHealth: Host=postgres;Port=5432;Database=MQHealth;Username=postgres;Password=password
+      ConnectionStrings__MQHealth: Host=postgres;Port=5432;Database=MQHealth;Username=postgres;Password=${POSTGRES_PASSWORD:-password}
+      Jwt__Key: ${JWT_KEY:-}
       Mqtt__Host: mqtt
       Mqtt__Port: 1883
       Mqtt__ClientId: mqhealth-api
+      Mqtt__Username: mqhealth-api
+      Mqtt__Password: ${MQTT_API_PASSWORD:-}
       Mqtt__TelemetryTopic: mqhealth/hospitals/+/patients/+/devices/+/metrics
+      Cors__Origins__0: http://localhost:5000
 
   postgres:
     image: postgres:16
@@ -21,10 +29,11 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: MQHealth
+    # Reachable from this machine only (pgAdmin, dotnet ef), not the network.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -35,6 +44,7 @@ services:
     ports:
       - "1883:1883"
       - "9001:9001"
+      # - "8883:8883"   # TLS listener, see mosquitto/README.md
     volumes:
       - ./mosquitto/config:/mosquitto/config
 

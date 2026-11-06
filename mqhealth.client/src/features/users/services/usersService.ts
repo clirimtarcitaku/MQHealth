@@ -99,14 +99,24 @@ export async function createUser(
     }
 }
 
+export interface UsersPage {
+    items: User[];
+    totalCount: number;
+}
+
 export async function getAllUsers(
     params?: GetUsersParams
-): Promise<User[]> {
+): Promise<UsersPage> {
     const response = await api.get<unknown>("/user", {
         params: buildParams(params),
     });
 
-    return unwrapApiList<User>(response.data);
+    const page = unwrapApiResponse<Partial<UsersPage> | null>(response.data);
+
+    return {
+        items: unwrapApiList<User>(response.data),
+        totalCount: page?.totalCount ?? 0,
+    };
 }
 
 export async function updateUserStatus(
@@ -149,6 +159,50 @@ export async function updateUserStatus(
     }
 }
 
-export async function deleteUser(userId: string): Promise<void> {
-    await api.delete(`/user/${userId}`);
+export async function deleteUser(
+    userId: string
+): Promise<UserApprovalResponse> {
+    try {
+        const response = await api.delete<unknown>(`/user/${userId}`);
+
+        return {
+            success: true,
+            message: getMessageFromPayload(
+                response.data,
+                "User deleted successfully."
+            ),
+        };
+    } catch (error) {
+        return {
+            success: false,
+            message: getApiError(error).message,
+        };
+    }
+}
+
+export async function resetUserPassword(
+    userId: string,
+    password: string
+): Promise<UserApprovalResponse> {
+    try {
+        const response = await api.post<unknown>(
+            `/user/${userId}/reset-password`,
+            { password }
+        );
+
+        return {
+            success: true,
+            message: getMessageFromPayload(
+                response.data,
+                "Temporary password set."
+            ),
+        };
+    } catch (error) {
+        const apiError = getApiError(error);
+
+        return {
+            success: false,
+            message: apiError.errors?.[0] ?? apiError.message,
+        };
+    }
 }

@@ -5,6 +5,12 @@ import {
 } from "react";
 import type { HospitalLookup } from "../types/hospital.types";
 
+import hospitalsStyles from "../styles/hospitals.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles, usersStyles);
+
 interface HospitalSelectorModalProps {
     open: boolean;
     onClose: () => void;
@@ -116,17 +122,17 @@ export default function HospitalSelectorModal({
     const filteredHospitals = hospitals;
 
     return (
-        <div className="modal-overlay" onClick={handleClose}>
+        <div className={cx("modal-overlay")} onClick={handleClose}>
             <div
-                className="hospital-selector-modal"
+                className={cx("hospital-selector-modal")}
                 onClick={(event) => event.stopPropagation()}
             >
-                <div className="modal-header">
+                <div className={cx("modal-header")}>
                     <h3>Select a Hospital</h3>
 
                     <button
                         type="button"
-                        className="close-button"
+                        className={cx("close-button")}
                         onClick={handleClose}
                         aria-label="Close modal"
                     >
@@ -134,10 +140,10 @@ export default function HospitalSelectorModal({
                     </button>
                 </div>
 
-                <div className="modal-body">
-                    <div className="search-section">
-                        <div className="filter-group">
-                            <label className="filter-label">
+                <div className={cx("modal-body")}>
+                    <div className={cx("search-section")}>
+                        <div className={cx("filter-group")}>
+                            <label className={cx("filter-label")}>
                                 Filter by Hospital Name
                             </label>
 
@@ -148,7 +154,7 @@ export default function HospitalSelectorModal({
                                         event.target.value
                                     )
                                 }
-                                className="filter-dropdown"
+                                className={cx("filter-dropdown")}
                             >
                                 <option value="">
                                     All Hospitals
@@ -164,7 +170,7 @@ export default function HospitalSelectorModal({
                                 ))}
                             </select>
 
-                            <label className="filter-label">
+                            <label className={cx("filter-label")}>
                                 Search by Name or Code
                             </label>
 
@@ -177,18 +183,18 @@ export default function HospitalSelectorModal({
                                         event.target.value
                                     )
                                 }
-                                className="search-input"
+                                className={cx("search-input")}
                                 autoFocus
                             />
                         </div>
                     </div>
 
                     <div
-                        className="hospitals-list"
+                        className={cx("hospitals-list")}
                         ref={listContainerRef}
                     >
                         {hospitals.length === 0 && loading ? (
-                            <div className="loading-state">
+                            <div className={cx("loading-state")}>
                                 Loading hospitals...
                             </div>
                         ) : filteredHospitals.length > 0 ? (
@@ -196,54 +202,54 @@ export default function HospitalSelectorModal({
                                 {filteredHospitals.map((hospital) => (
                                     <div
                                         key={hospital.id}
-                                        className="hospital-item"
+                                        className={cx("hospital-item")}
                                         onClick={() =>
                                             handleSelectHospital(
                                                 hospital
                                             )
                                         }
                                     >
-                                        <div className="hospital-info">
-                                            <div className="hospital-name">
+                                        <div className={cx("hospital-info")}>
+                                            <div className={cx("hospital-name")}>
                                                 {hospital.name}
                                             </div>
 
-                                            <div className="hospital-details">
+                                            <div className={cx("hospital-details")}>
                                                 {hospital.code && (
-                                                    <span className="hospital-code">
+                                                    <span className={cx("hospital-code")}>
                                                         Code:{" "}
                                                         {hospital.code}
                                                     </span>
                                                 )}
 
                                                 {hospital.city && (
-                                                    <span className="hospital-city">
+                                                    <span className={cx("hospital-city")}>
                                                         {hospital.city}
                                                     </span>
                                                 )}
 
                                                 {hospital.country && (
-                                                    <span className="hospital-country">
+                                                    <span className={cx("hospital-country")}>
                                                         {hospital.country}
                                                     </span>
                                                 )}
                                             </div>
                                         </div>
 
-                                        <div className="select-indicator">
+                                        <div className={cx("select-indicator")}>
                                             →
                                         </div>
                                     </div>
                                 ))}
 
                                 {loading && hasMore && (
-                                    <div className="loading-indicator">
+                                    <div className={cx("loading-indicator")}>
                                         Loading more...
                                     </div>
                                 )}
                             </>
                         ) : (
-                            <div className="empty-state">
+                            <div className={cx("empty-state")}>
                                 No hospitals found. Try adjusting your
                                 filters.
                             </div>
@@ -251,10 +257,10 @@ export default function HospitalSelectorModal({
                     </div>
                 </div>
 
-                <div className="modal-footer">
+                <div className={cx("modal-footer")}>
                     <button
                         type="button"
-                        className="secondary-button"
+                        className={cx("secondary-button")}
                         onClick={handleClose}
                     >
                         Cancel

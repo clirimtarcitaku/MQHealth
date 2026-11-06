@@ -1,7 +1,11 @@
-﻿import { useCallback, useEffect, useState } from "react";
-import { getPatientDeviceMetrics } from "../services/patientMetricsService";
-import type { PaginatedPatientMetrics } from "../types/patient.types";
-import Toast from "../../../shared/components/Toast";
+﻿import { useState } from "react";
+import { usePatientDeviceMetrics } from "../services/patientQueries";
+import QueryErrorToast from "../../../shared/components/QueryErrorToast";
+
+import patientDashboardStyles from "../styles/patient-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(patientDashboardStyles);
 
 interface DeviceMetricsPanelProps {
     deviceId: string;
@@ -16,10 +20,6 @@ function endOfDay(dateStr: string): string {
 }
 
 export default function DeviceMetricsPanel({ deviceId, deviceName, onBack }: DeviceMetricsPanelProps) {
-    const [metrics, setMetrics] = useState<PaginatedPatientMetrics | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
-    const [toastMessage, setToastMessage] = useState("");
-    const [toastType, setToastType] = useState<"success" | "error">("success");
 
     // Draft filters (not yet applied)
     const [draftDateFrom, setDraftDateFrom] = useState("");
@@ -34,41 +34,17 @@ export default function DeviceMetricsPanel({ deviceId, deviceName, onBack }: Dev
     const [pageIndex, setPageIndex] = useState(0);
     const pageSize = 20;
 
-    const showToast = useCallback((msg: string, type: "success" | "error") => {
-        setToastMessage(msg);
-        setToastType(type);
-        setTimeout(() => setToastMessage(""), 3500);
-    }, []);
+    const metricsQuery = usePatientDeviceMetrics(deviceId, {
+        dateFromUtc: appliedDateFrom ? new Date(appliedDateFrom).toISOString() : undefined,
+        dateToUtc: appliedDateTo ? endOfDay(appliedDateTo) : undefined,
+        sortBy,
+        sortDirection,
+        pageIndex,
+        pageSize,
+    });
 
-    const loadMetrics = useCallback(async () => {
-        setIsLoading(true);
-        try {
-            const response = await getPatientDeviceMetrics(deviceId, {
-                dateFromUtc: appliedDateFrom ? new Date(appliedDateFrom).toISOString() : undefined,
-                dateToUtc: appliedDateTo ? endOfDay(appliedDateTo) : undefined,
-                sortBy,
-                sortDirection,
-                pageIndex,
-                pageSize,
-            });
-
-            if (response.success && response.data) {
-                setMetrics(response.data);
-            } else {
-                showToast(response.message || "Failed to load metrics", "error");
-                setMetrics(null);
-            }
-        } catch {
-            showToast("Error loading metrics", "error");
-            setMetrics(null);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [deviceId, appliedDateFrom, appliedDateTo, sortBy, sortDirection, pageIndex, pageSize, showToast]);
-
-    useEffect(() => {
-        loadMetrics();
-    }, [loadMetrics]);
+    const metrics = metricsQuery.data ?? null;
+    const isLoading = metricsQuery.isFetching;
 
     const handleApply = () => {
         setPageIndex(0);
@@ -109,45 +85,45 @@ export default function DeviceMetricsPanel({ deviceId, deviceName, onBack }: Dev
     const totalPages = metrics ? Math.ceil(metrics.totalCount / pageSize) : 0;
 
     return (
-        <div className="device-metrics-panel">
-            <div className="panel-header">
-                <button type="button" className="back-button" onClick={onBack}>
+        <div className={cx("device-metrics-panel")}>
+            <div className={cx("panel-header")}>
+                <button type="button" className={cx("back-button")} onClick={onBack}>
                     Back to Devices
                 </button>
                 <h2>{deviceName} &mdash; Metrics</h2>
             </div>
 
             {/* Filters */}
-            <div className="filters-panel">
-                <div className="filter-section">
-                    <span className="filter-label">Date Range</span>
-                    <div className="date-range-inputs">
-                        <div className="date-input-group">
-                            <span className="date-input-label">From</span>
+            <div className={cx("filters-panel")}>
+                <div className={cx("filter-section")}>
+                    <span className={cx("filter-label")}>Date Range</span>
+                    <div className={cx("date-range-inputs")}>
+                        <div className={cx("date-input-group")}>
+                            <span className={cx("date-input-label")}>From</span>
                             <input
                                 type="date"
                                 value={draftDateFrom}
                                 onChange={(e) => setDraftDateFrom(e.target.value)}
-                                className="input-field"
+                                className={cx("input-field")}
                             />
                         </div>
-                        <span className="date-separator">&rarr;</span>
-                        <div className="date-input-group">
-                            <span className="date-input-label">To</span>
+                        <span className={cx("date-separator")}>&rarr;</span>
+                        <div className={cx("date-input-group")}>
+                            <span className={cx("date-input-label")}>To</span>
                             <input
                                 type="date"
                                 value={draftDateTo}
                                 onChange={(e) => setDraftDateTo(e.target.value)}
-                                className="input-field"
+                                className={cx("input-field")}
                             />
                         </div>
                     </div>
                 </div>
 
-                <div className="filter-actions">
+                <div className={cx("filter-actions")}>
                     <button
                         type="button"
-                        className="filter-apply-btn"
+                        className={cx("filter-apply-btn")}
                         onClick={handleApply}
                         disabled={isLoading}
                     >
@@ -155,7 +131,7 @@ export default function DeviceMetricsPanel({ deviceId, deviceName, onBack }: Dev
                     </button>
                     <button
                         type="button"
-                        className="filter-reset-btn"
+                        className={cx("filter-reset-btn")}
                         onClick={handleReset}
                         disabled={isLoading}
                     >
@@ -165,30 +141,30 @@ export default function DeviceMetricsPanel({ deviceId, deviceName, onBack }: Dev
             </div>
 
             {/* Table */}
-            <div className="table-container">
-                {isLoading ? (
-                    <div className="loading-state">Loading metrics...</div>
+            <div className={cx("table-container")}>
+                {isLoading && (!metrics || metrics.items.length === 0) ? (
+                    <div className={cx("loading-state")}>Loading metrics...</div>
                 ) : !metrics || metrics.items.length === 0 ? (
-                    <div className="empty-state">No metrics found for this device.</div>
+                    <div className={cx("empty-state")}>No metrics found for this device.</div>
                 ) : (
                     <>
-                        <table className="metrics-table">
+                        <table data-refreshing={isLoading || undefined} className={cx("metrics-table")}>
                             <thead>
                                 <tr>
                                     <th
-                                        className="sortable-header"
+                                        className={cx("sortable-header")}
                                         onClick={() => handleSortChange("measuredat")}
                                     >
                                         Measured At{sortIcon("measuredat")}
                                     </th>
                                     <th
-                                        className="sortable-header"
+                                        className={cx("sortable-header")}
                                         onClick={() => handleSortChange("heartrate")}
                                     >
                                         Heart Rate{sortIcon("heartrate")}
                                     </th>
                                     <th
-                                        className="sortable-header"
+                                        className={cx("sortable-header")}
                                         onClick={() => handleSortChange("temperature")}
                                     >
                                         Temperature{sortIcon("temperature")}
@@ -214,14 +190,14 @@ export default function DeviceMetricsPanel({ deviceId, deviceName, onBack }: Dev
                             </tbody>
                         </table>
 
-                        <div className="pagination-container">
-                            <span className="pagination-info">
+                        <div className={cx("pagination-container")}>
+                            <span className={cx("pagination-info")}>
                                 Page {currentPage} of {totalPages} ({metrics.totalCount} total)
                             </span>
-                            <div className="pagination-controls">
+                            <div className={cx("pagination-controls")}>
                                 <button
                                     type="button"
-                                    className="pagination-btn"
+                                    className={cx("pagination-btn")}
                                     onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
                                     disabled={pageIndex === 0 || isLoading}
                                 >
@@ -229,7 +205,7 @@ export default function DeviceMetricsPanel({ deviceId, deviceName, onBack }: Dev
                                 </button>
                                 <button
                                     type="button"
-                                    className="pagination-btn"
+                                    className={cx("pagination-btn")}
                                     onClick={() => setPageIndex((i) => Math.min(totalPages - 1, i + 1))}
                                     disabled={currentPage >= totalPages || isLoading}
                                 >
@@ -241,7 +217,7 @@ export default function DeviceMetricsPanel({ deviceId, deviceName, onBack }: Dev
                 )}
             </div>
 
-            {toastMessage && <Toast message={toastMessage} type={toastType} />}
+            <QueryErrorToast error={metricsQuery.error} />
         </div>
     );
 }

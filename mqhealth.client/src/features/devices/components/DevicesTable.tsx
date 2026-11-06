@@ -1,3 +1,4 @@
+import { confirmDialog } from "../../../shared/components/confirmDialogStore";
 import {
     useCallback,
     useEffect,
@@ -25,6 +26,16 @@ import { DEVICE_TYPE_OPTIONS } from "../constants/deviceConstants";
 import { getHospitals } from "../../hospitals/services/hospitalService";
 import type { HospitalList } from "../../hospitals/types/hospital.types";
 import DeviceFormModal from "./DeviceFormModal";
+
+import devicesStyles from "../styles/devices.module.css";
+import adminStyles from "../../admin/styles/admin.module.css";
+import doctorDashboardStyles from "../../doctor/styles/doctor-dashboard.module.css";
+import hospitalsStyles from "../../hospitals/styles/hospitals.module.css";
+import patientDashboardStyles from "../../patient/styles/patient-dashboard.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(devicesStyles, adminStyles, doctorDashboardStyles, hospitalsStyles, patientDashboardStyles, usersStyles);
 
 type SortDirection = "asc" | "desc";
 type BooleanFilter = "all" | "true" | "false";
@@ -109,32 +120,32 @@ function MultiSelectDropdown({
     }, [open]);
 
     return (
-        <div ref={wrapperRef} className="filter-group device-type-select-wrapper">
+        <div ref={wrapperRef} className={cx("filter-group device-type-select-wrapper")}>
             <label>{label}</label>
 
             <button
                 type="button"
-                className="device-type-select-button"
+                className={cx("device-type-select-button")}
                 onClick={() => setOpen((c) => !c)}
             >
-                <span className="device-type-select-label">
+                <span className={cx("device-type-select-label")}>
                     {selectedLabels.length > 0
                         ? selectedLabels.join(", ")
                         : placeholder}
                 </span>
 
-                <span className="device-type-select-arrow">
+                <span className={cx("device-type-select-arrow")}>
                     {open ? "▲" : "▼"}
                 </span>
             </button>
 
             {open && (
-                <div className="device-type-select-dropdown">
-                    <div className="device-type-select-list">
+                <div className={cx("device-type-select-dropdown")}>
+                    <div className={cx("device-type-select-list")}>
                         {options.map((option) => (
                             <label
                                 key={option.value}
-                                className="device-type-select-option"
+                                className={cx("device-type-select-option")}
                             >
                                 <input
                                     type="checkbox"
@@ -147,11 +158,11 @@ function MultiSelectDropdown({
                         ))}
                     </div>
 
-                    <div className="device-type-select-divider" />
+                    <div className={cx("device-type-select-divider")} />
 
                     <button
                         type="button"
-                        className="device-type-select-clear"
+                        className={cx("device-type-select-clear")}
                         onClick={() => onChange([])}
                         disabled={selectedValues.length === 0}
                     >
@@ -292,11 +303,11 @@ export default function DevicesTable({
 
     function getSortIcon(column: string) {
         if (sortBy !== column) {
-            return <span className="sort-icon">↕</span>;
+            return <span className={cx("sort-icon")}>↕</span>;
         }
 
         return (
-            <span className="sort-icon">
+            <span className={cx("sort-icon")}>
                 {sortDirection === "asc" ? "↑" : "↓"}
             </span>
         );
@@ -330,9 +341,12 @@ export default function DevicesTable({
     ) {
         event.stopPropagation();
 
-        const confirmed = window.confirm(
-            `Are you sure you want to permanently delete "${device.name ?? device.deviceIdentifier}" and all its data?`
-        );
+        const confirmed = await confirmDialog({
+            title: "Delete device",
+            message: `Are you sure you want to permanently delete "${device.name ?? device.deviceIdentifier}" and all its data?`,
+            confirmLabel: "Delete",
+            danger: true,
+        });
 
         if (!confirmed) {
             return;
@@ -359,8 +373,8 @@ export default function DevicesTable({
     // Show hospital selector prompt if no hospital is selected
     if (!selectedHospitalId) {
         return (
-            <div className="device-hospital-selector-panel">
-                <div className="section-header">
+            <div className={cx("device-hospital-selector-panel")}>
+                <div className={cx("section-header")}>
                     <div>
                         <h3>Medical Devices</h3>
                         <p>
@@ -370,14 +384,14 @@ export default function DevicesTable({
                     </div>
                 </div>
 
-                <div className="device-hospital-selector-card">
+                <div className={cx("device-hospital-selector-card")}>
                     <h3>Select a Hospital</h3>
                     <p>
                         A hospital must be selected before you can view or manage
                         devices.
                     </p>
 
-                    <div className="device-hospital-select-row">
+                    <div className={cx("device-hospital-select-row")}>
                         <label htmlFor="device-hospital-select">
                             Hospital
                         </label>
@@ -415,7 +429,7 @@ export default function DevicesTable({
     }
 
     return (
-        <div className="devices-section">
+        <div className={cx("devices-section")}>
             {formOpen && (
                 <DeviceFormModal
                     open={formOpen}
@@ -431,7 +445,7 @@ export default function DevicesTable({
             )}
 
             {/* Toolbar: title + hospital switcher + add button */}
-            <div className="devices-toolbar">
+            <div className={cx("devices-toolbar")}>
                 <div>
                     <h3>
                         {selectedHospital
@@ -439,7 +453,7 @@ export default function DevicesTable({
                             : "Medical Devices"}
                     </h3>
 
-                    <div className="devices-hospital-row">
+                    <div className={cx("devices-hospital-row")}>
                         <label htmlFor="device-hospital-switcher">
                             Hospital:
                         </label>
@@ -468,7 +482,7 @@ export default function DevicesTable({
 
                 <button
                     type="button"
-                    className="primary-button"
+                    className={cx("primary-button")}
                     onClick={() => setFormOpen(true)}
                 >
                     + Add Device
@@ -477,10 +491,10 @@ export default function DevicesTable({
 
             {/* Filters */}
             <form
-                className="device-filters-panel"
+                className={cx("device-filters-panel")}
                 onSubmit={handleApplyFilters}
             >
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label htmlFor="device-search">Search</label>
 
                     <input
@@ -510,7 +524,7 @@ export default function DevicesTable({
                     }
                 />
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label htmlFor="device-status">Status</label>
 
                     <select
@@ -531,17 +545,17 @@ export default function DevicesTable({
 
                 <div />
 
-                <div className="filter-actions">
+                <div className={cx("filter-actions")}>
                     <button
                         type="submit"
-                        className="primary-button small-button"
+                        className={cx("primary-button small-button")}
                     >
                         Apply
                     </button>
 
                     <button
                         type="button"
-                        className="secondary-button small-button"
+                        className={cx("secondary-button small-button")}
                         onClick={handleResetFilters}
                     >
                         Reset
@@ -549,7 +563,7 @@ export default function DevicesTable({
 
                     <button
                         type="button"
-                        className="refresh-icon-button"
+                        className={cx("refresh-icon-button")}
                         title="Refresh"
                         onClick={() => void fetchDevices()}
                         disabled={loading}
@@ -560,24 +574,24 @@ export default function DevicesTable({
             </form>
 
             {/* Table */}
-            {loading ? (
-                <p className="loading-text">Loading devices...</p>
+            {loading && devices.length === 0 ? (
+                <p className={cx("loading-text")}>Loading devices...</p>
             ) : devices.length === 0 ? (
-                <div className="empty-state">
+                <div className={cx("empty-state")}>
                     <h3>No devices found</h3>
                     <p>
                         Try adjusting the filters or add a new device.
                     </p>
                 </div>
             ) : (
-                <div className="device-table-wrapper">
-                    <table className="device-table">
+                <div className={cx("device-table-wrapper")} data-refreshing={loading || undefined}>
+                    <table className={cx("device-table")}>
                         <thead>
                             <tr>
                                 <th>
                                     <button
                                         type="button"
-                                        className={`sort-button ${sortBy === "deviceIdentifier" ? "active" : ""}`}
+                                        className={cx(`sort-button ${sortBy === "deviceIdentifier" ? "active" : ""}`)}
                                         onClick={() =>
                                             handleSort("deviceIdentifier")
                                         }
@@ -590,7 +604,7 @@ export default function DevicesTable({
                                 <th>
                                     <button
                                         type="button"
-                                        className={`sort-button ${sortBy === "name" ? "active" : ""}`}
+                                        className={cx(`sort-button ${sortBy === "name" ? "active" : ""}`)}
                                         onClick={() => handleSort("name")}
                                     >
                                         Name
@@ -601,7 +615,7 @@ export default function DevicesTable({
                                 <th>
                                     <button
                                         type="button"
-                                        className={`sort-button ${sortBy === "type" ? "active" : ""}`}
+                                        className={cx(`sort-button ${sortBy === "type" ? "active" : ""}`)}
                                         onClick={() => handleSort("type")}
                                     >
                                         Type
@@ -612,7 +626,7 @@ export default function DevicesTable({
                                 <th>
                                     <button
                                         type="button"
-                                        className={`sort-button ${sortBy === "status" ? "active" : ""}`}
+                                        className={cx(`sort-button ${sortBy === "status" ? "active" : ""}`)}
                                         onClick={() => handleSort("status")}
                                     >
                                         Status
@@ -623,7 +637,7 @@ export default function DevicesTable({
                                 <th>
                                     <button
                                         type="button"
-                                        className={`sort-button ${sortBy === "createdAt" ? "active" : ""}`}
+                                        className={cx(`sort-button ${sortBy === "createdAt" ? "active" : ""}`)}
                                         onClick={() => handleSort("createdAt")}
                                     >
                                         Created
@@ -631,7 +645,7 @@ export default function DevicesTable({
                                     </button>
                                 </th>
 
-                                <th className="text-right">Actions</th>
+                                <th className={cx("text-right")}>Actions</th>
                             </tr>
                         </thead>
 
@@ -642,7 +656,7 @@ export default function DevicesTable({
                                 return (
                                     <tr
                                         key={device.id}
-                                        className="clickable-row"
+                                        className={cx("clickable-row")}
                                         onClick={() =>
                                             onDeviceSelected(device.id)
                                         }
@@ -663,7 +677,7 @@ export default function DevicesTable({
 
                                         <td>
                                             <span
-                                                className={`badge ${device.isActive ? "success" : "danger"}`}
+                                                className={cx(`badge ${device.isActive ? "success" : "danger"}`)}
                                             >
                                                 {device.isActive
                                                     ? "Active"
@@ -676,10 +690,10 @@ export default function DevicesTable({
                                         </td>
 
                                         <td>
-                                            <div className="table-action-group right">
+                                            <div className={cx("table-action-group right")}>
                                                 <button
                                                     type="button"
-                                                    className={`table-action-button ${device.isActive ? "danger-button" : "primary-button"}`}
+                                                    className={cx(`table-action-button ${device.isActive ? "danger-button" : "primary-button"}`)}
                                                     disabled={isSaving}
                                                     onClick={(event) =>
                                                         void handleToggleActive(
@@ -697,7 +711,7 @@ export default function DevicesTable({
 
                                                 <button
                                                     type="button"
-                                                    className="table-action-button danger-button"
+                                                    className={cx("table-action-button danger-button")}
                                                     disabled={isSaving}
                                                     onClick={(event) =>
                                                         void handleDelete(

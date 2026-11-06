@@ -1,3 +1,4 @@
+using MQHealth.Server.Application.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,7 +49,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             PageSize = pageSize
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -65,7 +66,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             HospitalId = hospitalId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -79,7 +80,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
         command.HospitalId = hospitalId;
 
         var result = await _mediator.Send(command);
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -95,7 +96,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
         command.HospitalId = hospitalId;
 
         var result = await _mediator.Send(command);
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -112,7 +113,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             HospitalId = hospitalId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -129,7 +130,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             HospitalId = hospitalId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -146,7 +147,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             HospitalId = hospitalId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -175,7 +176,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             PageSize = pageSize
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -191,7 +192,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
         command.HospitalId = hospitalId;
 
         var result = await _mediator.Send(command);
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -208,7 +209,7 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             HospitalId = hospitalId
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     /// <summary>
@@ -225,6 +226,6 @@ public class MedicalDeviceController(IMediator mediator) : ControllerBase
             Search = search
         });
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 }

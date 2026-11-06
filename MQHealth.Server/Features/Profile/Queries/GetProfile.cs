@@ -11,18 +11,14 @@ public class GetProfile
 {
     public class Query : IRequest<Result<ProfileDto>>
     {
-        public Guid RequestedUserId { get; set; }
-        public Guid CurrentUserId { get; set; }
+        public Guid UserId { get; set; }
     }
 
     public class QueryValidator : AbstractValidator<Query>
     {
         public QueryValidator()
         {
-            RuleFor(x => x.RequestedUserId)
-                .NotEmpty()
-                .WithMessage("Requested user id is required.");
-            RuleFor(x => x.CurrentUserId)
+            RuleFor(x => x.UserId)
                 .NotEmpty()
                 .WithMessage("Current user id is required.");
         }
@@ -37,17 +33,10 @@ public class GetProfile
             Query request,
             CancellationToken cancellationToken)
         {
-            if (request.RequestedUserId != request.CurrentUserId)
-            {
-                return Result<ProfileDto>.Failure(
-                    ApiErrorCode.Forbidden,
-                    "You are not allowed to access this profile.");
-            }
-
             var profile =
                 await _context.Users
                     .AsNoTracking()
-                    .Where(x => x.Id == request.RequestedUserId)
+                    .Where(x => x.Id == request.UserId)
                     .Select(x => new ProfileDto
                     {
                         Id = x.Id,

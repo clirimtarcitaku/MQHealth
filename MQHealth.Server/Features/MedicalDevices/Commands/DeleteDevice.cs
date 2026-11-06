@@ -9,8 +9,10 @@ namespace MQHealth.Server.Features.MedicalDevices.Commands;
 
 public class DeleteDevice
 {
-    public class Command : IRequest<Result<MessageDto>>
+    public class Command : IRequest<Result<MessageDto>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => Id;
+
         public Guid Id { get; set; }
         public Guid HospitalId { get; set; }
     }

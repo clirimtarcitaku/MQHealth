@@ -9,6 +9,15 @@ import type { MedicalDevice } from "../../devices/types/device.types";
 import { deviceTypeToString } from "../../devices/types/device.types";
 import type { DashboardHospitalRef } from "../types/dashboard.types";
 
+import dashboardStyles from "../styles/dashboard.module.css";
+import adminStyles from "../../admin/styles/admin.module.css";
+import devicesStyles from "../../devices/styles/devices.module.css";
+import hospitalsStyles from "../../hospitals/styles/hospitals.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(dashboardStyles, adminStyles, devicesStyles, hospitalsStyles, usersStyles);
+
 interface DashboardPatientDeviceAssignmentProps {
     patientProfileId: string;
     membershipHospitals: DashboardHospitalRef[];
@@ -95,8 +104,8 @@ export default function DashboardPatientDeviceAssignment({
     }
 
     return (
-        <div className="dash-detail-section">
-            <div className="section-header">
+        <div className={cx("dash-detail-section")}>
+            <div className={cx("section-header")}>
                 <div>
                     <h3>Devices</h3>
                     <p>
@@ -106,10 +115,10 @@ export default function DashboardPatientDeviceAssignment({
                 </div>
 
                 {membershipHospitals.length > 0 && (
-                    <div className="dash-filter-group">
-                        <span className="dash-filter-label">Hospital</span>
+                    <div className={cx("dash-filter-group")}>
+                        <span className={cx("dash-filter-label")}>Hospital</span>
                         <select
-                            className="dash-select"
+                            className={cx("dash-select")}
                             value={hospitalId}
                             onChange={(event) =>
                                 setHospitalId(event.target.value)
@@ -126,7 +135,7 @@ export default function DashboardPatientDeviceAssignment({
             </div>
 
             {membershipHospitals.length === 0 ? (
-                <div className="dash-empty">
+                <div className={cx("dash-empty")}>
                     <p>This patient has no hospital memberships.</p>
                     <small>
                         Devices can only be assigned within a hospital the
@@ -134,7 +143,7 @@ export default function DashboardPatientDeviceAssignment({
                     </small>
                 </div>
             ) : loading ? (
-                <div className="dash-loading">Loading devices…</div>
+                <div className={cx("dash-loading")}>Loading devices…</div>
             ) : (
                 <div
                     style={{
@@ -144,12 +153,12 @@ export default function DashboardPatientDeviceAssignment({
                     }}
                 >
                     <div>
-                        <span className="dash-filter-label">
+                        <span className={cx("dash-filter-label")}>
                             Assigned Devices ({assignedDevices.length})
                         </span>
 
                         {assignedDevices.length === 0 ? (
-                            <p className="loading-text">
+                            <p className={cx("loading-text")}>
                                 No devices assigned yet.
                             </p>
                         ) : (
@@ -168,7 +177,7 @@ export default function DashboardPatientDeviceAssignment({
                                             alignItems: "center",
                                             justifyContent: "space-between",
                                             padding: "8px 0",
-                                            borderBottom: "1px solid #e2e8f0",
+                                            borderBottom: "1px solid var(--border)",
                                         }}
                                     >
                                         <span>
@@ -176,7 +185,7 @@ export default function DashboardPatientDeviceAssignment({
                                                 {d.name ?? d.deviceIdentifier}
                                             </strong>{" "}
                                             <small
-                                                style={{ color: "#94a3b8" }}
+                                                style={{ color: "var(--subtle)" }}
                                             >
                                                 (
                                                 {deviceTypeToString(
@@ -188,7 +197,7 @@ export default function DashboardPatientDeviceAssignment({
 
                                         <button
                                             type="button"
-                                            className="danger-button small-button"
+                                            className={cx("danger-button small-button")}
                                             disabled={actioningId === d.id}
                                             onClick={() =>
                                                 void handleUnassign(d.id)
@@ -205,12 +214,12 @@ export default function DashboardPatientDeviceAssignment({
                     </div>
 
                     <div>
-                        <span className="dash-filter-label">
+                        <span className={cx("dash-filter-label")}>
                             Free Devices in Hospital ({freeDevices.length})
                         </span>
 
                         {freeDevices.length === 0 ? (
-                            <p className="loading-text">
+                            <p className={cx("loading-text")}>
                                 No unassigned devices in this hospital.
                             </p>
                         ) : (
@@ -229,7 +238,7 @@ export default function DashboardPatientDeviceAssignment({
                                             alignItems: "center",
                                             justifyContent: "space-between",
                                             padding: "8px 0",
-                                            borderBottom: "1px solid #e2e8f0",
+                                            borderBottom: "1px solid var(--border)",
                                         }}
                                     >
                                         <span>
@@ -237,7 +246,7 @@ export default function DashboardPatientDeviceAssignment({
                                                 {d.name ?? d.deviceIdentifier}
                                             </strong>{" "}
                                             <small
-                                                style={{ color: "#94a3b8" }}
+                                                style={{ color: "var(--subtle)" }}
                                             >
                                                 (
                                                 {deviceTypeToString(
@@ -249,7 +258,7 @@ export default function DashboardPatientDeviceAssignment({
 
                                         <button
                                             type="button"
-                                            className="primary-button small-button"
+                                            className={cx("primary-button small-button")}
                                             disabled={actioningId === d.id}
                                             onClick={() =>
                                                 void handleAssign(d.id)

@@ -7,10 +7,29 @@ namespace MQHealth.Server.Features.Auth;
 
 public static class AuthResultFactory
 {
+    /// <summary>
+    /// Issues a new access token and a new refresh token.
+    /// </summary>
     public static async Task<AuthDto> BuildAsync(
         UserManager<User> userManager,
         IJwtService jwtService,
         IRefreshTokenService refreshTokenService,
+        User user)
+    {
+        var authDto = await BuildAccessAsync(userManager, jwtService, user);
+
+        authDto.RefreshToken =
+            await refreshTokenService.GenerateAsync(user);
+
+        return authDto;
+    }
+
+    /// <summary>
+    /// Issues only an access token (the caller supplies the refresh token).
+    /// </summary>
+    public static async Task<AuthDto> BuildAccessAsync(
+        UserManager<User> userManager,
+        IJwtService jwtService,
         User user)
     {
         var roleName = user.Role.ToString();
@@ -23,17 +42,11 @@ public static class AuthResultFactory
             roles.Add(roleName);
         }
 
-        var token =
-            jwtService.GenerateTokenAsync(user, roles);
-
-        var refreshToken =
-            await refreshTokenService.GenerateAsync(user);
-
         return new AuthDto
         {
-            Token = token,
+            Token = jwtService.GenerateTokenAsync(user, roles),
             Role = roleName,
-            RefreshToken = refreshToken
+            MustChangePassword = user.MustChangePassword
         };
     }
 }

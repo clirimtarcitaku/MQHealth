@@ -7,7 +7,10 @@ import DashboardDoctorDetailsPanel from "./DashboardDoctorDetailsPanel";
 import DashboardPatientsTable from "./DashboardPatientsTable";
 import DashboardPatientDetailsPanel from "./DashboardPatientDetailsPanel";
 
-import "../styles/dashboard.css";
+import dashboardStyles from "../styles/dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(dashboardStyles);
 
 interface ToastState {
     message: string | null;
@@ -34,7 +37,7 @@ export default function DashboardTab() {
     );
 
     return (
-        <div className="dash-root">
+        <div className={cx("dash-root")}>
             <Toast
                 message={toast.message}
                 type={toast.type}
@@ -43,21 +46,21 @@ export default function DashboardTab() {
                 }
             />
 
-            <div className="dash-subtabs scrollable-tabs">
+            <div className={cx("dash-subtabs scrollable-tabs")}>
                 {subTabs.map((tab) => (
                     <NavLink
                         key={tab.path}
                         to={tab.path}
                         className={({ isActive }) =>
-                            `dash-subtab-button ${isActive ? "active" : ""}`
-                        }
+                        cx("dash-subtab-button", isActive && "active")
+                    }
                     >
                         {tab.label}
                     </NavLink>
                 ))}
             </div>
 
-            <div className="dash-content">
+            <div className={cx("dash-content")}>
                 <Routes>
                     <Route index element={<Navigate to="hospitals" replace />} />
 

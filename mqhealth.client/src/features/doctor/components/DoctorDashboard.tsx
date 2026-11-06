@@ -1,34 +1,39 @@
-import { useState } from "react";
+import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import CareAssignmentsView from "./CareAssignmentsView";
 
-type MainTab = "current" | "all";
+import doctorDashboardStyles from "../styles/doctor-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(doctorDashboardStyles);
+
+const tabClass = ({ isActive }: { isActive: boolean }) =>
+    cx(`doctor-main-tab-btn${isActive ? " active" : ""}`);
 
 export default function DoctorDashboard() {
-    const [tab, setTab] = useState<MainTab>("current");
-
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            {/* Main tab switcher */}
-            <div className="doctor-main-tabs">
-                <button
-                    type="button"
-                    className={`doctor-main-tab-btn${tab === "current" ? " active" : ""}`}
-                    onClick={() => setTab("current")}
-                >
+            <nav className={cx("doctor-main-tabs")} aria-label="Patients">
+                <NavLink to="/doctor/current" className={tabClass}>
                     My Current Patients
-                </button>
-                <button
-                    type="button"
-                    className={`doctor-main-tab-btn${tab === "all" ? " active" : ""}`}
-                    onClick={() => setTab("all")}
-                >
+                </NavLink>
+                <NavLink to="/doctor/all" className={tabClass}>
                     All Patients
-                </button>
-            </div>
+                </NavLink>
+            </nav>
 
-            {/* Content - key forces full remount on tab switch */}
-            {tab === "current" && <CareAssignmentsView key="current" activeOnly={true} />}
-            {tab === "all"     && <CareAssignmentsView key="all"     activeOnly={false} />}
+            {/* key forces a full remount when switching lists */}
+            <Routes>
+                <Route index element={<Navigate to="current" replace />} />
+                <Route
+                    path="current/:assignmentId?"
+                    element={<CareAssignmentsView key="current" activeOnly={true} />}
+                />
+                <Route
+                    path="all/:assignmentId?"
+                    element={<CareAssignmentsView key="all" activeOnly={false} />}
+                />
+                <Route path="*" element={<Navigate to="current" replace />} />
+            </Routes>
         </div>
     );
 }

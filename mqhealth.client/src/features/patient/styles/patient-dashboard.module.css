@@ -1,0 +1,992 @@
+﻿/* ============================================================
+   Patient Dashboard â€“ design tokens aligned with admin palette
+   ============================================================ */
+
+/* Shell & Topbar */
+.patient-shell {
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+}
+
+.patient-topbar {
+    height: 72px;
+    padding: 0 clamp(16px, 4vw, 40px);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 1px 4px rgba(var(--shadow-rgb), 0.04);
+}
+
+.patient-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.patient-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #0f766e, #2563eb);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.patient-brand h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.patient-brand p {
+    margin: 1px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Profile button */
+.patient-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.patient-profile-wrapper {
+    position: relative;
+}
+
+.patient-profile-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(var(--shadow-rgb), 0.04);
+    transition: background 0.15s;
+}
+
+.patient-profile-btn:hover {
+    background: var(--surface-2);
+}
+
+.patient-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.patient-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.patient-avatar span {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+.patient-profile-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.patient-profile-text span {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.patient-profile-text small {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.patient-profile-arrow {
+    font-size: 9px;
+    color: var(--muted);
+}
+
+.patient-profile-dropdown {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 160px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(var(--shadow-rgb), 0.12);
+    padding: 6px;
+    z-index: 30;
+}
+
+.patient-dropdown-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.patient-dropdown-item:hover {
+    background: var(--surface-2);
+}
+
+.patient-dropdown-item.danger {
+    color: var(--danger);
+}
+
+.patient-dropdown-item.danger:hover {
+    background: var(--danger-soft);
+}
+
+/* Main content */
+.patient-main {
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: clamp(20px, 3vw, 28px) clamp(16px, 4vw, 48px) 40px;
+    flex: 1;
+}
+
+.patient-header {
+    margin-bottom: 24px;
+}
+
+.patient-header h2 {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 800;
+    color: var(--text);
+}
+
+.patient-header p {
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+}
+
+/* ---- Hero section ----------------------------------------------------- */
+.patient-hero {
+    padding: clamp(24px, 4vw, 40px) clamp(16px, 4vw, 48px) 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.patient-hero-text h2 {
+    margin: 0;
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.5px;
+}
+
+.patient-hero-text p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.patient-hero-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    background: linear-gradient(135deg, var(--success-soft), var(--info-soft));
+    border: 1px solid var(--success-border);
+    border-radius: 40px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-text);
+    white-space: nowrap;
+}
+
+.patient-hero-badge-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    animation: patient-pulse-dot 2s infinite;
+}
+
+@keyframes patient-pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); }
+    50%       { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.1); }
+}
+
+/* Main card */
+.patient-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 28px;
+    box-shadow: 0 8px 32px rgba(var(--shadow-rgb), 0.06);
+    overflow: visible;
+}
+
+/* â”€â”€ Tab Navigation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.patient-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+    padding-bottom: 0;
+}
+
+.patient-tab-btn {
+    border: none;
+    background: transparent;
+    padding: 10px 18px 14px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 700;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: color 0.15s;
+    white-space: nowrap;
+    display: inline-block;
+    text-decoration: none;
+}
+
+.patient-tab-btn:hover {
+    color: var(--text);
+}
+
+.patient-tab-btn.active {
+    color: var(--primary-text);
+    border-bottom-color: var(--primary-border);
+}
+
+.patient-tab-content {
+    animation: pdFadeIn 0.18s ease;
+}
+
+@keyframes pdFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* â”€â”€ Sub-tab Navigation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.metrics-tab-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.subtab-navigation {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+}
+
+.subtab-button {
+    border: none;
+    background: transparent;
+    padding: 8px 16px 12px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.subtab-button:hover {
+    color: var(--text);
+}
+
+.subtab-button.active {
+    color: var(--primary-text);
+    border-bottom-color: var(--primary-border);
+}
+
+.subtab-content {
+    padding-top: 4px;
+}
+
+/* â”€â”€ Shared filter panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.metrics-view-container,
+.kpis-view-container,
+.devices-tab-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.filters-panel,
+.kpis-filters-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    padding: 16px 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.filter-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 140px;
+    flex: 0 1 auto;
+}
+
+.filter-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+/* Checkbox pill group */
+.checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.checkbox-label:hover {
+    border-color: var(--primary-border);
+    background: var(--success-soft);
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--primary-text);
+    cursor: pointer;
+}
+
+.checkbox-label span {
+    color: inherit;
+}
+
+/* Date range */
+.date-range-inputs {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.date-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.date-input-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.date-separator {
+    color: var(--subtle);
+    font-size: 16px;
+    font-weight: 600;
+    padding-bottom: 8px;
+}
+
+.input-field {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: var(--primary-border);
+    box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.1);
+}
+
+/* â”€â”€ Preset buttons â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.preset-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1 1 auto;
+}
+
+.preset-button {
+    padding: 7px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+    white-space: nowrap;
+}
+
+.preset-button:hover:not(:disabled) {
+    border-color: var(--primary-border);
+    color: var(--primary-text);
+    background: var(--success-soft);
+}
+
+.preset-button.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary-border);
+}
+
+.preset-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.custom-date-range {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+}
+
+/* â”€â”€ Apply / Reset button group â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.filter-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.filter-apply-btn {
+    height: 40px;
+    padding: 0 18px;
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+}
+
+.filter-apply-btn:hover {
+    background: var(--primary-hover);
+}
+
+.filter-apply-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.filter-reset-btn {
+    height: 40px;
+    padding: 0 14px;
+    background: var(--surface-3);
+    color: var(--text-2);
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+}
+
+.filter-reset-btn:hover {
+    background: var(--surface-4);
+}
+
+/* â”€â”€ Table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.table-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.loading-state,
+.empty-state {
+    padding: 3rem;
+    text-align: center;
+    color: var(--subtle);
+    font-size: 0.95rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: 16px;
+    background: var(--surface-2);
+}
+
+.metrics-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.metrics-table thead {
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+}
+
+.metrics-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 800;
+    font-size: 12px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+
+.metrics-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-2);
+}
+
+.metrics-table tbody tr:hover {
+    background: var(--surface-2);
+}
+
+.sortable-header {
+    cursor: pointer;
+    user-select: none;
+}
+
+.sortable-header:hover {
+    background: var(--info-soft);
+}
+
+.device-link {
+    color: var(--primary-text);
+    cursor: pointer;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.device-link:hover {
+    text-decoration: underline;
+}
+
+/* â”€â”€ Pagination â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--surface-2);
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+
+.pagination-info {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pagination-controls {
+    display: flex;
+    gap: 6px;
+}
+
+.pagination-btn {
+    height: 36px;
+    padding: 0 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.pagination-btn:hover:not(:disabled) {
+    background: var(--surface-2);
+}
+
+.pagination-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* â”€â”€ KPI Cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.kpis-cards-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 24px;
+    box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.05);
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.kpi-card:hover {
+    box-shadow: 0 8px 28px rgba(var(--shadow-rgb), 0.1);
+    transform: translateY(-2px);
+}
+
+.kpi-card.info-card {
+    background: var(--surface-2);
+    border-style: dashed;
+}
+
+.kpi-card-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 10px;
+}
+
+.kpi-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--primary-text);
+    margin-bottom: 4px;
+    line-height: 1.1;
+}
+
+.kpi-value-large {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.1;
+}
+
+.kpi-timestamp,
+.kpi-subtitle {
+    font-size: 12px;
+    color: var(--subtle);
+    margin-top: 4px;
+}
+
+.date-range-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* â”€â”€ Device Cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.devices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.device-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(var(--shadow-rgb), 0.05);
+    transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.device-card.clickable {
+    cursor: pointer;
+}
+
+.device-card.clickable:hover {
+    border-color: var(--primary-border);
+    box-shadow: 0 8px 28px rgba(var(--primary-rgb), 0.14);
+    transform: translateY(-2px);
+}
+
+.device-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+}
+
+.device-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    flex: 1;
+}
+
+.device-status {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.device-status.active {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+.device-status.inactive {
+    background: var(--danger-soft);
+    color: var(--danger-text);
+}
+
+.device-card-body {
+    padding: 18px;
+}
+
+.device-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.info-item .label {
+    font-size: 11px;
+    color: var(--subtle);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.info-item .value {
+    font-size: 13px;
+    color: var(--text-2);
+    font-weight: 600;
+}
+
+.info-item .value.small {
+    font-size: 11px;
+    font-family: monospace;
+    word-break: break-all;
+    color: var(--muted);
+}
+
+.metrics-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.metric-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-radius: 10px;
+}
+
+.metric-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.metric-value {
+    font-size: 14px;
+    color: var(--primary-text);
+    font-weight: 700;
+}
+
+.device-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--subtle);
+}
+
+.reading-count {
+    font-weight: 700;
+    color: var(--text-2);
+}
+
+.last-reading {
+    color: var(--muted);
+}
+
+.device-card-hover {
+    padding: 10px 18px;
+    background: linear-gradient(90deg, #0f766e, #2563eb);
+    color: #ffffff;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    display: none;
+    letter-spacing: 0.3px;
+}
+
+.device-card.clickable:hover .device-card-hover {
+    display: block;
+}
+
+/* â”€â”€ Device Metrics Panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.device-metrics-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: var(--surface-3);
+    border: none;
+    border-radius: 10px;
+    color: var(--primary-text);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background 0.15s;
+}
+
+.back-button:hover {
+    background: var(--surface-4);
+}
+
+.panel-header h2 {
+    flex: 1;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    margin: 0;
+}
+
+/* â”€â”€ Responsive â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+@media (max-width: 900px) {
+    .patient-topbar {
+        height: auto;
+        padding: 12px 16px;
+        gap: 12px;
+    }
+
+    .patient-profile-text {
+        display: none;
+    }
+
+    .patient-main {
+        padding: 20px 16px;
+    }
+
+    .patient-card {
+        padding: 20px 16px;
+    }
+
+    .patient-header h2 {
+        font-size: 22px;
+    }
+}
+
+@media (max-width: 700px) {
+    .devices-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kpis-cards-container {
+        grid-template-columns: 1fr;
+    }
+
+    .device-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .preset-buttons {
+        gap: 4px;
+    }
+}
+
+

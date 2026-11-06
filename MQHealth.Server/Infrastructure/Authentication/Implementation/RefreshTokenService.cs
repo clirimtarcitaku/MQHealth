@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MQHealth.Server.Domain.Entities;
+using MQHealth.Server.Domain.Enums;
 using MQHealth.Server.Infrastructure.Persistance;
 using System.Security.Cryptography;
 
@@ -7,11 +8,19 @@ namespace MQHealth.Server.Infrastructure.Authentication.Implementation;
 
 public class RefreshTokenService(
     AppDbContext dbContext,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    IAccessTokenValidator accessTokenValidator)
         : IRefreshTokenService
 {
+    /// <summary>
+    /// A token rotated this recently is treated as a benign race (two tabs
+    /// refreshing at once) rather than token theft.
+    /// </summary>
+    private static readonly TimeSpan ReuseGracePeriod = TimeSpan.FromSeconds(30);
+
     private readonly AppDbContext _dbContext = dbContext;
     private readonly IConfiguration _configuration = configuration;
+    private readonly IAccessTokenValidator _accessTokenValidator = accessTokenValidator;
 
     public async Task<string> GenerateAsync(
         User user,
@@ -19,13 +28,7 @@ public class RefreshTokenService(
     {
         var rawToken = CreateRawToken();
 
-        _dbContext.RefreshTokens.Add(new RefreshToken
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            TokenHash = Hash(rawToken),
-            ExpiresAt = DateTime.UtcNow.AddDays(RefreshTokenExpireDays)
-        });
+        _dbContext.RefreshTokens.Add(NewToken(user.Id, Hash(rawToken)));
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -37,6 +40,7 @@ public class RefreshTokenService(
         CancellationToken cancellationToken = default)
     {
         var tokenHash = Hash(rawToken);
+        var now = DateTime.UtcNow;
 
         var existingToken =
             await _dbContext.RefreshTokens
@@ -45,38 +49,50 @@ public class RefreshTokenService(
                     x => x.TokenHash == tokenHash,
                     cancellationToken);
 
-        if (existingToken == null)
+        if (existingToken == null || existingToken.ExpiresAt < now)
         {
+            return RefreshTokenRotationResult.Failure();
+        }
+
+        if (existingToken.User.Status != UserStatus.Approved)
+        {
+            await RevokeAllForUserAsync(existingToken.UserId, cancellationToken);
+
             return RefreshTokenRotationResult.Failure();
         }
 
         if (existingToken.RevokedAt != null)
         {
-            await RevokeAllForUserAsync(
-                existingToken.UserId,
-                cancellationToken);
+            var isRecentRotation =
+                existingToken.ReplacedByTokenHash != null &&
+                now - existingToken.RevokedAt.Value <= ReuseGracePeriod;
 
-            return RefreshTokenRotationResult.Failure();
-        }
+            if (!isRecentRotation)
+            {
+                await RevokeAllForUserAsync(existingToken.UserId, cancellationToken);
 
-        if (existingToken.ExpiresAt < DateTime.UtcNow)
-        {
-            return RefreshTokenRotationResult.Failure();
+                return RefreshTokenRotationResult.Failure();
+            }
+
+            var siblingRawToken = CreateRawToken();
+
+            _dbContext.RefreshTokens.Add(
+                NewToken(existingToken.UserId, Hash(siblingRawToken)));
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            return RefreshTokenRotationResult.Success(
+                existingToken.User,
+                siblingRawToken);
         }
 
         var newRawToken = CreateRawToken();
         var newTokenHash = Hash(newRawToken);
 
-        existingToken.RevokedAt = DateTime.UtcNow;
+        existingToken.RevokedAt = now;
         existingToken.ReplacedByTokenHash = newTokenHash;
 
-        _dbContext.RefreshTokens.Add(new RefreshToken
-        {
-            Id = Guid.NewGuid(),
-            UserId = existingToken.UserId,
-            TokenHash = newTokenHash,
-            ExpiresAt = DateTime.UtcNow.AddDays(RefreshTokenExpireDays)
-        });
+        _dbContext.RefreshTokens.Add(NewToken(existingToken.UserId, newTokenHash));
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -90,42 +106,54 @@ public class RefreshTokenService(
         CancellationToken cancellationToken = default)
     {
         var tokenHash = Hash(rawToken);
+        var now = DateTime.UtcNow;
 
-        var existingToken =
-            await _dbContext.RefreshTokens
-                .FirstOrDefaultAsync(
-                    x => x.TokenHash == tokenHash,
-                    cancellationToken);
+        await _dbContext.RefreshTokens
+            .Where(x => x.TokenHash == tokenHash && x.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(x => x.RevokedAt, now),
+                cancellationToken);
+    }
 
-        if (existingToken == null || existingToken.RevokedAt != null)
-        {
-            return;
-        }
+    public async Task RevokeAllForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
 
-        existingToken.RevokedAt = DateTime.UtcNow;
+        await _dbContext.RefreshTokens
+            .Where(x => x.UserId == userId && x.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(x => x.RevokedAt, now),
+                cancellationToken);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        // Access tokens are re-checked against fresh state on the next request.
+        _accessTokenValidator.Forget(userId);
+    }
+
+    public Task<int> DeleteStaleAsync(
+        TimeSpan retention,
+        CancellationToken cancellationToken = default)
+    {
+        var cutoff = DateTime.UtcNow - retention;
+
+        return _dbContext.RefreshTokens
+            .Where(x =>
+                x.ExpiresAt < cutoff ||
+                (x.RevokedAt != null && x.RevokedAt < cutoff))
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     private int RefreshTokenExpireDays =>
         _configuration.GetValue<int?>("Jwt:RefreshTokenExpireDays") ?? 14;
 
-    private async Task RevokeAllForUserAsync(
-        Guid userId,
-        CancellationToken cancellationToken)
+    private RefreshToken NewToken(Guid userId, string tokenHash) => new()
     {
-        var activeTokens =
-            await _dbContext.RefreshTokens
-                .Where(x => x.UserId == userId && x.RevokedAt == null)
-                .ToListAsync(cancellationToken);
-
-        foreach (var token in activeTokens)
-        {
-            token.RevokedAt = DateTime.UtcNow;
-        }
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
-    }
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        TokenHash = tokenHash,
+        ExpiresAt = DateTime.UtcNow.AddDays(RefreshTokenExpireDays)
+    };
 
     private static string CreateRawToken() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));

@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -134,7 +134,7 @@ public class CompleteDoctorProfile
 
             return Result<MessageDto>.Success(new MessageDto
             {
-                Message = "Doctor profile completed successfully."
+                Message = "Doctor profile saved successfully."
             });
         }
     }

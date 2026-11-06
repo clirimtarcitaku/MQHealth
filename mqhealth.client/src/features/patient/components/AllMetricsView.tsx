@@ -1,7 +1,11 @@
-﻿import { useCallback, useEffect, useState } from "react";
-import { getPatientMetrics } from "../services/patientMetricsService";
-import type { PatientHealthMetric } from "../types/patient.types";
-import Toast from "../../../shared/components/Toast";
+﻿import { useMemo, useState } from "react";
+import { usePatientMetrics } from "../services/patientQueries";
+import QueryErrorToast from "../../../shared/components/QueryErrorToast";
+
+import patientDashboardStyles from "../styles/patient-dashboard.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(patientDashboardStyles);
 
 interface AllMetricsViewProps {
     onShowDeviceMetrics?: (deviceId: string, deviceName: string) => void;
@@ -21,11 +25,6 @@ function endOfDay(dateStr: string): string {
 }
 
 export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewProps) {
-    const [metrics, setMetrics] = useState<PatientHealthMetric[]>([]);
-    const [totalCount, setTotalCount] = useState(0);
-    const [isLoading, setIsLoading] = useState(false);
-    const [toastMessage, setToastMessage] = useState("");
-    const [toastType, setToastType] = useState<"success" | "error">("success");
 
     // Draft (not yet applied)
     const [draftTypes, setDraftTypes] = useState<MetricType[]>(["heartRate", "temperature"]);
@@ -42,55 +41,32 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
     const [pageIndex, setPageIndex] = useState(0);
     const pageSize = 20;
 
-    const showToast = useCallback((msg: string, type: "success" | "error") => {
-        setToastMessage(msg);
-        setToastType(type);
-        setTimeout(() => setToastMessage(""), 3500);
-    }, []);
+    const metricsQuery = usePatientMetrics(
+        {
+            dateFromUtc: appliedFrom ? new Date(appliedFrom).toISOString() : undefined,
+            dateToUtc: appliedTo ? endOfDay(appliedTo) : undefined,
+            sortBy,
+            sortDirection,
+            pageIndex,
+            pageSize,
+        },
+        appliedTypes.length > 0
+    );
 
-    const loadMetrics = useCallback(async () => {
+    const metrics = useMemo(() => {
         if (appliedTypes.length === 0) {
-            setMetrics([]);
-            setTotalCount(0);
-            return;
+            return [];
         }
 
-        setIsLoading(true);
-        try {
-            const response = await getPatientMetrics({
-                dateFromUtc: appliedFrom ? new Date(appliedFrom).toISOString() : undefined,
-                dateToUtc: appliedTo ? endOfDay(appliedTo) : undefined,
-                sortBy,
-                sortDirection,
-                pageIndex,
-                pageSize,
-            });
+        const wantHR = appliedTypes.includes("heartRate");
+        const wantTemp = appliedTypes.includes("temperature");
 
-            if (response.success && response.data) {
-                const filtered = response.data.items.filter((m) => {
-                    const wantHR   = appliedTypes.includes("heartRate");
-                    const wantTemp = appliedTypes.includes("temperature");
-                    return (wantHR && m.heartRateBpm != null) || (wantTemp && m.bodyTemperatureCelsius != null);
-                });
-                setMetrics(filtered);
-                setTotalCount(response.data.totalCount);
-            } else {
-                showToast(response.message || "Failed to load metrics", "error");
-                setMetrics([]);
-                setTotalCount(0);
-            }
-        } catch {
-            showToast("Error loading metrics", "error");
-            setMetrics([]);
-            setTotalCount(0);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [appliedTypes, appliedFrom, appliedTo, sortBy, sortDirection, pageIndex, pageSize, showToast]);
+        return (metricsQuery.data?.items ?? []).filter((m) =>
+            (wantHR && m.heartRateBpm != null) || (wantTemp && m.bodyTemperatureCelsius != null));
+    }, [metricsQuery.data, appliedTypes]);
 
-    useEffect(() => {
-        loadMetrics();
-    }, [loadMetrics]);
+    const totalCount = appliedTypes.length > 0 ? metricsQuery.data?.totalCount ?? 0 : 0;
+    const isLoading = metricsQuery.isFetching;
 
     const handleApply = () => {
         setPageIndex(0);
@@ -129,7 +105,7 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
 
     const sortIcon = (col: string) => {
         if (sortBy !== col) return <span style={{ opacity: 0.3, marginLeft: 4 }}>↕</span>;
-        return <span style={{ marginLeft: 4, color: '#0f766e' }}>{sortDirection === 'asc' ? '↑' : '↓'}</span>;
+        return <span style={{ marginLeft: 4, color: 'var(--primary-text)' }}>{sortDirection === 'asc' ? '↑' : '↓'}</span>;
     };
 
     const formatDate = (s: string) =>
@@ -144,14 +120,14 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
     const currentPage = pageIndex + 1;
 
     return (
-        <div className="metrics-view-container">
+        <div className={cx("metrics-view-container")}>
             {/* Filters */}
-            <div className="filters-panel">
-                <div className="filter-section">
-                    <span className="filter-label">Metric Types</span>
-                    <div className="checkbox-group">
+            <div className={cx("filters-panel")}>
+                <div className={cx("filter-section")}>
+                    <span className={cx("filter-label")}>Metric Types</span>
+                    <div className={cx("checkbox-group")}>
                         {METRIC_OPTIONS.map((opt) => (
-                            <label key={opt.value} className="checkbox-label">
+                            <label key={opt.value} className={cx("checkbox-label")}>
                                 <input
                                     type="checkbox"
                                     checked={draftTypes.includes(opt.value)}
@@ -163,35 +139,35 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
                     </div>
                 </div>
 
-                <div className="filter-section">
-                    <span className="filter-label">Date Range</span>
-                    <div className="date-range-inputs">
-                        <div className="date-input-group">
-                            <span className="date-input-label">From</span>
+                <div className={cx("filter-section")}>
+                    <span className={cx("filter-label")}>Date Range</span>
+                    <div className={cx("date-range-inputs")}>
+                        <div className={cx("date-input-group")}>
+                            <span className={cx("date-input-label")}>From</span>
                             <input
                                 type="date"
                                 value={draftFrom}
                                 onChange={(e) => setDraftFrom(e.target.value)}
-                                className="input-field"
+                                className={cx("input-field")}
                             />
                         </div>
-                        <span className="date-separator">&rarr;</span>
-                        <div className="date-input-group">
-                            <span className="date-input-label">To</span>
+                        <span className={cx("date-separator")}>&rarr;</span>
+                        <div className={cx("date-input-group")}>
+                            <span className={cx("date-input-label")}>To</span>
                             <input
                                 type="date"
                                 value={draftTo}
                                 onChange={(e) => setDraftTo(e.target.value)}
-                                className="input-field"
+                                className={cx("input-field")}
                             />
                         </div>
                     </div>
                 </div>
 
-                <div className="filter-actions">
+                <div className={cx("filter-actions")}>
                     <button
                         type="button"
-                        className="filter-apply-btn"
+                        className={cx("filter-apply-btn")}
                         onClick={handleApply}
                         disabled={isLoading || draftTypes.length === 0}
                     >
@@ -199,7 +175,7 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
                     </button>
                     <button
                         type="button"
-                        className="filter-reset-btn"
+                        className={cx("filter-reset-btn")}
                         onClick={handleReset}
                         disabled={isLoading}
                     >
@@ -209,31 +185,31 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
             </div>
 
             {/* Table */}
-            <div className="table-container">
-                {isLoading ? (
-                    <div className="loading-state">Loading metrics...</div>
+            <div className={cx("table-container")}>
+                {isLoading && metrics.length === 0 ? (
+                    <div className={cx("loading-state")}>Loading metrics...</div>
                 ) : metrics.length === 0 ? (
-                    <div className="empty-state">
+                    <div className={cx("empty-state")}>
                         {appliedTypes.length === 0
                             ? "Select at least one metric type and apply."
                             : "No metrics found for the selected filters."}
                     </div>
                 ) : (
                     <>
-                        <table className="metrics-table">
+                        <table data-refreshing={isLoading || undefined} className={cx("metrics-table")}>
                             <thead>
                                 <tr>
-                                    <th className="sortable-header" onClick={() => handleSortChange("measuredat")}>
+                                    <th className={cx("sortable-header")} onClick={() => handleSortChange("measuredat")}>
                                         Measured At{sortIcon("measuredat")}
                                     </th>
                                     <th>Device</th>
                                     {showHR && (
-                                        <th className="sortable-header" onClick={() => handleSortChange("heartrate")}>
+                                        <th className={cx("sortable-header")} onClick={() => handleSortChange("heartrate")}>
                                             Heart Rate{sortIcon("heartrate")}
                                         </th>
                                     )}
                                     {showTemp && (
-                                        <th className="sortable-header" onClick={() => handleSortChange("temperature")}>
+                                        <th className={cx("sortable-header")} onClick={() => handleSortChange("temperature")}>
                                             Temperature{sortIcon("temperature")}
                                         </th>
                                     )}
@@ -244,7 +220,7 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
                                     <tr key={m.id}>
                                         <td>{formatDate(m.measuredAtUtc)}</td>
                                         <td
-                                            className="device-link"
+                                            className={cx("device-link")}
                                             role="button"
                                             tabIndex={0}
                                             onClick={() => onShowDeviceMetrics?.(m.medicalDeviceId, m.deviceName)}
@@ -267,14 +243,14 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
                             </tbody>
                         </table>
 
-                        <div className="pagination-container">
-                            <span className="pagination-info">
+                        <div className={cx("pagination-container")}>
+                            <span className={cx("pagination-info")}>
                                 Page {currentPage} of {totalPages} ({totalCount} total)
                             </span>
-                            <div className="pagination-controls">
+                            <div className={cx("pagination-controls")}>
                                 <button
                                     type="button"
-                                    className="pagination-btn"
+                                    className={cx("pagination-btn")}
                                     onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
                                     disabled={pageIndex === 0 || isLoading}
                                 >
@@ -282,7 +258,7 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
                                 </button>
                                 <button
                                     type="button"
-                                    className="pagination-btn"
+                                    className={cx("pagination-btn")}
                                     onClick={() => setPageIndex((i) => Math.min(totalPages - 1, i + 1))}
                                     disabled={currentPage >= totalPages || isLoading}
                                 >
@@ -294,7 +270,7 @@ export default function AllMetricsView({ onShowDeviceMetrics }: AllMetricsViewPr
                 )}
             </div>
 
-            {toastMessage && <Toast message={toastMessage} type={toastType} />}
+            <QueryErrorToast error={metricsQuery.error} />
         </div>
     );
 }

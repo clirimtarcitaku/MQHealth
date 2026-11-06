@@ -8,6 +8,7 @@ import {
 import type {
     CompleteDoctorProfileRequest,
     DoctorActionResponse,
+    DoctorProfileDetails,
 } from "../types/doctor.types";
 
 interface MessageDto {
@@ -41,7 +42,7 @@ export async function completeDoctorProfile(
             success: true,
             message:
                 result?.message ||
-                "Doctor profile completed successfully.",
+                "Doctor profile saved successfully.",
         };
     } catch (error) {
         const apiError = getApiError(error);
@@ -52,5 +53,15 @@ export async function completeDoctorProfile(
             code: apiError.code,
             errors: apiError.errors,
         };
+    }
+}
+
+export async function getMyDoctorProfile(): Promise<DoctorProfileDetails | null> {
+    try {
+        const response = await api.get<unknown>("/doctor/profile/me");
+
+        return unwrapApiResponse<DoctorProfileDetails>(response.data);
+    } catch {
+        return null;
     }
 }

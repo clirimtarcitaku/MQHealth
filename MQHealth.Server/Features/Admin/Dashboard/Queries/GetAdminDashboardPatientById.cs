@@ -9,8 +9,10 @@ namespace MQHealth.Server.Features.Admin.Dashboard.Queries;
 
 public class GetAdminDashboardPatientById
 {
-    public class Query : IRequest<Result<AdminDashboardPatientDto>>
+    public class Query : IRequest<Result<AdminDashboardPatientDto>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => PatientProfileId;
+
         public Guid PatientProfileId { get; set; }
     }
 

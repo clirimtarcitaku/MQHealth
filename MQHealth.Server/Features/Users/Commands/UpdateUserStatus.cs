@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -7,14 +7,17 @@ using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
 using MQHealth.Server.Domain.Entities;
 using MQHealth.Server.Domain.Enums;
+using MQHealth.Server.Infrastructure.Authentication;
 using MQHealth.Server.Infrastructure.Persistance;
 
 namespace MQHealth.Server.Features.Users.Commands;
 
 public class UpdateUserStatus
 {
-    public class Command : IRequest<Result<MessageDto>>
+    public class Command : IRequest<Result<MessageDto>>, IAuditable
     {
+        Guid? IAuditable.AuditTargetId => UserId;
+
         public Guid UserId { get; set; }
         public UserStatus Status { get; set; }
 
@@ -38,16 +41,27 @@ public class UpdateUserStatus
 
     public class CommandHandler(
         UserManager<User> userManager,
-        AppDbContext dbContext)
+        AppDbContext dbContext,
+        IRefreshTokenService refreshTokenService,
+        IAccessTokenValidator accessTokenValidator)
         : IRequestHandler<Command, Result<MessageDto>>
     {
         private readonly UserManager<User> _userManager = userManager;
         private readonly AppDbContext _dbContext = dbContext;
+        private readonly IRefreshTokenService _refreshTokenService = refreshTokenService;
+        private readonly IAccessTokenValidator _accessTokenValidator = accessTokenValidator;
 
         public async Task<Result<MessageDto>> Handle(
             Command command,
             CancellationToken cancellationToken)
         {
+            if (command.ApprovedByUserId == command.UserId)
+            {
+                return Result<MessageDto>.Failure(
+                    ApiErrorCode.Forbidden,
+                    "You cannot change the status of your own account.");
+            }
+
             var user =
                 await _userManager.FindByIdAsync(command.UserId.ToString());
 
@@ -113,7 +127,7 @@ public class UpdateUserStatus
                     }
                 }
 
-                await EnsureProfileExistsAsync(user, cancellationToken);
+                await RoleProfiles.AddMissingAsync(_dbContext, user, cancellationToken);
             }
 
             if (command.Status is UserStatus.Pending or UserStatus.Rejected)
@@ -142,6 +156,17 @@ public class UpdateUserStatus
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+
+            if (command.Status != UserStatus.Approved)
+            {
+                // End every session right away instead of waiting for tokens to expire.
+                await _refreshTokenService.RevokeAllForUserAsync(user.Id, cancellationToken);
+            }
+            else
+            {
+                // A re-approved user must not be held back by a cached "rejected" state.
+                _accessTokenValidator.Forget(user.Id);
+            }
 
             return Result<MessageDto>.Success(new MessageDto
             {
@@ -196,55 +221,5 @@ public class UpdateUserStatus
             membership.ApprovedByUserId = null;
         }
 
-        private async Task EnsureProfileExistsAsync(
-            User user,
-            CancellationToken cancellationToken)
-        {
-            var now = DateTime.UtcNow;
-
-            if (user.Role == UserRole.Doctor)
-            {
-                var profileExists =
-                    await _dbContext.DoctorProfiles
-                        .AnyAsync(
-                            x => x.UserId == user.Id,
-                            cancellationToken);
-
-                if (!profileExists)
-                {
-                    _dbContext.DoctorProfiles.Add(new DoctorProfile
-                    {
-                        Id = Guid.NewGuid(),
-                        UserId = user.Id,
-                        IsCompleted = false,
-                        CreatedAt = now,
-                        UpdatedAt = now
-                    });
-                }
-
-                return;
-            }
-
-            if (user.Role == UserRole.Patient)
-            {
-                var profileExists =
-                    await _dbContext.PatientProfiles
-                        .AnyAsync(
-                            x => x.UserId == user.Id,
-                            cancellationToken);
-
-                if (!profileExists)
-                {
-                    _dbContext.PatientProfiles.Add(new PatientProfile
-                    {
-                        Id = Guid.NewGuid(),
-                        UserId = user.Id,
-                        IsCompleted = false,
-                        CreatedAt = now,
-                        UpdatedAt = now
-                    });
-                }
-            }
-        }
     }
 }

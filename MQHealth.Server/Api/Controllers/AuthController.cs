@@ -1,46 +1,32 @@
-﻿using MediatR;
+using System.Security.Claims;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using MQHealth.Server.Api;
+using MQHealth.Server.Api.Filters;
 using MQHealth.Server.Application.Common;
 using MQHealth.Server.Application.DTOs;
+using MQHealth.Server.Application.Extensions;
 using MQHealth.Server.Features.Auth.Commands;
+using MQHealth.Server.Features.Profile.Commands;
 
 namespace MQHealth.Server.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[AllowWhilePasswordChangeRequired]
 public class AuthController(
     IMediator mediator,
-    IConfiguration configuration)
-        : ControllerBase
+    IConfiguration configuration) : ApiControllerBase
 {
-    private const string RefreshTokenCookieName = "refreshToken";
+    public const string AuthRateLimitPolicy = "auth";
 
     private readonly IMediator _mediator = mediator;
     private readonly IConfiguration _configuration = configuration;
 
-    [HttpPost("check-email")]
-    public async Task<IActionResult> CheckEmail(
-        [FromBody] CheckEmail.Command command)
-    {
-        var result =
-            await _mediator.Send(command);
-
-        return Ok(result);
-    }
-
-    [HttpPost("activate")]
-    public async Task<IActionResult> Activate(
-        [FromBody] Activate.Command command)
-    {
-        var result =
-            await _mediator.Send(command);
-
-        ApplyRefreshTokenCookie(result);
-
-        return Ok(result);
-    }
-
     [HttpPost("login")]
+    [EnableRateLimiting(AuthRateLimitPolicy)]
     public async Task<IActionResult> Login(
         [FromBody] Login.Command command)
     {
@@ -49,17 +35,18 @@ public class AuthController(
 
         ApplyRefreshTokenCookie(result);
 
-        return Ok(result);
+        return this.ToActionResult(result);
     }
 
     [HttpPost("refresh")]
+    [EnableRateLimiting(AuthRateLimitPolicy)]
     public async Task<IActionResult> Refresh()
     {
-        var refreshToken = Request.Cookies[RefreshTokenCookieName];
+        var refreshToken = Request.Cookies[RefreshTokenCookie.Name];
 
         if (string.IsNullOrEmpty(refreshToken))
         {
-            return Ok(Result<AuthDto>.Failure(
+            return this.ToActionResult(Result<AuthDto>.Failure(
                 ApiErrorCode.Unauthorized,
                 "No active session."));
         }
@@ -79,13 +66,30 @@ public class AuthController(
             DeleteRefreshTokenCookie();
         }
 
-        return Ok(result);
+        return this.ToActionResult(result);
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangePassword.Command command)
+    {
+        var userId = CurrentUserId;
+
+        command.CurrentUserId = userId;
+
+        var result =
+            await _mediator.Send(command);
+
+        ApplyRefreshTokenCookie(result);
+
+        return this.ToActionResult(result);
     }
 
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
-        var refreshToken = Request.Cookies[RefreshTokenCookieName];
+        var refreshToken = Request.Cookies[RefreshTokenCookie.Name];
 
         if (!string.IsNullOrEmpty(refreshToken))
         {
@@ -97,7 +101,7 @@ public class AuthController(
 
         DeleteRefreshTokenCookie();
 
-        return Ok(Result<bool>.Success(true));
+        return this.ToActionResult(Result<bool>.Success(true));
     }
 
     private void ApplyRefreshTokenCookie(Result<AuthDto> result)
@@ -109,29 +113,12 @@ public class AuthController(
             return;
         }
 
-        Response.Cookies.Append(
-            RefreshTokenCookieName,
+        RefreshTokenCookie.Append(
+            Response,
             refreshToken,
-            new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Strict,
-                Path = "/api/auth",
-                Expires = DateTimeOffset.UtcNow.AddDays(RefreshTokenExpireDays)
-            });
+            RefreshTokenCookie.ExpireDays(_configuration));
     }
 
-    private void DeleteRefreshTokenCookie()
-    {
-        Response.Cookies.Delete(
-            RefreshTokenCookieName,
-            new CookieOptions
-            {
-                Path = "/api/auth"
-            });
-    }
-
-    private int RefreshTokenExpireDays =>
-        _configuration.GetValue<int?>("Jwt:RefreshTokenExpireDays") ?? 14;
+    private void DeleteRefreshTokenCookie() =>
+        RefreshTokenCookie.Delete(Response);
 }

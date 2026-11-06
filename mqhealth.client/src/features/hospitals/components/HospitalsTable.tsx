@@ -1,4 +1,5 @@
-﻿import {
+﻿import { confirmDialog } from "../../../shared/components/confirmDialogStore";
+import {
     useCallback,
     useEffect,
     useRef,
@@ -11,6 +12,12 @@ import {
 } from "../services/hospitalService";
 import type { HospitalList } from "../types/hospital.types";
 import HospitalFormModal from "./HospitalFormModal";
+
+import hospitalsStyles from "../styles/hospitals.module.css";
+import usersStyles from "../../users/styles/users.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(hospitalsStyles, usersStyles);
 
 type SortDirection = "asc" | "desc";
 type BooleanFilter = "all" | "true" | "false";
@@ -172,9 +179,12 @@ export default function HospitalsTable({
     ) {
         event.stopPropagation();
 
-        const confirmed = window.confirm(
-            `Are you sure you want to delete or deactivate ${hospital.name}?`
-        );
+        const confirmed = await confirmDialog({
+            title: "Delete hospital",
+            message: `Are you sure you want to delete or deactivate ${hospital.name}?`,
+            confirmLabel: "Delete",
+            danger: true,
+        });
 
         if (!confirmed) {
             return;
@@ -198,7 +208,7 @@ export default function HospitalsTable({
 
     return (
         <>
-            <div className="entity-toolbar hospital-entity-toolbar">
+            <div className={cx("entity-toolbar hospital-entity-toolbar")}>
                 <div>
                     <h3>Hospitals</h3>
 
@@ -209,7 +219,7 @@ export default function HospitalsTable({
 
                 <button
                     type="button"
-                    className="primary-button"
+                    className={cx("primary-button")}
                     onClick={openCreateModal}
                 >
                     + Add Hospital
@@ -217,10 +227,10 @@ export default function HospitalsTable({
             </div>
 
             <form
-                className="filters-panel hospital-filters-panel"
+                className={cx("filters-panel hospital-filters-panel")}
                 onSubmit={handleApplyFilters}
             >
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label htmlFor="hospital-search">Search</label>
 
                     <input
@@ -237,7 +247,7 @@ export default function HospitalsTable({
                     />
                 </div>
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label htmlFor="hospital-city">City</label>
 
                     <input
@@ -254,7 +264,7 @@ export default function HospitalsTable({
                     />
                 </div>
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label htmlFor="hospital-country">Country</label>
 
                     <input
@@ -271,7 +281,7 @@ export default function HospitalsTable({
                     />
                 </div>
 
-                <div className="filter-group">
+                <div className={cx("filter-group")}>
                     <label htmlFor="hospital-status">Status</label>
 
                     <select
@@ -290,17 +300,17 @@ export default function HospitalsTable({
                     </select>
                 </div>
 
-                <div className="filter-actions">
+                <div className={cx("filter-actions")}>
                     <button
                         type="submit"
-                        className="primary-button small-button"
+                        className={cx("primary-button small-button")}
                     >
                         Apply
                     </button>
 
                     <button
                         type="button"
-                        className="secondary-button small-button"
+                        className={cx("secondary-button small-button")}
                         onClick={handleResetFilters}
                     >
                         Reset
@@ -308,7 +318,7 @@ export default function HospitalsTable({
 
                     <button
                         type="button"
-                        className="refresh-icon-button"
+                        className={cx("refresh-icon-button")}
                         onClick={fetchHospitals}
                         disabled={loading}
                         title="Refresh"
@@ -319,8 +329,8 @@ export default function HospitalsTable({
                 </div>
             </form>
 
-            <div className="table-wrapper hospital-table-wrapper">
-                <table className="data-table hospital-table">
+            <div className={cx("table-wrapper hospital-table-wrapper")}>
+                <table className={cx("data-table hospital-table")}>
                     <thead>
                         <tr>
                             <th onClick={() => handleSort("name")}>
@@ -349,12 +359,12 @@ export default function HospitalsTable({
                                 Created{getSortIndicator("createdAt")}
                             </th>
 
-                            <th className="text-right">Actions</th>
+                            <th className={cx("text-right")}>Actions</th>
                         </tr>
                     </thead>
 
-                    <tbody>
-                        {loading ? (
+                    <tbody data-refreshing={loading || undefined}>
+                        {loading && hospitals.length === 0 ? (
                             <tr>
                                 <td colSpan={8}>Loading hospitals...</td>
                             </tr>
@@ -366,7 +376,7 @@ export default function HospitalsTable({
                             hospitals.map((hospital) => (
                                 <tr
                                     key={hospital.id}
-                                    className="clickable-row"
+                                    className={cx("clickable-row")}
                                     onClick={() =>
                                         onHospitalSelected(hospital.id)
                                     }
@@ -383,10 +393,10 @@ export default function HospitalsTable({
 
                                     <td>
                                         <span
-                                            className={`badge ${hospital.isActive
+                                            className={cx(`badge ${hospital.isActive
                                                     ? "success"
                                                     : "danger"
-                                                }`}
+                                                }`)}
                                         >
                                             {hospital.isActive
                                                 ? "Active"
@@ -396,10 +406,10 @@ export default function HospitalsTable({
 
                                     <td>{formatDate(hospital.createdAt)}</td>
 
-                                    <td className="text-right">
+                                    <td className={cx("text-right")}>
                                         <button
                                             type="button"
-                                            className="danger-button"
+                                            className={cx("danger-button")}
                                             onClick={(event) =>
                                                 handleDelete(event, hospital)
                                             }

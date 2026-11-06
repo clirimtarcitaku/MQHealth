@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { completeDoctorProfile } from "../services/doctorService";
+import DoctorProfileFields, {
+    type DoctorProfileFormValues,
+} from "./DoctorProfileFields";
 
 interface CompleteDoctorProfileFormProps {
     onCompleted: () => void;
@@ -10,9 +13,11 @@ export default function CompleteDoctorProfileForm({
     onCompleted,
     onLogout,
 }: CompleteDoctorProfileFormProps) {
-    const [specialty, setSpecialty] = useState("");
-    const [licenseNumber, setLicenseNumber] = useState("");
-    const [biography, setBiography] = useState("");
+    const [values, setValues] = useState<DoctorProfileFormValues>({
+        specialty: "",
+        licenseNumber: "",
+        biography: "",
+    });
 
     const [message, setMessage] = useState("");
     const [success, setSuccess] = useState<boolean | null>(null);
@@ -27,9 +32,9 @@ export default function CompleteDoctorProfileForm({
             setSuccess(null);
 
             const result = await completeDoctorProfile({
-                specialty: specialty.trim(),
-                licenseNumber: licenseNumber.trim(),
-                biography: biography.trim() || undefined,
+                specialty: values.specialty.trim(),
+                licenseNumber: values.licenseNumber.trim(),
+                biography: values.biography.trim() || undefined,
             });
 
             setMessage(result.message);
@@ -55,40 +60,12 @@ export default function CompleteDoctorProfileForm({
             </p>
 
             <form className="form" onSubmit={submit}>
-                <div className="form-group">
-                    <label>Specialty</label>
-
-                    <input
-                        value={specialty}
-                        onChange={(e) => setSpecialty(e.target.value)}
-                        placeholder="Example: Cardiology"
-                        required
-                    />
-                </div>
-
-                <div className="form-group">
-                    <label>License number</label>
-
-                    <input
-                        value={licenseNumber}
-                        onChange={(e) =>
-                            setLicenseNumber(e.target.value)
-                        }
-                        placeholder="Enter your medical license number"
-                        required
-                    />
-                </div>
-
-                <div className="form-group">
-                    <label>Biography</label>
-
-                    <textarea
-                        value={biography}
-                        onChange={(e) => setBiography(e.target.value)}
-                        placeholder="Short professional biography"
-                        rows={4}
-                    />
-                </div>
+                <DoctorProfileFields
+                    values={values}
+                    onChange={(field, value) =>
+                        setValues((current) => ({ ...current, [field]: value }))
+                    }
+                />
 
                 <button
                     className="primary-button"

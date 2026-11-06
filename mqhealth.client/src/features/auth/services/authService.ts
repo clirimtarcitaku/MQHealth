@@ -1,102 +1,67 @@
 import api, { publicApi, refreshAccessToken } from "../../../api/axios";
-import {
-    getApiError,
-    getMessageFromPayload,
-    isFailedApiResult,
-    unwrapApiResponse,
-} from "../../../api/apiResponse";
+import { getApiError, unwrapApiResponse } from "../../../api/apiResponse";
 import type { LoginRequest } from "../types/LoginRequest";
-import type { CheckEmailRequest } from "../types/CheckEmailRequest";
-import type { CheckEmailResponse } from "../types/CheckEmailResponse";
-import type { ActivateRequest } from "../types/ActivateRequest";
 import type { AuthResponse } from "../types/AuthResponse";
 
 interface AuthDto {
     token: string;
     role?: string | null;
+    mustChangePassword?: boolean;
 }
 
-export async function checkEmail(
-    request: CheckEmailRequest
-): Promise<CheckEmailResponse> {
+export interface ChangePasswordRequest {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+}
+
+function toAuthResponse(payload: unknown, message: string): AuthResponse {
+    const auth = unwrapApiResponse<AuthDto>(payload);
+
+    return {
+        success: true,
+        message,
+        token: auth.token,
+        role: auth.role ?? undefined,
+        mustChangePassword: Boolean(auth.mustChangePassword),
+    };
+}
+
+function toFailure(error: unknown): AuthResponse {
+    const apiError = getApiError(error);
+
+    return {
+        success: false,
+        message: apiError.errors?.[0] ?? apiError.message,
+        code: apiError.code,
+        errors: apiError.errors,
+    };
+}
+
+export async function login(
+    request: LoginRequest
+): Promise<AuthResponse> {
     try {
-        const response = await api.post<unknown>(
-            "/auth/check-email",
-            request
-        );
+        const response = await api.post<unknown>("/auth/login", request);
 
-        if (isFailedApiResult(response.data)) {
-            return {
-                success: false,
-                message: getMessageFromPayload(
-                    response.data,
-                    "Could not verify email."
-                ),
-                requiresPassword: false,
-                code: response.data.statusCode,
-                errors: response.data.error?.errors ?? [],
-            };
-        }
-
-        const result =
-            unwrapApiResponse<{ requiresPassword: boolean }>(response.data);
-
-        return {
-            success: true,
-            message: "Email verified successfully.",
-            requiresPassword: result.requiresPassword,
-        };
+        return toAuthResponse(response.data, "Login successful.");
     } catch (error) {
-        const apiError = getApiError(error);
-
-        return {
-            success: false,
-            message: apiError.message,
-            requiresPassword: false,
-            code: apiError.code,
-            errors: apiError.errors,
-        };
+        return toFailure(error);
     }
 }
 
-export async function activateAccount(
-    request: ActivateRequest
+export async function changePassword(
+    request: ChangePasswordRequest
 ): Promise<AuthResponse> {
     try {
         const response = await api.post<unknown>(
-            "/auth/activate",
+            "/auth/change-password",
             request
         );
 
-        if (isFailedApiResult(response.data)) {
-            return {
-                success: false,
-                message: getMessageFromPayload(
-                    response.data,
-                    "Could not activate account."
-                ),
-                code: response.data.statusCode,
-                errors: response.data.error?.errors ?? [],
-            };
-        }
-
-        const auth = unwrapApiResponse<AuthDto>(response.data);
-
-        return {
-            success: true,
-            message: "Account activated successfully.",
-            token: auth.token,
-            role: auth.role ?? undefined,
-        };
+        return toAuthResponse(response.data, "Password changed successfully.");
     } catch (error) {
-        const apiError = getApiError(error);
-
-        return {
-            success: false,
-            message: apiError.message,
-            code: apiError.code,
-            errors: apiError.errors,
-        };
+        return toFailure(error);
     }
 }
 
@@ -109,6 +74,7 @@ export async function refreshSession(): Promise<AuthResponse> {
             message: "Session restored.",
             token: refreshed.token,
             role: refreshed.role || undefined,
+            mustChangePassword: refreshed.mustChangePassword,
         };
     }
 
@@ -123,46 +89,5 @@ export async function logout(): Promise<void> {
         await publicApi.post("/auth/logout");
     } catch {
         // Best-effort: local session state is cleared by the caller regardless.
-    }
-}
-
-export async function login(
-    request: LoginRequest
-): Promise<AuthResponse> {
-    try {
-        const response = await api.post<unknown>(
-            "/auth/login",
-            request
-        );
-
-        if (isFailedApiResult(response.data)) {
-            return {
-                success: false,
-                message: getMessageFromPayload(
-                    response.data,
-                    "Login failed."
-                ),
-                code: response.data.statusCode,
-                errors: response.data.error?.errors ?? [],
-            };
-        }
-
-        const auth = unwrapApiResponse<AuthDto>(response.data);
-
-        return {
-            success: true,
-            message: "Login successful.",
-            token: auth.token,
-            role: auth.role ?? undefined,
-        };
-    } catch (error) {
-        const apiError = getApiError(error);
-
-        return {
-            success: false,
-            message: apiError.message,
-            code: apiError.code,
-            errors: apiError.errors,
-        };
     }
 }

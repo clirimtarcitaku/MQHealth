@@ -20,6 +20,7 @@ public class AppDbContext(
     public DbSet<PatientHealthMetric> PatientHealthMetrics => Set<PatientHealthMetric>();
     public DbSet<PatientHealthState> PatientHealthStates => Set<PatientHealthState>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

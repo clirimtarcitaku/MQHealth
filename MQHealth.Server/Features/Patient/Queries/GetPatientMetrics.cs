@@ -12,7 +12,7 @@ namespace MQHealth.Server.Features.Patient.Queries;
 /// </summary>
 public class GetPatientMetrics
 {
-    public class Query : IRequest<Result<PaginatedPatientHealthMetricsDto>>
+    public class Query : IRequest<Result<PagedResult<PatientHealthMetricDto>>>
     {
         /// <summary>
         /// The current user ID from JWT token (must own a PatientProfile)
@@ -70,11 +70,11 @@ public class GetPatientMetrics
     }
 
     public class QueryHandler(AppDbContext context)
-        : IRequestHandler<Query, Result<PaginatedPatientHealthMetricsDto>>
+        : IRequestHandler<Query, Result<PagedResult<PatientHealthMetricDto>>>
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<Result<PaginatedPatientHealthMetricsDto>> Handle(
+        public async Task<Result<PagedResult<PatientHealthMetricDto>>> Handle(
             Query request,
             CancellationToken cancellationToken)
         {
@@ -86,7 +86,7 @@ public class GetPatientMetrics
 
             if (patientProfile == null)
             {
-                return Result<PaginatedPatientHealthMetricsDto>.Failure(
+                return Result<PagedResult<PatientHealthMetricDto>>.Failure(
                     ApiErrorCode.NotFound,
                     "Patient profile not found.");
             }
@@ -105,13 +105,13 @@ public class GetPatientMetrics
             // Apply date range filters
             if (request.DateFromUtc.HasValue)
             {
-                var dateFromUtc = DateTime.SpecifyKind(request.DateFromUtc.Value, DateTimeKind.Utc);
+                var dateFromUtc = DateTimeUtc.ToUtc(request.DateFromUtc.Value);
                 metricsQuery = metricsQuery.Where(x => x.MeasuredAtUtc >= dateFromUtc);
             }
 
             if (request.DateToUtc.HasValue)
             {
-                var dateToUtc = DateTime.SpecifyKind(request.DateToUtc.Value, DateTimeKind.Utc);
+                var dateToUtc = DateTimeUtc.ToUtc(request.DateToUtc.Value);
                 metricsQuery = metricsQuery.Where(x => x.MeasuredAtUtc <= dateToUtc);
             }
 
@@ -157,20 +157,16 @@ public class GetPatientMetrics
                 })
                 .ToListAsync(cancellationToken);
 
-            var hasNextPage = (pageIndex + 1) * pageSize < totalCount;
-            var hasPreviousPage = pageIndex > 0;
 
-            var result = new PaginatedPatientHealthMetricsDto
+            var result = new PagedResult<PatientHealthMetricDto>
             {
                 Items = metrics,
                 TotalCount = totalCount,
                 PageIndex = pageIndex,
-                PageSize = pageSize,
-                HasNextPage = hasNextPage,
-                HasPreviousPage = hasPreviousPage
+                PageSize = pageSize
             };
 
-            return Result<PaginatedPatientHealthMetricsDto>.Success(result);
+            return Result<PagedResult<PatientHealthMetricDto>>.Success(result);
         }
     }
 }

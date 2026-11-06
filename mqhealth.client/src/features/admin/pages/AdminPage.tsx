@@ -7,13 +7,17 @@ import UserControlTab from "../components/UserControlTab";
 import CareAssignmentTab from "../components/CareAssignmentTab";
 import DashboardTab from "../../dashboard/components/DashboardTab";
 import ProfileModal from "../../profile/components/ProfileModal";
+import ThemeToggle from "../../../shared/components/ThemeToggle";
 import {
     getMyProfile,
     getProfilePictureSrc,
 } from "../../profile/services/profileService";
 import type { Profile } from "../../profile/types/profile.types";
 
-import "../styles/admin.css";
+import adminStyles from "../styles/admin.module.css";
+import { moduleClasses } from "../../../shared/utils/cx";
+
+const cx = moduleClasses(adminStyles);
 
 interface AdminPageProps {
     onLogout: () => void;
@@ -51,10 +55,10 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
     }, [location.pathname]);
 
     return (
-        <div className="admin-shell">
-            <header className="admin-topbar">
-                <div className="admin-brand">
-                    <div className="admin-logo">MQ</div>
+        <div className={cx("admin-shell")}>
+            <header className={cx("admin-topbar")}>
+                <div className={cx("admin-brand")}>
+                    <div className={cx("admin-logo")}>MQ</div>
 
                     <div>
                         <h1>MQ Health</h1>
@@ -62,13 +66,13 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                     </div>
                 </div>
 
-                <div className="profile-menu-wrapper">
+                <div className={cx("profile-menu-wrapper")}>
                     <button
                         type="button"
-                        className="profile-button"
+                        className={cx("profile-button")}
                         onClick={() => setProfileOpen((current) => !current)}
                     >
-                        <div className="profile-avatar">
+                        <div className={cx("profile-avatar")}>
                             {profilePictureSrc ? (
                                 <img
                                     src={profilePictureSrc}
@@ -81,7 +85,7 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                             )}
                         </div>
 
-                        <div className="profile-text">
+                        <div className={cx("profile-text")}>
                             <span>
                                 {profile
                                     ? `${profile.firstName} ${profile.lastName}`
@@ -91,24 +95,26 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                             <small>{profile?.role ?? "Account"}</small>
                         </div>
 
-                        <span className="profile-arrow">
+                        <span className={cx("profile-arrow")}>
                             {profileOpen ? "▲" : "▼"}
                         </span>
                     </button>
 
                     {profileOpen && (
-                        <div className="profile-dropdown">
+                        <div className={cx("profile-dropdown")}>
                             <button
                                 type="button"
-                                className="profile-dropdown-item"
+                                className={cx("profile-dropdown-item")}
                                 onClick={openProfile}
                             >
                                 Profile
                             </button>
 
+                            <ThemeToggle className={cx("profile-dropdown-item")} />
+
                             <button
                                 type="button"
-                                className="profile-dropdown-item danger"
+                                className={cx("profile-dropdown-item danger")}
                                 onClick={onLogout}
                             >
                                 Logout
@@ -118,8 +124,8 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                 </div>
             </header>
 
-            <main className="admin-main">
-                <div className="admin-header">
+            <main className={cx("admin-main")}>
+                <div className={cx("admin-header")}>
                     <div>
                         <h2>Admin Dashboard</h2>
 
@@ -129,26 +135,23 @@ export default function AdminPage({ onLogout }: AdminPageProps) {
                     </div>
                 </div>
 
-                <section className="admin-card">
+                <section className={cx("admin-card")}>
                     <AdminTabs />
 
-                    <div className="admin-content">
+                    <div className={cx("admin-content")}>
+                        {/* Relative to the parent /admin/* route in App. */}
                         <Routes>
-                            <Route path="/admin/users" element={<UserControlTab />} />
+                            <Route index element={<Navigate to="users" replace />} />
 
-                            <Route
-                                path="/admin/hospitals/*"
-                                element={<HospitalControlTab />}
-                            />
+                            <Route path="users" element={<UserControlTab />} />
 
-                            <Route path="/admin/devices" element={<DeviceControlTab />} />
+                            <Route path="hospitals/*" element={<HospitalControlTab />} />
 
-                            <Route path="/admin/care" element={<CareAssignmentTab />} />
+                            <Route path="devices" element={<DeviceControlTab />} />
 
-                            <Route
-                                path="/admin/dashboard/*"
-                                element={<DashboardTab />}
-                            />
+                            <Route path="care" element={<CareAssignmentTab />} />
+
+                            <Route path="dashboard/*" element={<DashboardTab />} />
 
                             <Route
                                 path="*"
